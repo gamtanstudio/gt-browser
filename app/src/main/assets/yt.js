@@ -53,7 +53,7 @@
 
   // speed log: tap -> playback time per video, kept in localStorage 'gtlog'
   var LOG = (function () {
-    var L = { pruned: 0, cost: 0, cur: null, t0: null, reqAt: null, resAt: null };
+    var L = { pruned: 0, cost: 0, cur: null, t0: null, reqAt: null, resAt: null, names: [], seen: [] };
     L.req = function () { L.reqAt = performance.now(); L.resAt = null; };
     L.res = function () { L.resAt = performance.now(); };
     function save(r) {
@@ -66,11 +66,12 @@
       } catch (e) {}
     }
     var _parse0 = JSON.parse;
+    function uniq(a) { var o = []; for (var i = 0; i < a.length; i++) if (o.indexOf(a[i]) < 0) o.push(a[i]); return o.join(','); }
     L.click = function () { L.t0 = performance.now(); };
     L.start = function (id) {
       L.cur = { v: id, m: window.__gtMode || '', at: new Date().toTimeString().slice(0, 8),
         tap: L.t0 !== null, t0: L.t0 !== null ? L.t0 : performance.now(),
-        p0: L.pruned, c0: L.cost, meta: null, ad: 0, adMs: 0, adAt: null, done: false };
+        p0: L.pruned, n0: L.names.length, s0: L.seen.length, c0: L.cost, meta: null, ad: 0, adMs: 0, adAt: null, done: false };
       L.t0 = null;
     };
     L.ad = function (on) {
@@ -91,7 +92,8 @@
       save({ v: c.v, m: c.m, at: c.at, tap: c.tap, np: NOPRUNE ? 1 : 0,
         req: rel(L.reqAt), res: rel(L.resAt),
         play: Math.round(performance.now() - c.t0), meta: c.meta,
-        ad: c.ad, adMs: Math.round(c.adMs), cut: L.pruned - c.p0, cost: Math.round(L.cost - c.c0) });
+        ad: c.ad, adMs: Math.round(c.adMs), cut: L.pruned - c.p0, cost: Math.round(L.cost - c.c0),
+        ck: uniq(L.names.slice(c.n0)), kept: uniq(L.seen.slice(c.s0)), ver: 2.2 });
     };
     return L;
   })();
@@ -110,14 +112,17 @@
   }, true);
 
   // ad blocking (same as the first version)
-  var KEYS = ['adPlacements', 'adSlots', 'playerAds', 'adBreakHeartbeatParams', 'adBreakParams'];
+  // 2.2: 광고 자체(3종)만 지우고, '광고 시간 알림'(heartbeat 등)은 남겨서 플레이어가 기다리지 않게
+  var KEYS = ['adPlacements', 'adSlots', 'playerAds'];
+  var WATCH = ['adBreakHeartbeatParams', 'adBreakParams'];
   var NOPRUNE = false;
   try { NOPRUNE = localStorage.getItem('gtnoprune') === '1'; } catch (e) {}
   function prune(o) {
     if (NOPRUNE) return o;
     try {
       if (o && typeof o === 'object') {
-        for (var i = 0; i < KEYS.length; i++) if (KEYS[i] in o) { delete o[KEYS[i]]; LOG.pruned++; }
+        for (var i = 0; i < KEYS.length; i++) if (KEYS[i] in o) { delete o[KEYS[i]]; LOG.pruned++; LOG.names.push(KEYS[i]); }
+        for (var j = 0; j < WATCH.length; j++) if (WATCH[j] in o) LOG.seen.push(WATCH[j]);
         if (o.playerResponse) prune(o.playerResponse);
       }
     } catch (e) {}

@@ -93,7 +93,7 @@
         req: rel(L.reqAt), res: rel(L.resAt),
         play: Math.round(performance.now() - c.t0), meta: c.meta,
         ad: c.ad, adMs: Math.round(c.adMs), cut: L.pruned - c.p0, cost: Math.round(L.cost - c.c0),
-        ck: uniq(L.names.slice(c.n0)), kept: uniq(L.seen.slice(c.s0)), ver: 2.2 });
+        ck: uniq(L.names.slice(c.n0)), kept: uniq(L.seen.slice(c.s0)), ver: 2.3 });
     };
     return L;
   })();
@@ -112,9 +112,10 @@
   }, true);
 
   // ad blocking (same as the first version)
-  // 2.2: 광고 자체(3종)만 지우고, '광고 시간 알림'(heartbeat 등)은 남겨서 플레이어가 기다리지 않게
-  var KEYS = ['adPlacements', 'adSlots', 'playerAds'];
-  var WATCH = ['adBreakHeartbeatParams', 'adBreakParams'];
+  // 2.3: 'adSlots'(앞 광고 자리)를 지우면 플레이어가 광고를 12초쯤 기다림 → 남겨 두고,
+  //      광고가 나오면 아래 tick()이 소리 끄고 16배속·끝으로 넘김
+  var KEYS = ['adPlacements', 'playerAds'];
+  var WATCH = ['adSlots', 'adBreakHeartbeatParams', 'adBreakParams'];
   var NOPRUNE = false;
   try { NOPRUNE = localStorage.getItem('gtnoprune') === '1'; } catch (e) {}
   function prune(o) {
@@ -382,4 +383,11 @@
   }
 
   setInterval(tick, 300);
+  // 광고가 시작되는 순간 바로 넘기기 (300ms 기다리지 않게)
+  ['loadedmetadata', 'playing', 'timeupdate'].forEach(function (ev) {
+    document.addEventListener(ev, function () {
+      var pl = document.querySelector('.html5-video-player');
+      if (pl && (pl.classList.contains('ad-showing') || pl.classList.contains('ad-interrupting'))) tick();
+    }, true);
+  });
 })();

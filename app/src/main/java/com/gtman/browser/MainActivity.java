@@ -262,6 +262,15 @@ public class MainActivity extends Activity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
                 if (isAd(req.getUrl())) {
+                    // 2.5: 유튜브 광고 질문(ad_break 등)에는 빈칸 대신 "광고 없음" 정상 대답 → 플레이어가 기다리지 않게
+                    String path = req.getUrl().getPath();
+                    if (path != null && (path.contains("ad_break") || path.contains("get_midroll_info"))) {
+                        java.util.Map<String, String> h = new java.util.HashMap<>();
+                        h.put("Access-Control-Allow-Origin", "https://m.youtube.com");
+                        h.put("Access-Control-Allow-Credentials", "true");
+                        return new WebResourceResponse("application/json", "utf-8", 200, "OK", h,
+                                new ByteArrayInputStream("{}".getBytes()));
+                    }
                     return new WebResourceResponse("text/plain", "utf-8",
                             new ByteArrayInputStream(new byte[0]));
                 }

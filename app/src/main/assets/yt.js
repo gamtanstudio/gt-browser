@@ -93,7 +93,7 @@
         req: rel(L.reqAt), res: rel(L.resAt),
         play: Math.round(performance.now() - c.t0), meta: c.meta,
         ad: c.ad, adMs: Math.round(c.adMs), cut: L.pruned - c.p0, cost: Math.round(L.cost - c.c0),
-        ck: uniq(L.names.slice(c.n0)), kept: uniq(L.seen.slice(c.s0)), ver: 2.3 });
+        ck: uniq(L.names.slice(c.n0)), kept: uniq(L.seen.slice(c.s0)), ver: 2.4 });
     };
     return L;
   })();
@@ -213,7 +213,7 @@
         if (ad) {
           v.__gtAd = 1;
           v.muted = true;
-          if (isFinite(v.duration) && v.duration > 0 && v.currentTime < v.duration - 0.2) v.currentTime = v.duration;
+          // 2.4: 끝으로 점프하면 광고가 멈춰 버림 → 점프 없이 16배속으로만 흘려보냄
           if (v.playbackRate < 16) v.playbackRate = 16;
         } else if (v.__gtAd) {
           v.__gtAd = 0;

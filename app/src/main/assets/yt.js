@@ -93,7 +93,7 @@
         req: rel(L.reqAt), res: rel(L.resAt),
         play: Math.round(performance.now() - c.t0), meta: c.meta,
         ad: c.ad, adMs: Math.round(c.adMs), cut: L.pruned - c.p0, cost: Math.round(L.cost - c.c0),
-        ck: uniq(L.names.slice(c.n0)), kept: uniq(L.seen.slice(c.s0)), ver: 2.4 });
+        ck: uniq(L.names.slice(c.n0)), kept: uniq(L.seen.slice(c.s0)), ver: 2.5 });
     };
     return L;
   })();
@@ -114,8 +114,9 @@
   // ad blocking (same as the first version)
   // 2.3: 'adSlots'(앞 광고 자리)를 지우면 플레이어가 광고를 12초쯤 기다림 → 남겨 두고,
   //      광고가 나오면 아래 tick()이 소리 끄고 16배속·끝으로 넘김
-  var KEYS = ['adPlacements', 'playerAds'];
-  var WATCH = ['adSlots', 'adBreakHeartbeatParams', 'adBreakParams'];
+  // 2.5: 2.1 방식으로 되돌림 — 광고 정보 5가지 모두 지움 (광고 안 보임)
+  var KEYS = ['adPlacements', 'adSlots', 'playerAds', 'adBreakHeartbeatParams', 'adBreakParams'];
+  var WATCH = [];
   var NOPRUNE = false;
   try { NOPRUNE = localStorage.getItem('gtnoprune') === '1'; } catch (e) {}
   function prune(o) {

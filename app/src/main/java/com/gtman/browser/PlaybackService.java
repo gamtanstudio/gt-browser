@@ -120,7 +120,9 @@ public class PlaybackService extends Service {
                 .setState(p ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
                         PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
                 .build());
-        startForeground(1, build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+        if (android.os.Build.VERSION.SDK_INT >= 29)
+            startForeground(1, build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+        else startForeground(1, build());   // 안드로이드 9 (아마존 파이어 등)
     }
 
     private PendingIntent svc(String action, String cmd, int req) {

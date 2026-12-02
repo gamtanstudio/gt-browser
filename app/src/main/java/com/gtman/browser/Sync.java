@@ -11,8 +11,8 @@ import java.util.concurrent.Executors;
 /** GT 뮤직 보관함 공유 서버 (음악 전용 Supabase — 노래 목록만 있음). 비어 있으면 공유 꺼짐. */
 final class Sync {
 
-    static final String BASE = "";
-    static final String KEY = "";
+    static final String BASE = "https://ysinqyoymtqvkqvfhlzx.supabase.co";
+    static final String KEY = "sb_publishable_AfgbAjXv8JCbFdDj0d4E_w_n7_Re0rL";
 
     interface Done {
         void done(int code, String text);

@@ -37,7 +37,9 @@ public class PlaybackService extends Service {
             return;
         }
         if (!p) return;
-        Intent i = new Intent(a, PlaybackService.class).setAction("update")
+        // GT 뮤직 runs in its own process, so it has its own player service
+        Class<?> svc = a instanceof MusicActivity ? MusicPlaybackService.class : PlaybackService.class;
+        Intent i = new Intent(a, svc).setAction("update")
                 .putExtra("t", t).putExtra("a", ar).putExtra("p", true)
                 .putExtra("o", a.getClass().getName());
         try {
@@ -121,12 +123,16 @@ public class PlaybackService extends Service {
                         PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
                 .build());
         if (android.os.Build.VERSION.SDK_INT >= 29)
-            startForeground(1, build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-        else startForeground(1, build());   // 안드로이드 9 (아마존 파이어 등)
+            startForeground(nid(), build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+        else startForeground(nid(), build());   // 안드로이드 9 (아마존 파이어 등)
+    }
+
+    private int nid() {
+        return this instanceof MusicPlaybackService ? 2 : 1;
     }
 
     private PendingIntent svc(String action, String cmd, int req) {
-        Intent i = new Intent(this, PlaybackService.class).setAction(action);
+        Intent i = new Intent(this, getClass()).setAction(action);
         if (cmd != null) i.putExtra("c", cmd);
         return PendingIntent.getService(this, req, i,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);

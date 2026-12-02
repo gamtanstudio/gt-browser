@@ -2,6 +2,9 @@ package com.gtman.home;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.admin.DevicePolicyManager;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -65,6 +68,39 @@ public class HomeActivity extends Activity {
         });
         setContentView(web);
         web.loadUrl("file:///android_asset/home.html");
+        applyOwner();
+    }
+
+    private static final String FIRE = "com.amazon.firelauncher";
+
+    private SharedPreferences prefs() {
+        return getSharedPreferences("gthome", MODE_PRIVATE);
+    }
+
+    private ComponentName admin() {
+        return new ComponentName(this, GTAdmin.class);
+    }
+
+    private boolean isOwner() {
+        DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE);
+        return dpm != null && dpm.isDeviceOwnerApp(getPackageName());
+    }
+
+    private void applyOwner() {
+        if (!isOwner()) return;
+        DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE);
+        try {
+            IntentFilter f = new IntentFilter(Intent.ACTION_MAIN);
+            f.addCategory(Intent.CATEGORY_HOME);
+            f.addCategory(Intent.CATEGORY_DEFAULT);
+            dpm.addPersistentPreferredActivity(admin(), f, new ComponentName(this, HomeActivity.class));
+        } catch (Exception ignored) {
+        }
+        try {
+            boolean hide = prefs().getBoolean("hideFire", true);
+            dpm.setApplicationHidden(admin(), FIRE, hide);
+        } catch (Exception ignored) {
+        }
     }
 
     @Override
@@ -172,6 +208,35 @@ public class HomeActivity extends Activity {
         @JavascriptInterface
         public void open(String url) {
             runOnUiThread(() -> openUrl(url));
+        }
+
+        @JavascriptInterface
+        public String ownerState() {
+            if (!isOwner()) return "none";
+            return prefs().getBoolean("hideFire", true) ? "hidden" : "shown";
+        }
+
+        @JavascriptInterface
+        public void setFireHidden(boolean hide) {
+            runOnUiThread(() -> {
+                prefs().edit().putBoolean("hideFire", hide).apply();
+                applyOwner();
+            });
+        }
+
+        @JavascriptInterface
+        public void releaseOwner() {
+            runOnUiThread(() -> {
+                try {
+                    DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE);
+                    if (isOwner()) {
+                        try { dpm.setApplicationHidden(admin(), FIRE, false); } catch (Exception ignored) { }
+                        try { dpm.clearPackagePersistentPreferredActivities(admin(), getPackageName()); } catch (Exception ignored) { }
+                        dpm.clearDeviceOwnerApp(getPackageName());
+                    }
+                } catch (Exception ignored) {
+                }
+            });
         }
 
         @JavascriptInterface

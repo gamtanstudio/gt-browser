@@ -2,34 +2,53 @@ package com.gtman.home;
 
 import android.accessibilityservice.AccessibilityService;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.PixelFormat;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 public class HomeWatcher extends AccessibilityService {
 
+    private static final String FIRE = "com.amazon.firelauncher";
+
     private long last = 0;
     private WindowManager wm;
-    private LinearLayout bar;
+    private TextView dot;
     private WindowManager.LayoutParams lp;
-    private boolean fullscreen = false;
-    private boolean tempHidden = false;
+    private boolean onHome = false;
     private final Handler h = new Handler(Looper.getMainLooper());
+
+    private boolean longPressed = false;
+    private boolean dragging = false;
+    private boolean pendingTap = false;
+    private float downX, downY;
+    private int startX, startY;
+
+    private final Runnable longPressRun = () -> {
+        longPressed = true;
+        if (dot != null) dot.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+    };
+    private final Runnable singleTapRun = () -> {
+        pendingTap = false;
+        goHome();
+    };
 
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
         try {
-            addBar();
+            addDot();
         } catch (Exception ignored) {
         }
     }
@@ -38,70 +57,95 @@ public class HomeWatcher extends AccessibilityService {
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
-    private TextView button(String text, float size, View.OnClickListener click) {
-        TextView b = new TextView(this);
-        b.setText(text);
-        b.setTextColor(0xEEFFFFFF);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, size);
-        b.setGravity(Gravity.CENTER);
-        b.setPadding(dp(26), 0, dp(26), 0);
-        b.setOnClickListener(click);
-        b.setOnLongClickListener(v -> {
-            hideFor(20000);
-            return true;
-        });
-        return b;
+    private SharedPreferences prefs() {
+        return getSharedPreferences("gtdot", MODE_PRIVATE);
     }
 
-    private void addBar() {
+    private void addDot() {
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-        bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0x8C000000);
-        bg.setCornerRadius(dp(22));
-        bar.setBackground(bg);
+        dot = new TextView(this);
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(0x55000000);
+        g.setStroke(dp(1), 0x88FFFFFF);
+        dot.setBackground(g);
+        dot.setText("GT");
+        dot.setTypeface(Typeface.DEFAULT_BOLD);
+        dot.setTextSize(10);
+        dot.setTextColor(0xAAFFFFFF);
+        dot.setGravity(Gravity.CENTER);
+        dot.setAlpha(0.6f);
 
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -1);
-        bar.addView(button("◀", 16, v -> performGlobalAction(GLOBAL_ACTION_BACK)), p);
-        bar.addView(button("●", 18, v -> goHome()), new LinearLayout.LayoutParams(-2, -1));
-        bar.addView(button("■", 14, v -> performGlobalAction(GLOBAL_ACTION_RECENTS)), new LinearLayout.LayoutParams(-2, -1));
-
-        lp = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT, dp(42),
+        int size = dp(40);
+        lp = new WindowManager.LayoutParams(size, size,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                         | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
-        lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-        lp.y = dp(8);
+        lp.gravity = Gravity.TOP | Gravity.LEFT;
+        int sh = getResources().getDisplayMetrics().heightPixels;
+        lp.x = prefs().getInt("x", dp(16));
+        lp.y = prefs().getInt("y", sh - dp(140));
 
-        bar.setOnSystemUiVisibilityChangeListener(vis -> {
-            fullscreen = (vis & View.SYSTEM_UI_FLAG_FULLSCREEN) != 0;
-            update();
+        final int slop = ViewConfiguration.get(this).getScaledTouchSlop();
+        dot.setOnTouchListener((v, e) -> {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = e.getRawX();
+                    downY = e.getRawY();
+                    startX = lp.x;
+                    startY = lp.y;
+                    longPressed = false;
+                    dragging = false;
+                    h.postDelayed(longPressRun, 500);
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
+                    if (!dragging && (Math.abs(dx) > slop || Math.abs(dy) > slop)) {
+                        dragging = true;
+                        h.removeCallbacks(longPressRun);
+                    }
+                    if (dragging) {
+                        lp.x = startX + Math.round(dx);
+                        lp.y = startY + Math.round(dy);
+                        try {
+                            wm.updateViewLayout(dot, lp);
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    h.removeCallbacks(longPressRun);
+                    if (dragging) {
+                        prefs().edit().putInt("x", lp.x).putInt("y", lp.y).apply();
+                    } else if (longPressed) {
+                        performGlobalAction(GLOBAL_ACTION_RECENTS);
+                    } else if (pendingTap) {
+                        h.removeCallbacks(singleTapRun);
+                        pendingTap = false;
+                        performGlobalAction(GLOBAL_ACTION_BACK);
+                    } else {
+                        pendingTap = true;
+                        h.postDelayed(singleTapRun, 280);
+                    }
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    h.removeCallbacks(longPressRun);
+                    return true;
+            }
+            return false;
         });
-        wm.addView(bar, lp);
+        wm.addView(dot, lp);
     }
 
-    private void hideFor(long ms) {
-        tempHidden = true;
-        update();
-        h.removeCallbacksAndMessages(null);
-        h.postDelayed(() -> {
-            tempHidden = false;
-            update();
-        }, ms);
-    }
-
-    private void update() {
-        if (bar == null || wm == null) return;
-        boolean hide = fullscreen || tempHidden;
-        bar.setVisibility(hide ? View.INVISIBLE : View.VISIBLE);
-        if (hide) lp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
-        else lp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+    private void showDot(boolean show) {
+        if (dot == null || wm == null) return;
+        dot.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (show) lp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+        else lp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
         try {
-            wm.updateViewLayout(bar, lp);
+            wm.updateViewLayout(dot, lp);
         } catch (Exception ignored) {
         }
     }
@@ -118,12 +162,22 @@ public class HomeWatcher extends AccessibilityService {
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
         if (e == null || e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
-        CharSequence p = e.getPackageName();
-        if (p == null || !"com.amazon.firelauncher".contentEquals(p)) return;
-        long now = SystemClock.elapsedRealtime();
-        if (now - last < 400) return;
-        last = now;
-        goHome();
+        CharSequence cs = e.getPackageName();
+        if (cs == null) return;
+        String p = cs.toString();
+        if (p.equals(FIRE)) {
+            long now = SystemClock.elapsedRealtime();
+            if (now - last < 400) return;
+            last = now;
+            goHome();
+            return;
+        }
+        if (p.equals("com.android.systemui") || p.contains("inputmethod") || p.contains("keyboard")) return;
+        boolean home = p.equals(getPackageName());
+        if (home != onHome || (dot != null && (dot.getVisibility() == View.VISIBLE) == home)) {
+            onHome = home;
+            showDot(!home);
+        }
     }
 
     @Override
@@ -133,7 +187,7 @@ public class HomeWatcher extends AccessibilityService {
     @Override
     public void onDestroy() {
         try {
-            if (bar != null && wm != null) wm.removeView(bar);
+            if (dot != null && wm != null) wm.removeView(dot);
         } catch (Exception ignored) {
         }
         super.onDestroy();

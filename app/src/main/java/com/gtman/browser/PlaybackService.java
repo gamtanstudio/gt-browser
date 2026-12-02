@@ -68,6 +68,11 @@ public class PlaybackService extends Service {
             @Override public void onSkipToNext() { MainActivity.sendCmd("next"); }
             @Override public void onSkipToPrevious() { MainActivity.sendCmd("prev"); }
             @Override public void onStop() { MainActivity.sendCmd("pause"); shutdown(); }
+            // 싼슬라 패널 등 바깥에서 GT 뮤직 ♥ 담기 / 보관함 섞어 듣기
+            @Override public void onCustomAction(String action, android.os.Bundle extras) {
+                if ("gt_fav".equals(action)) MainActivity.sendCmd("fav");
+                else if ("gt_shuffle".equals(action)) MainActivity.sendCmd("shuffle");
+            }
         });
         session.setActive(true);
 
@@ -115,7 +120,12 @@ public class PlaybackService extends Service {
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
                 .build());
-        session.setPlaybackState(new PlaybackState.Builder()
+        PlaybackState.Builder sb = new PlaybackState.Builder();
+        if (this instanceof MusicPlaybackService) {
+            sb.addCustomAction("gt_fav", "♥", android.R.drawable.btn_star_big_off);
+            sb.addCustomAction("gt_shuffle", "보관함", android.R.drawable.ic_menu_rotate);
+        }
+        session.setPlaybackState(sb
                 .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
                         | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT
                         | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_STOP)

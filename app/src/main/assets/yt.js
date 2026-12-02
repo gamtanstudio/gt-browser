@@ -384,14 +384,20 @@
     window.__gtCmd('next');
   }
 
-  // 고화질: 유튜브가 화질을 낮게 잡지 않게 (와이파이 1080p, 데이터 720p)
+  // 화질: 와이파이는 1080p, 데이터(요금 나가는 망)는 480p, GT 뮤직은 화면을 안 보니 가장 낮게(소리는 그대로)
   var ORDER = ['tiny', 'small', 'medium', 'large', 'hd720', 'hd1080', 'hd1440', 'hd2160'];
+  var QN = { tiny: 144, small: 240, medium: 360, large: 480, hd720: 720, hd1080: 1080 };
+  function metered() {
+    try { if (window.GTBridge && window.GTBridge.metered && window.GTBridge.metered()) return true; } catch (e) {}
+    try { var c = navigator.connection; if (c && c.type === 'cellular') return true; } catch (e) {}
+    return false;
+  }
   function wantQ() {
-    try { var c = navigator.connection; if (c && c.type === 'cellular') return 'hd720'; } catch (e) {}
-    return 'hd1080';
+    if (window.__gtMode === 'music' && !window.__gtmVideo) return 'tiny';
+    return metered() ? 'large' : 'hd1080';
   }
   try {
-    var q = wantQ() === 'hd720' ? 720 : 1080, now = Date.now();
+    var q = QN[wantQ()] || 480, now = Date.now();
     localStorage.setItem('yt-player-quality', JSON.stringify({
       data: JSON.stringify({ quality: q, previousQuality: q }), expiration: now + 31536000000, creation: now }));
   } catch (e) {}

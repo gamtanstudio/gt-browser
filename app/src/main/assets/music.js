@@ -550,6 +550,7 @@
     if (w && w !== lastWatchV) { lastWatchV = w; showVideo = false; forceOn = false; endGuard = ''; vidAt = Date.now(); wantPlay = true; }
     var v = vidNow(), vEl = video(), watch = !!v;
     var on = w ? !showVideo : (watch && forceOn);
+    window.__gtmVideo = !!(w && showVideo);   // 영상 볼 때만 화질 올림 (데이터 아끼기)
     P.list.style.display = '';
     P.r.style.display = on ? 'flex' : 'none';
     document.documentElement.classList.toggle('gtm-on', on);

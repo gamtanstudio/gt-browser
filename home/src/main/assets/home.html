@@ -107,6 +107,15 @@ body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%)}
   <div class="grid" id="grid"></div>
 </div>
 
+<div class="menu" id="amenu" onclick="hideAdmin()">
+  <div class="box" onclick="event.stopPropagation()">
+    <div class="ttl" id="attl">관리자 설정</div>
+    <div class="it" id="afire"></div>
+    <div class="it" id="aoff">관리자 해제 (원래대로)</div>
+    <div class="it" onclick="hideAdmin()">닫기</div>
+  </div>
+</div>
+
 <div class="menu" id="menu" onclick="hideMenu(event)">
   <div class="box" onclick="event.stopPropagation()">
     <div class="ttl" id="mttl"></div>
@@ -282,7 +291,31 @@ function hideMenu(){document.getElementById("menu").classList.remove("on")}
 function openAll(){renderAll();document.getElementById("sheet").classList.add("on");document.getElementById("grid").scrollTop=0}
 function closeAll(){document.getElementById("sheet").classList.remove("on")}
 
-window.onHomePressed=function(){hideMenu();closeAll()};
+/* ---------- 관리자 메뉴 (날짜를 길게 누르기) ---------- */
+function showAdmin(){
+  var st="none";try{st=GT.ownerState()}catch(e){}
+  var f=document.getElementById("afire"),o=document.getElementById("aoff");
+  if(st==="none"){
+    document.getElementById("attl").textContent="관리자 등록이 안 되어 있어요";
+    f.style.display="none";o.style.display="none";
+  }else{
+    document.getElementById("attl").textContent="관리자 설정";
+    f.style.display="";o.style.display="";
+    f.textContent=st==="hidden"?"아마존 홈 다시 보이기":"아마존 홈 숨기기";
+    f.onclick=function(){GT.setFireHidden(st!=="hidden");hideAdmin()};
+    o.onclick=function(){GT.releaseOwner();hideAdmin()};
+  }
+  document.getElementById("amenu").classList.add("on");
+}
+function hideAdmin(){document.getElementById("amenu").classList.remove("on")}
+(function(){
+  var el=document.getElementById("date"),tm=null;
+  el.addEventListener("touchstart",function(){tm=setTimeout(showAdmin,1200)},{passive:true});
+  el.addEventListener("touchend",function(){clearTimeout(tm)});
+  el.addEventListener("touchmove",function(){clearTimeout(tm)},{passive:true});
+})();
+
+window.onHomePressed=function(){hideMenu();closeAll();hideAdmin()};
 window.onHomeResume=function(){tick();loadApps();loadWeather(false);loadVerse()};
 
 tick();

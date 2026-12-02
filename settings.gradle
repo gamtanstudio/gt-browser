@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "GTBrowser"
 include ':app'
+include ':home'

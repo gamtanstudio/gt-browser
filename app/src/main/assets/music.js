@@ -1,0 +1,492 @@
+// GT 뮤직 전용 화면 · ♥ 보관함 · 반복 · 이어 듣기 (music mode only)
+(function () {
+  if (window.__gtm) return;
+  if (window.__gtMode !== 'music') return;
+  try { if (window.top !== window) return; } catch (e) { return; }
+
+  var LS = {
+    get: function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  var SS = {
+    get: function (k, d) { try { var v = sessionStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+
+  // ---------- state ----------
+  var favs = LS.get('gtm_fav', []);          // [{v,t,a}]
+  var rep = LS.get('gtm_rep', 0);            // 0 off(유튜브 추천 이어서) 1 한 곡 2 전체(보관함)
+  var showVideo = false;
+  var queue = SS.get('gtm_q', null);         // {list:[vid], i:n}
+  var code = LS.get('gtm_code', '');
+
+  function vidNow() {
+    if (location.pathname !== '/watch') return '';
+    return new URLSearchParams(location.search).get('v') || '';
+  }
+  function meta() {
+    var t = '', a = '';
+    try {
+      var m = navigator.mediaSession && navigator.mediaSession.metadata;
+      if (m) { t = m.title || ''; a = m.artist || ''; }
+    } catch (e) {}
+    if (!t) t = (document.title || '').replace(/ - YouTube$/, '');
+    return { t: t, a: a };
+  }
+  function isFav(v) { for (var i = 0; i < favs.length; i++) if (favs[i].v === v) return true; return false; }
+  function fmt(s) {
+    if (!isFinite(s) || s < 0) s = 0;
+    s = Math.floor(s);
+    var m = Math.floor(s / 60), x = s % 60;
+    return m + ':' + (x < 10 ? '0' : '') + x;
+  }
+  function thumb(v, hq) { return 'https://i.ytimg.com/vi/' + v + '/' + (hq ? 'hqdefault' : 'mqdefault') + '.jpg'; }
+  function video() { return document.querySelector('video'); }
+  function isAd() {
+    var pl = document.querySelector('.html5-video-player');
+    return !!(pl && (pl.classList.contains('ad-showing') || pl.classList.contains('ad-interrupting')));
+  }
+
+  // ---------- server sync (through the app; off until a code is set) ----------
+  var cbs = {}, cbn = 0;
+  window.__gtSb = function (id, status, text) {
+    var f = cbs[id]; delete cbs[id];
+    if (f) try { f(status, text); } catch (e) {}
+  };
+  function sbOn() { try { return !!(code && window.GTBridge && window.GTBridge.sbReady && window.GTBridge.sbReady()); } catch (e) { return false; } }
+  function sb(method, path, body, cb) {
+    if (!sbOn()) { if (cb) cb(0, ''); return; }
+    var id = 'c' + (++cbn);
+    cbs[id] = cb || null;
+    try { window.GTBridge.sb(id, method, path, body ? JSON.stringify(body) : ''); } catch (e) { delete cbs[id]; if (cb) cb(0, ''); }
+  }
+  var C = function () { return encodeURIComponent(code); };
+  function pullFavs(done) {
+    sb('GET', '/rest/v1/gt_music_fav?code=eq.' + C() + '&select=vid,title,artist&order=added_at.asc', null, function (st, txt) {
+      if (st === 200) {
+        try {
+          var rows = JSON.parse(txt), out = [];
+          for (var i = 0; i < rows.length; i++) out.push({ v: rows[i].vid, t: rows[i].title || '', a: rows[i].artist || '' });
+          // local ones the server never got (added offline) go up now
+          var have = {};
+          for (var j = 0; j < out.length; j++) have[out[j].v] = 1;
+          var up = [];
+          for (var k = 0; k < favs.length; k++) if (favs[k].pending && !have[favs[k].v]) { out.push(favs[k]); up.push(favs[k]); }
+          favs = out; LS.set('gtm_fav', favs);
+          for (var u = 0; u < up.length; u++) pushFav(up[u]);
+        } catch (e) {}
+      }
+      if (done) done(st);
+    });
+  }
+  function pushFav(f) {
+    f.pending = true; LS.set('gtm_fav', favs);
+    sb('POST', '/rest/v1/gt_music_fav', { code: code, vid: f.v, title: f.t, artist: f.a }, function (st) {
+      if (st >= 200 && st < 300) { delete f.pending; LS.set('gtm_fav', favs); }
+    });
+  }
+  function dropFav(v) {
+    sb('DELETE', '/rest/v1/gt_music_fav?code=eq.' + C() + '&vid=eq.' + encodeURIComponent(v), null, null);
+  }
+  var lastPush = 0;
+  function pushLast(rec) {
+    sb('POST', '/rest/v1/gt_music_last', { code: code, vid: rec.v, title: rec.t, artist: rec.a, pos: rec.p, updated_at: new Date(rec.at).toISOString() }, null);
+  }
+  function pullLast(done) {
+    sb('GET', '/rest/v1/gt_music_last?code=eq.' + C() + '&select=vid,title,artist,pos,updated_at', null, function (st, txt) {
+      if (st === 200) {
+        try {
+          var r = JSON.parse(txt)[0];
+          if (r) {
+            var at = Date.parse(r.updated_at) || 0, mine = LS.get('gtm_last', null);
+            if (!mine || at > mine.at) LS.set('gtm_last', { v: r.vid, t: r.title || '', a: r.artist || '', p: r.pos || 0, at: at });
+          }
+        } catch (e) {}
+      }
+      if (done) done();
+    });
+  }
+
+  // ---------- favorites ----------
+  function toggleFav() {
+    var v = vidNow();
+    if (!v) return;
+    if (isFav(v)) {
+      favs = favs.filter(function (f) { return f.v !== v; });
+      LS.set('gtm_fav', favs);
+      dropFav(v);
+      toast('보관함에서 뺐어요');
+    } else {
+      var m = meta(), f = { v: v, t: m.t, a: m.a };
+      favs.push(f);
+      LS.set('gtm_fav', favs);
+      if (sbOn()) pushFav(f); else { f.pending = true; LS.set('gtm_fav', favs); }
+      toast('♥ 보관함에 담았어요');
+    }
+    paint(true);
+  }
+
+  // ---------- playing / queue ----------
+  function go(v, sec) {
+    if (sec) SS.set('gtm_seek', { v: v, t: sec });
+    location.href = '/watch?v=' + encodeURIComponent(v);
+  }
+  function playList(list, start, shuffle) {
+    if (!list.length) return;
+    var ids = list.map(function (f) { return f.v; });
+    if (shuffle) {
+      for (var i = ids.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = ids[i]; ids[i] = ids[j]; ids[j] = x; }
+      start = 0;
+    }
+    queue = { list: ids, i: start || 0 };
+    SS.set('gtm_q', queue);
+    go(ids[queue.i]);
+  }
+  function inQueue() {
+    var v = vidNow();
+    return !!(queue && queue.list && queue.list[queue.i] === v);
+  }
+  function next(auto) {
+    var v = video();
+    if (auto && rep === 1 && v) { v.currentTime = 0; v.play(); return; }
+    if (inQueue()) {
+      var n = queue.i + 1;
+      if (n >= queue.list.length) {
+        if (rep === 2 || !auto) n = 0;
+        else { queue = null; SS.set('gtm_q', null); if (v) v.pause(); return; }
+      }
+      queue.i = n; SS.set('gtm_q', queue);
+      go(queue.list[n]);
+      return;
+    }
+    if (window.__gtCmdOrig) window.__gtCmdOrig('next');
+  }
+  function prev() {
+    var v = video();
+    if (v && v.currentTime > 3) { v.currentTime = 0; return; }
+    if (inQueue() && queue.i > 0) { queue.i--; SS.set('gtm_q', queue); go(queue.list[queue.i]); return; }
+    if (window.__gtCmdOrig) window.__gtCmdOrig('prev');
+  }
+  function toggle() {
+    var v = video();
+    if (!v) return;
+    if (v.paused) v.play(); else v.pause();
+  }
+
+  // notification / earbuds buttons follow the queue too
+  function hookCmd() {
+    if (!window.__gtCmd || window.__gtCmd.__gtm) return;
+    window.__gtCmdOrig = window.__gtCmd;
+    var w = function (c) {
+      if (c === 'next') next(false);
+      else if (c === 'prev') prev();
+      else window.__gtCmdOrig(c);
+    };
+    w.__gtm = 1;
+    window.__gtCmd = w;
+  }
+  // yt.js asks this before skipping long autoplay videos
+  window.__gtmOwns = function (id) { return !!(queue && queue.list && queue.list.indexOf(id) >= 0) || rep === 1; };
+
+  // ---------- UI ----------
+  var css = '#gtm,#gtm *,#gtm-lib,#gtm-lib *,#gtm-pill,#gtm-pill *{box-sizing:border-box;font-family:Roboto,"Noto Sans KR",sans-serif;-webkit-tap-highlight-color:transparent}' +
+    '#gtm{position:fixed;inset:0;z-index:2147483000;background:#0b0d12;color:#fff;display:flex;flex-direction:column;align-items:center;overflow:hidden}' +
+    '#gtm .bg{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(40px) brightness(.35);transform:scale(1.2)}' +
+    '#gtm .in{position:relative;width:100%;height:100%;max-width:560px;display:flex;flex-direction:column;align-items:center;padding:14px 22px 22px}' +
+    '#gtm .top{width:100%;display:flex;justify-content:space-between;gap:8px}' +
+    '#gtm .chip{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:18px;padding:8px 14px;font-size:14px}' +
+    '#gtm .art{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;padding:16px 0}' +
+    '#gtm .art div{width:min(100%,58vh);aspect-ratio:1/1;border-radius:14px;background-size:cover;background-position:center;box-shadow:0 12px 40px rgba(0,0,0,.6)}' +
+    '#gtm .ti{width:100%;font-size:19px;font-weight:700;line-height:1.3;max-height:2.6em;overflow:hidden;text-align:center}' +
+    '#gtm .ar{width:100%;font-size:14px;opacity:.7;margin-top:4px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '#gtm .bar{width:100%;height:28px;display:flex;align-items:center;margin-top:14px;touch-action:none}' +
+    '#gtm .bar i{display:block;position:relative;width:100%;height:4px;background:rgba(255,255,255,.25);border-radius:2px}' +
+    '#gtm .bar b{position:absolute;left:0;top:0;bottom:0;background:#fff;border-radius:2px}' +
+    '#gtm .tm{width:100%;display:flex;justify-content:space-between;font-size:12px;opacity:.6}' +
+    '#gtm .ctl{width:100%;display:flex;align-items:center;justify-content:space-between;margin-top:10px}' +
+    '#gtm .ctl button{background:none;border:0;color:#fff;font-size:26px;width:52px;height:52px;border-radius:50%;padding:0}' +
+    '#gtm .ctl .pp{background:#fff;color:#000;width:68px;height:68px;font-size:30px}' +
+    '#gtm .ctl .sm{font-size:22px;opacity:.55}#gtm .ctl .on{opacity:1;color:#ff4d6d}#gtm .ctl .rp.on{color:#4dabff}' +
+    '#gtm .rp{position:relative;font-size:28px!important}#gtm .rp small{position:absolute;left:0;right:0;bottom:-2px;font-size:10px;font-weight:700}' +
+    '#gtm .qi{font-size:12px;opacity:.55;margin-top:6px;height:16px}' +
+    '@media (orientation:landscape){#gtm .in{max-width:none;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;column-gap:28px;padding:14px 32px 18px}' +
+    '#gtm .top{grid-column:1/3}#gtm .art{grid-row:2;height:100%;width:auto;padding:12px 0}#gtm .art div{width:auto;height:100%}' +
+    '#gtm .side{grid-row:2;display:flex;flex-direction:column;justify-content:center;min-width:0}}' +
+    '#gtm .side{width:100%;display:flex;flex-direction:column;align-items:center}' +
+    '#gtm-pill{position:fixed;left:12px;bottom:14px;z-index:2147483000;display:flex;gap:8px}' +
+    '#gtm-pill button{background:rgba(20,22,28,.9);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:9px 14px;font-size:14px;max-width:62vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 14px rgba(0,0,0,.4)}' +
+    '#gtm-lib{position:fixed;inset:0;z-index:2147483600;background:#0b0d12;color:#fff;display:flex;flex-direction:column}' +
+    '#gtm-lib .hd{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.08)}' +
+    '#gtm-lib .hd b{flex:1;font-size:18px}' +
+    '#gtm-lib .act{display:flex;gap:8px;padding:12px 16px}' +
+    '#gtm-lib .act button,#gtm-lib .hd button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:18px;padding:9px 14px;font-size:14px}' +
+    '#gtm-lib .act .main{background:#fff;color:#000;font-weight:700}' +
+    '#gtm-lib .ls{flex:1;overflow-y:auto;padding:0 8px 20px}' +
+    '#gtm-lib .it{display:flex;align-items:center;gap:12px;padding:8px;border-radius:10px}' +
+    '#gtm-lib .it.cur{background:rgba(255,255,255,.08)}' +
+    '#gtm-lib .it i{flex:0 0 auto;width:64px;height:48px;border-radius:6px;background-size:cover;background-position:center}' +
+    '#gtm-lib .it div{flex:1;min-width:0}#gtm-lib .it p{margin:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '#gtm-lib .it p+p{font-size:12px;opacity:.6;margin-top:2px}' +
+    '#gtm-lib .it button{background:none;border:0;color:rgba(255,255,255,.5);font-size:18px;width:40px;height:40px}' +
+    '#gtm-lib .em{padding:40px 20px;text-align:center;opacity:.6;font-size:14px;line-height:1.6}' +
+    '#gtm-lib .sy{padding:10px 16px 16px;border-top:1px solid rgba(255,255,255,.08);font-size:13px;opacity:.85;display:flex;gap:8px;align-items:center}' +
+    '#gtm-lib .sy input{flex:1;min-width:0;background:rgba(255,255,255,.1);border:0;color:#fff;border-radius:8px;padding:8px 10px;font-size:14px}' +
+    '#gtm-lib .sy button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:8px 12px;font-size:13px}' +
+    '#gtm-toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:2147483647;background:rgba(0,0,0,.85);color:#fff;padding:9px 16px;border-radius:18px;font-size:14px;pointer-events:none;transition:opacity .3s}' +
+    'html.gtm-on body{overflow:hidden!important}';
+
+  function el(tag, cls, txt) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  }
+  function btn(cls, txt, fn) {
+    var b = el('button', cls, txt);
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); fn(e); });
+    return b;
+  }
+  function addCss() {
+    if (document.getElementById('gtm-css')) return;
+    var root = document.head || document.documentElement;
+    if (!root) return;
+    var s = document.createElement('style');
+    s.id = 'gtm-css';
+    s.textContent = css;
+    root.appendChild(s);
+  }
+  var tt = null;
+  function toast(msg) {
+    var t = document.getElementById('gtm-toast');
+    if (!t) { t = el('div'); t.id = 'gtm-toast'; document.body.appendChild(t); }
+    t.textContent = msg; t.style.opacity = '1';
+    clearTimeout(tt); tt = setTimeout(function () { t.style.opacity = '0'; }, 1600);
+  }
+
+  // player screen
+  var P = null;
+  function buildPlayer() {
+    var r = el('div'); r.id = 'gtm';
+    var bg = el('div', 'bg');
+    var inn = el('div', 'in');
+    var top = el('div', 'top');
+    top.appendChild(btn('chip', '🎬 영상 보기', function () { showVideo = true; paint(true); }));
+    top.appendChild(btn('chip', '📚 보관함', function () { openLib(); }));
+    var art = el('div', 'art'), pic = el('div');
+    art.appendChild(pic);
+    var side = el('div', 'side');
+    var ti = el('div', 'ti'), ar = el('div', 'ar');
+    var bar = el('div', 'bar'), track = el('i'), fill = el('b');
+    track.appendChild(fill); bar.appendChild(track);
+    var tm = el('div', 'tm'), t0 = el('span', '', '0:00'), t1 = el('span', '', '0:00');
+    tm.appendChild(t0); tm.appendChild(t1);
+    var ctl = el('div', 'ctl');
+    var bRep = btn('sm rp', '↻', function () {
+      rep = (rep + 1) % 3; LS.set('gtm_rep', rep);
+      toast(['반복 끔 · 비슷한 노래 이어서', '↻ 한 곡 반복', '↻ 보관함 전체 반복'][rep]);
+      paint(true);
+    });
+    var repTag = el('small'); bRep.appendChild(repTag);
+    var bPrev = btn('', '⏮', prev);
+    var bPP = btn('pp', '▶', toggle);
+    var bNext = btn('', '⏭', function () { next(false); });
+    var bFav = btn('sm', '♡', toggleFav);
+    [bRep, bPrev, bPP, bNext, bFav].forEach(function (b) { ctl.appendChild(b); });
+    var qi = el('div', 'qi');
+
+    function seek(e) {
+      var v = video(); if (!v || !isFinite(v.duration)) return;
+      var rc = track.getBoundingClientRect();
+      var x = (e.touches ? e.touches[0].clientX : e.clientX) - rc.left;
+      v.currentTime = Math.max(0, Math.min(1, x / rc.width)) * v.duration;
+    }
+    bar.addEventListener('click', function (e) { e.stopPropagation(); seek(e); });
+    bar.addEventListener('touchstart', function (e) { e.stopPropagation(); seek(e); }, { passive: true });
+    bar.addEventListener('touchmove', function (e) { e.stopPropagation(); seek(e); }, { passive: true });
+    r.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+    r.addEventListener('touchmove', function (e) { e.stopPropagation(); }, { passive: true });
+    r.addEventListener('touchend', function (e) { e.stopPropagation(); }, { passive: true });
+
+    side.appendChild(ti); side.appendChild(ar); side.appendChild(bar); side.appendChild(tm); side.appendChild(ctl); side.appendChild(qi);
+    inn.appendChild(top); inn.appendChild(art); inn.appendChild(side);
+    r.appendChild(bg); r.appendChild(inn);
+    document.body.appendChild(r);
+    P = { r: r, bg: bg, pic: pic, ti: ti, ar: ar, fill: fill, t0: t0, t1: t1, pp: bPP, fav: bFav, rep: bRep, repTag: repTag, qi: qi, vid: '' };
+  }
+
+  // floating buttons when not on the player screen
+  var pill = null;
+  function buildPill() {
+    pill = el('div'); pill.id = 'gtm-pill';
+    pill.appendChild(btn('', '📚 보관함', function () { openLib(); }));
+    var res = btn('', '', function () {
+      var v = vidNow();
+      if (v) { showVideo = false; paint(true); return; }
+      var l = LS.get('gtm_last', null);
+      if (l) go(l.v, l.p);
+    });
+    pill.appendChild(res);
+    pill.__res = res;
+    document.body.appendChild(pill);
+  }
+
+  // library
+  function openLib() {
+    var old = document.getElementById('gtm-lib');
+    if (old) old.remove();
+    var L = el('div'); L.id = 'gtm-lib';
+    ['touchstart', 'touchmove', 'touchend'].forEach(function (n) {
+      L.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true });
+    });
+    var hd = el('div', 'hd');
+    hd.appendChild(el('b', '', '♥ 내 보관함 (' + favs.length + ')'));
+    hd.appendChild(btn('', '닫기', function () { L.remove(); }));
+    var act = el('div', 'act');
+    act.appendChild(btn('main', '▶ 전체 재생', function () { L.remove(); playList(favs, 0, false); }));
+    act.appendChild(btn('', '🔀 섞어 재생', function () { L.remove(); playList(favs, 0, true); }));
+    var ls = el('div', 'ls');
+    var cur = vidNow();
+    if (!favs.length) {
+      ls.appendChild(el('div', 'em', '아직 담은 노래가 없어요.\n노래 화면에서 ♡ 를 누르면 여기에 담겨요.'));
+      ls.lastChild.style.whiteSpace = 'pre-line';
+    }
+    favs.forEach(function (f, i) {
+      var it = el('div', 'it' + (f.v === cur ? ' cur' : ''));
+      var th = el('i'); th.style.backgroundImage = 'url(' + thumb(f.v) + ')';
+      var tx = el('div'); tx.appendChild(el('p', '', f.t || f.v)); tx.appendChild(el('p', '', f.a || ''));
+      var x = btn('', '✕', function () {
+        favs = favs.filter(function (g) { return g.v !== f.v; });
+        LS.set('gtm_fav', favs); dropFav(f.v);
+        openLib(); paint(true);
+      });
+      it.appendChild(th); it.appendChild(tx); it.appendChild(x);
+      it.addEventListener('click', function () { L.remove(); playList(favs, i, false); });
+      ls.appendChild(it);
+    });
+    var sy = el('div', 'sy');
+    var ready = false;
+    try { ready = !!(window.GTBridge && window.GTBridge.sbReady && window.GTBridge.sbReady()); } catch (e) {}
+    if (!ready) {
+      sy.appendChild(el('span', '', '☁ 기기끼리 공유: 서버 준비 중 (지금은 이 기기에만 저장)'));
+    } else {
+      sy.appendChild(el('span', '', '☁ 공유 코드'));
+      var inp = el('input'); inp.value = code; inp.placeholder = '세 기기에 같은 코드';
+      inp.setAttribute('autocapitalize', 'off');
+      sy.appendChild(inp);
+      sy.appendChild(btn('', code ? '바꾸기' : '연결', function () {
+        code = inp.value.trim(); LS.set('gtm_code', code);
+        if (!code) { toast('공유 꺼짐'); openLib(); return; }
+        toast('불러오는 중…');
+        pullFavs(function (st) {
+          toast(st === 200 ? '☁ 연결됐어요' : '연결 실패 (' + st + ')');
+          pullLast(); openLib(); paint(true);
+        });
+      }));
+    }
+    L.appendChild(hd); L.appendChild(act); L.appendChild(ls); L.appendChild(sy);
+    document.body.appendChild(L);
+  }
+
+  // ---------- main loop ----------
+  function saveLast(v, vEl) {
+    var now = Date.now();
+    if (!vEl || !isFinite(vEl.duration) || vEl.currentTime < 1) return;
+    var m = meta();
+    var rec = { v: v, t: m.t, a: m.a, p: Math.floor(vEl.currentTime), at: now };
+    var prevRec = LS.get('gtm_last', null);
+    if (prevRec && prevRec.v === v && Math.abs(prevRec.p - rec.p) < 4) return;
+    LS.set('gtm_last', rec);
+    if (!vEl.paused && now - lastPush > 15000) { lastPush = now; pushLast(rec); }
+    else if (vEl.paused && prevRec && prevRec.p !== rec.p) { lastPush = now; pushLast(rec); }
+  }
+
+  var lastV = '', endGuard = '';
+  function paint(force) {
+    if (!document.body) return;
+    addCss();
+    if (!P) buildPlayer();
+    if (!pill) buildPill();
+    var v = vidNow(), vEl = video(), watch = !!v;
+    if (v !== lastV) { lastV = v; showVideo = false; endGuard = ''; }
+    var on = watch && !showVideo;
+    P.r.style.display = on ? 'flex' : 'none';
+    document.documentElement.classList.toggle('gtm-on', on);
+
+    // floating buttons
+    pill.style.display = on ? 'none' : 'flex';
+    if (!on) {
+      if (watch) { pill.__res.style.display = ''; pill.__res.textContent = '🎵 음악 화면'; }
+      else {
+        var l = LS.get('gtm_last', null);
+        if (l && l.v) { pill.__res.style.display = ''; pill.__res.textContent = '▶ 이어 듣기 · ' + (l.t || ''); }
+        else pill.__res.style.display = 'none';
+      }
+    }
+    if (!watch) return;
+
+    var m = meta();
+    if (P.vid !== v || force) {
+      P.vid = v;
+      var u = 'url(' + thumb(v, true) + ')';
+      P.pic.style.backgroundImage = u; P.bg.style.backgroundImage = u;
+    }
+    if (P.ti.textContent !== m.t) P.ti.textContent = m.t;
+    if (P.ar.textContent !== m.a) P.ar.textContent = m.a;
+    var ad = isAd();
+    if (vEl && isFinite(vEl.duration) && !ad) {
+      P.fill.style.width = (vEl.currentTime / vEl.duration * 100) + '%';
+      P.t0.textContent = fmt(vEl.currentTime); P.t1.textContent = fmt(vEl.duration);
+    } else if (ad) { P.t1.textContent = '…'; }
+    P.pp.textContent = vEl && !vEl.paused ? '⏸' : '▶';
+    var fv = isFav(v);
+    P.fav.textContent = fv ? '♥' : '♡';
+    P.fav.className = 'sm' + (fv ? ' on' : '');
+    P.rep.className = 'rp ' + (rep ? 'on' : 'sm');
+    P.repTag.textContent = rep === 1 ? '1' : rep === 2 ? '전체' : '';
+    P.qi.textContent = inQueue() ? '보관함 ' + (queue.i + 1) + ' / ' + queue.list.length : '';
+  }
+
+  function tick() {
+    try {
+      hookCmd();
+      paint(false);
+      var v = vidNow(), vEl = video();
+      if (!v || !vEl || isAd()) return;
+      // resume position (이어 듣기)
+      var sk = SS.get('gtm_seek', null);
+      if (sk && sk.v === v && isFinite(vEl.duration) && vEl.duration > 0) {
+        SS.set('gtm_seek', null);
+        if (sk.t > 3 && sk.t < vEl.duration - 5) vEl.currentTime = sk.t;
+      }
+      // a song that wasn't in our queue drops the queue
+      if (queue && queue.list && queue.list.indexOf(v) < 0) { queue = null; SS.set('gtm_q', null); }
+      else if (queue && queue.list && queue.list[queue.i] !== v) { queue.i = queue.list.indexOf(v); SS.set('gtm_q', queue); }
+      // end of song: our repeat / queue win over YouTube's autoplay
+      if (isFinite(vEl.duration) && vEl.duration > 1 && (rep === 1 || inQueue())) {
+        if (vEl.duration - vEl.currentTime < 0.6 || vEl.ended) {
+          if (endGuard !== v + ':' + Math.floor(vEl.duration)) {
+            endGuard = v + ':' + Math.floor(vEl.duration);
+            next(true);
+            if (rep === 1) setTimeout(function () { endGuard = ''; }, 2000);
+          }
+        }
+      }
+      saveLast(v, vEl);
+    } catch (e) {}
+  }
+
+  window.__gtm = { paint: paint };
+  setInterval(tick, 400);
+  document.addEventListener('ended', function () { tick(); }, true);
+  document.addEventListener('timeupdate', function () {
+    var v = video();
+    if (v && isFinite(v.duration) && v.duration - v.currentTime < 1.2) tick();
+  }, true);
+  var started = false;
+  function boot() {
+    if (started || !document.body) return;
+    started = true;
+    if (code) { pullFavs(function () { paint(true); }); pullLast(function () { paint(true); }); }
+  }
+  setInterval(boot, 1000);
+})();

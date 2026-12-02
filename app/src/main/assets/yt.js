@@ -377,6 +377,7 @@
     if (location.pathname !== '/watch') return;
     var id = new URLSearchParams(location.search).get('v');
     if (!id || id === chosen) return;
+    if (window.__gtmOwns && window.__gtmOwns(id)) return;
     if (ad || !v || !isFinite(v.duration) || v.duration <= MAX_SEC) return;
     if (window.__gtSkipped === id) return;
     window.__gtSkipped = id;

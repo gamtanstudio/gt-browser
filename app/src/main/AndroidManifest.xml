@@ -56,6 +56,7 @@
             android:icon="@drawable/ic_music"
             android:roundIcon="@drawable/ic_music"
             android:taskAffinity="com.gtman.browser.music"
+            android:process=":music"
             android:exported="true"
             android:resizeableActivity="true"
             android:windowSoftInputMode="adjustNothing"
@@ -68,6 +69,12 @@
 
         <service
             android:name=".PlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <service
+            android:name=".MusicPlaybackService"
+            android:process=":music"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
     </application>

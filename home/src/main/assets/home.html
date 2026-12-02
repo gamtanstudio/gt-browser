@@ -13,7 +13,7 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);
   font-family:"Noto Sans KR","Noto Sans CJK KR",sans-serif;overflow:hidden}
 body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%)}
-.wrap{height:100%;display:flex;flex-direction:column;padding:44px 32px 68px;gap:18px}
+.wrap{height:100%;display:flex;flex-direction:column;padding:44px 32px 20px;gap:18px}
 .top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
 .date{font-size:19px;color:var(--sub);letter-spacing:.5px}
 .time{font-size:96px;font-weight:200;line-height:1;letter-spacing:-3px;margin-top:4px;font-variant-numeric:tabular-nums}
@@ -40,7 +40,7 @@ body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%)}
 .allbtn{align-self:center;display:flex;align-items:center;gap:8px;font-size:15px;color:var(--sub);
   padding:9px 24px;border-radius:30px;background:var(--card);border:1px solid var(--line)}
 .allbtn:active{background:var(--card2)}
-.sheet{position:fixed;inset:0;background:rgba(10,12,16,.97);display:none;flex-direction:column;padding:44px 24px 64px;z-index:5}
+.sheet{position:fixed;inset:0;background:rgba(10,12,16,.97);display:none;flex-direction:column;padding:44px 24px 16px;z-index:5}
 .sheet.on{display:flex}
 .sheet h3{margin:0 0 4px;font-size:22px;font-weight:500}
 .sheet .hint{font-size:13px;color:var(--sub);margin-bottom:16px}
@@ -56,7 +56,7 @@ body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%)}
 .menu .it{font-size:18px;padding:14px 16px;border-radius:12px}
 .menu .it:active{background:var(--card2)}
 @media (orientation:landscape){
-  .wrap{display:grid;grid-template-columns:1fr 1.3fr;grid-template-rows:auto 1fr auto;padding:30px 32px 64px;gap:14px 28px}
+  .wrap{display:grid;grid-template-columns:1fr 1.3fr;grid-template-rows:auto 1fr auto;padding:30px 32px 16px;gap:14px 28px}
   .top{grid-column:1;grid-row:1}
   .verses{grid-column:2;grid-row:1 / span 3;height:100%}
   .grow{display:none}

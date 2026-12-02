@@ -141,7 +141,7 @@ public class HomeWatcher extends AccessibilityService {
 
     private void showDot(boolean show) {
         if (dot == null || wm == null) return;
-        dot.setVisibility(show ? View.VISIBLE : View.GONE);
+        dot.setVisibility(show ? View.VISIBLE : View.INVISIBLE);
         if (show) lp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
         else lp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
         try {
@@ -173,7 +173,12 @@ public class HomeWatcher extends AccessibilityService {
             return;
         }
         if (p.equals("com.android.systemui") || p.contains("inputmethod") || p.contains("keyboard")) return;
-        boolean home = p.equals(getPackageName());
+        boolean home = false;
+        if (p.equals(getPackageName())) {
+            CharSequence cls = e.getClassName();
+            if (cls == null || !cls.toString().endsWith("HomeActivity")) return;
+            home = true;
+        }
         if (home != onHome || (dot != null && (dot.getVisibility() == View.VISIBLE) == home)) {
             onHome = home;
             showDot(!home);

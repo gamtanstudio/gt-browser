@@ -3,6 +3,8 @@ package com.gtman.home;
 import android.accessibilityservice.AccessibilityService;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
+import android.graphics.Point;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -84,9 +86,7 @@ public class HomeWatcher extends AccessibilityService {
                         | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.LEFT;
-        int sh = getResources().getDisplayMetrics().heightPixels;
-        lp.x = prefs().getInt("x", dp(16));
-        lp.y = prefs().getInt("y", sh - dp(140));
+        place();
 
         final int slop = ViewConfiguration.get(this).getScaledTouchSlop();
         dot.setOnTouchListener((v, e) -> {
@@ -118,7 +118,17 @@ public class HomeWatcher extends AccessibilityService {
                 case MotionEvent.ACTION_UP:
                     h.removeCallbacks(longPressRun);
                     if (dragging) {
-                        prefs().edit().putInt("x", lp.x).putInt("y", lp.y).apply();
+                        lp.x = Math.max(0, Math.min(lp.x, screenW() - dp(40)));
+                        lp.y = Math.max(0, Math.min(lp.y, screenH() - dp(40)));
+                        try {
+                            wm.updateViewLayout(dot, lp);
+                        } catch (Exception ignored) {
+                        }
+                        // remember as a share of the screen, so it stays on screen when the tablet turns
+                        prefs().edit()
+                                .putFloat("fx", lp.x / (float) Math.max(1, screenW() - dp(40)))
+                                .putFloat("fy", lp.y / (float) Math.max(1, screenH() - dp(40)))
+                                .apply();
                     } else if (longPressed) {
                         performGlobalAction(GLOBAL_ACTION_RECENTS);
                     } else if (pendingTap) {
@@ -137,6 +147,52 @@ public class HomeWatcher extends AccessibilityService {
             return false;
         });
         wm.addView(dot, lp);
+    }
+
+    private int screenW() {
+        Point p = new Point();
+        wm.getDefaultDisplay().getRealSize(p);
+        return p.x;
+    }
+
+    private int screenH() {
+        Point p = new Point();
+        wm.getDefaultDisplay().getRealSize(p);
+        return p.y;
+    }
+
+    /** 화면 크기에 맞춰 점 위치를 다시 잡음 (가로·세로 돌려도 화면 안에) */
+    private void place() {
+        int w = screenW() - dp(40), hh = screenH() - dp(40);
+        SharedPreferences sp = prefs();
+        float fx, fy;
+        if (sp.contains("fx")) {
+            fx = sp.getFloat("fx", 0f);
+            fy = sp.getFloat("fy", 1f);
+        } else if (sp.contains("x")) {
+            int ox = sp.getInt("x", dp(16)), oy = sp.getInt("y", 0);
+            int pw = Math.min(screenW(), screenH()) - dp(40), ph = Math.max(screenW(), screenH()) - dp(40);
+            fx = Math.min(1f, ox / (float) Math.max(1, pw));
+            fy = Math.min(1f, oy / (float) Math.max(1, ph));
+        } else {
+            fx = dp(16) / (float) Math.max(1, w);
+            fy = (screenH() - dp(140)) / (float) Math.max(1, hh);
+        }
+        lp.x = Math.max(0, Math.min(w, Math.round(fx * w)));
+        lp.y = Math.max(0, Math.min(hh, Math.round(fy * hh)));
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        if (dot == null || wm == null || lp == null) return;
+        h.postDelayed(() -> {
+            try {
+                place();
+                wm.updateViewLayout(dot, lp);
+            } catch (Exception ignored) {
+            }
+        }, 300);
     }
 
     private void showDot(boolean show) {

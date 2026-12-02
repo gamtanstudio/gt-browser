@@ -56,6 +56,30 @@
     var t = e ? (e.textContent || '').trim() : '';
     return t || ((meta().a || '') + ' 앨범').trim();
   }
+  function decode(t) {
+    return t.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  }
+  var named = {};
+  function nameAlbum(f) {
+    var al = albumOf(f);
+    if (!al || named[al.l]) return;
+    named[al.l] = 1;
+    fetch('/playlist?list=' + encodeURIComponent(al.l), { credentials: 'include' }).then(function (r) { return r.text(); }).then(function (t) {
+      var m = t.match(/<title>([^<]*)<\/title>/);
+      var n = m ? decode(m[1]).replace(/\s*-\s*YouTube\s*$/, '').trim() : '';
+      if (!n || n === 'YouTube' || n === f.t) return;
+      f.t = n; LS.set('gtm_fav', favs);
+      if (sbOn()) pushFav(f);
+      var lib = document.getElementById('gtm-lib');
+      if (lib) openLib();
+    }).catch(function () {});
+  }
+  function fixAlbumNames() {
+    for (var i = 0; i < favs.length; i++) {
+      var f = favs[i];
+      if (albumOf(f) && (!f.t || f.t === '앨범' || / 앨범$/.test(f.t))) nameAlbum(f);
+    }
+  }
   function toggleAlbum() {
     var L = listNow(), v = watchId();
     if (!L || !v) return;
@@ -65,8 +89,10 @@
       LS.set('gtm_fav', favs); dropFav(have.v);
       toast('앨범을 보관함에서 뺐어요');
     } else {
-      var f = { v: 'list:' + L + ':' + v, t: albumTitle(), a: '💿 앨범 · ' + (meta().a || '') };
+      var ar = meta().a || '';
+      var f = { v: 'list:' + L + ':' + v, t: albumTitle(), a: ar ? '💿 앨범 · ' + ar : '💿 앨범' };
       favs.push(f); LS.set('gtm_fav', favs);
+      nameAlbum(f);
       if (sbOn()) pushFav(f); else { f.pending = true; LS.set('gtm_fav', favs); }
       toast('💿 앨범을 통째로 담았어요');
     }
@@ -468,6 +494,7 @@
         if (!code) { toast('공유 꺼짐'); openLib(); return; }
         toast('불러오는 중…');
         pullFavs(function (st) {
+          fixAlbumNames();
           toast(st === 200 ? '☁ 연결됐어요' : '연결 실패 (' + st + ')');
           pullLast(); openLib(); paint(true);
         });
@@ -559,6 +586,17 @@
       paint(false);
       var v = vidNow(), vEl = video();
       if (!v || !vEl || isAd()) return;
+      if (vEl.muted || vEl.volume === 0) {
+        try {
+          var pl = document.getElementById('movie_player') || document.querySelector('.html5-video-player');
+          if (pl && pl.unMute) pl.unMute();
+          if (pl && pl.setVolume && vEl.volume === 0) pl.setVolume(100);
+          var ub = document.querySelector('.ytp-unmute, .ytmUnmuteButton, button.ytp-unmute-button, .ytm-unmute-button');
+          if (ub) ub.click();
+        } catch (e) {}
+        vEl.muted = false;
+        if (vEl.volume === 0) vEl.volume = 1;
+      }
       if (wantPlay) {
         if (!vEl.paused && vEl.currentTime > 0.2) wantPlay = false;
         else if (Date.now() - vidAt > 10000) wantPlay = false;
@@ -598,7 +636,8 @@
   function boot() {
     if (started || !document.body) return;
     started = true;
-    if (code) { pullFavs(function () { paint(true); }); pullLast(function () { paint(true); }); }
+    if (code) { pullFavs(function () { fixAlbumNames(); paint(true); }); pullLast(function () { paint(true); }); }
+    else fixAlbumNames();
   }
   setInterval(boot, 1000);
 })();

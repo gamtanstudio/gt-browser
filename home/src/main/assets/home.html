@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GT 홈</title>
+<style>
+:root{
+  --bg:#0E1116; --card:rgba(255,255,255,.06); --card2:rgba(255,255,255,.1);
+  --line:rgba(255,255,255,.08); --tx:#F1F3F5; --sub:#9AA3AE; --acc:#F2B84B;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);
+  font-family:"Noto Sans KR","Noto Sans CJK KR",sans-serif;overflow:hidden}
+body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%)}
+.wrap{height:100%;display:flex;flex-direction:column;padding:56px 40px 28px;gap:26px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+.date{font-size:30px;color:var(--sub);letter-spacing:.5px}
+.time{font-size:150px;font-weight:200;line-height:1;letter-spacing:-4px;margin-top:6px;font-variant-numeric:tabular-nums}
+.ampm{font-size:40px;font-weight:300;color:var(--sub);letter-spacing:0;margin-right:10px}
+.wx{text-align:right;min-width:180px}
+.wx .ic{font-size:64px;line-height:1}
+.wx .t{font-size:56px;font-weight:300}
+.wx .d{font-size:22px;color:var(--sub);margin-top:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:26px 30px}
+.verse .lb{font-size:20px;color:var(--acc);letter-spacing:1px;margin-bottom:12px}
+.verse .s{font-size:30px;line-height:1.5;font-weight:500}
+.verse .r{font-size:22px;color:var(--sub);margin-top:10px}
+.verse .b{font-size:22px;line-height:1.6;color:#C9D0D8;margin-top:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.grow{flex:1}
+.fav{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 10px}
+.app{display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0;border-radius:22px}
+.app:active{background:var(--card2)}
+.app img{width:92px;height:92px;object-fit:contain}
+.app span{font-size:22px;color:var(--tx);text-align:center;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.allbtn{align-self:center;display:flex;align-items:center;gap:10px;font-size:24px;color:var(--sub);
+  padding:14px 34px;border-radius:40px;background:var(--card);border:1px solid var(--line)}
+.allbtn:active{background:var(--card2)}
+.sheet{position:fixed;inset:0;background:rgba(10,12,16,.97);display:none;flex-direction:column;padding:56px 30px 20px;z-index:5}
+.sheet.on{display:flex}
+.sheet h3{margin:0 0 6px;font-size:34px;font-weight:500}
+.sheet .hint{font-size:20px;color:var(--sub);margin-bottom:20px}
+.sheet .grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(5,1fr);gap:24px 6px;align-content:start;padding-bottom:30px}
+.sheet .app img{width:80px;height:80px}
+.sheet .app span{font-size:19px}
+.star{position:absolute;margin-left:62px;margin-top:-6px;font-size:22px;color:var(--acc)}
+.close{position:absolute;top:44px;right:30px;font-size:44px;color:var(--sub);padding:6px 16px}
+.menu{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:9}
+.menu.on{display:flex}
+.menu .box{background:#1B2129;border-radius:24px;padding:12px;min-width:340px}
+.menu .ttl{font-size:24px;padding:16px 20px;color:var(--sub)}
+.menu .it{font-size:28px;padding:20px;border-radius:16px}
+.menu .it:active{background:var(--card2)}
+@media (orientation:landscape){
+  .wrap{display:grid;grid-template-columns:1.1fr 1fr;grid-template-rows:auto auto 1fr auto;padding:40px 44px 24px;gap:22px 40px}
+  .top{grid-column:1}.verse{grid-column:1;grid-row:2 / span 3;align-self:start}
+  .grow{display:none}.fav{grid-column:2;grid-row:1 / span 3;align-content:center}
+  .allbtn{grid-column:2;grid-row:4;justify-self:center}
+  .time{font-size:130px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="date" id="date"></div>
+      <div class="time"><span class="ampm" id="ampm"></span><span id="time"></span></div>
+    </div>
+    <div class="wx" id="wx" onclick="loadWeather(true)">
+      <div class="ic" id="wxi">·</div>
+      <div class="t" id="wxt"></div>
+      <div class="d" id="wxd">날씨 불러오는 중</div>
+    </div>
+  </div>
+
+  <div class="card verse" id="verse" onclick="openVerse()">
+    <div class="lb">일용할 성구</div>
+    <div class="s" id="vs">불러오는 중…</div>
+    <div class="r" id="vr"></div>
+    <div class="b" id="vb"></div>
+  </div>
+
+  <div class="grow"></div>
+  <div class="fav" id="fav"></div>
+  <div class="allbtn" onclick="openAll()">▦ 모든 앱</div>
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="close" onclick="closeAll()">✕</div>
+  <h3>모든 앱</h3>
+  <div class="hint">길게 누르면 홈 화면에 넣거나 뺄 수 있어요</div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="menu" id="menu" onclick="hideMenu(event)">
+  <div class="box" onclick="event.stopPropagation()">
+    <div class="ttl" id="mttl"></div>
+    <div class="it" id="mfav"></div>
+    <div class="it" id="minfo">앱 정보</div>
+    <div class="it" onclick="hideMenu()">닫기</div>
+  </div>
+</div>
+
+<script>
+var KO = {"Settings":"설정","Files":"파일","Camera":"카메라","Gallery":"갤러리","Photos":"사진",
+  "Amazon Photos":"아마존 포토","Play Store":"플레이스토어","Google Play Store":"플레이스토어",
+  "Netflix":"넷플릭스","Instagram":"인스타그램","Calendar":"캘린더","Contacts":"연락처","Clock":"시계",
+  "Calculator":"계산기","Email":"이메일","Docs":"문서","Maps":"지도","Weather":"날씨","Kindle":"킨들",
+  "Silk Browser":"실크","Help":"도움말","Appstore":"앱스토어","Amazon Appstore":"아마존 앱스토어",
+  "Fully Kiosk Browser":"Fully 키오스크","Keep Screen ON":"화면 켜두기","Brave":"브레이브",
+  "ChatGPT":"챗GPT","YouTube":"유튜브","Chrome":"크롬","Audible":"오디블","Alexa":"알렉사"};
+var DEFAULT_FAV = [
+  {m:"com.gtman.browser/com.gtman.browser.MainActivity", n:"브라우저"},
+  {m:"com.gtman.browser/com.gtman.browser.TubeActivity", n:"튜브"},
+  {m:"com.gtman.browser/com.gtman.browser.MusicActivity", n:"뮤직"},
+  {m:"org.jw.jwlibrary.mobile", n:"JW Library"},
+  {l:["Gallery","갤러리"], n:"갤러리"},
+  {m:"com.netflix.mediaclient", n:"넷플릭스"},
+  {m:"com.android.vending", n:"플레이스토어"},
+  {l:["Settings","설정"], n:"설정"}
+];
+var APPS = [], FAV = null;
+
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function ko(a){return KO[a.label]||a.label}
+
+/* ---------- 시계 ---------- */
+var WD=["일","월","화","수","목","금","토"];
+function tick(){
+  var d=new Date(),h=d.getHours(),m=d.getMinutes();
+  document.getElementById("ampm").textContent=h<12?"오전":"오후";
+  var hh=h%12; if(hh===0)hh=12;
+  document.getElementById("time").textContent=hh+":"+(m<10?"0":"")+m;
+  document.getElementById("date").textContent=d.getFullYear()+"년 "+(d.getMonth()+1)+"월 "+d.getDate()+"일 "+WD[d.getDay()]+"요일";
+  var key=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+  if(window._day&&window._day!==key){loadVerse();loadWeather(true)}
+  window._day=key;
+}
+
+/* ---------- 날씨 (용인 기흥) ---------- */
+var WX={0:["☀️","맑음"],1:["🌤️","대체로 맑음"],2:["⛅","구름 조금"],3:["☁️","흐림"],45:["🌫️","안개"],48:["🌫️","안개"],
+  51:["🌦️","이슬비"],53:["🌦️","이슬비"],55:["🌦️","이슬비"],56:["🌧️","언 비"],57:["🌧️","언 비"],
+  61:["🌧️","비"],63:["🌧️","비"],65:["🌧️","강한 비"],66:["🌧️","언 비"],67:["🌧️","언 비"],
+  71:["🌨️","눈"],73:["🌨️","눈"],75:["❄️","많은 눈"],77:["🌨️","싸락눈"],80:["🌦️","소나기"],81:["🌧️","소나기"],
+  82:["⛈️","강한 소나기"],85:["🌨️","눈 소나기"],86:["❄️","눈 소나기"],95:["⛈️","뇌우"],96:["⛈️","뇌우"],99:["⛈️","뇌우"]};
+function showWx(j){
+  var c=j.current,dd=j.daily,w=WX[c.weather_code]||["·",""];
+  document.getElementById("wxi").textContent=w[0];
+  document.getElementById("wxt").textContent=Math.round(c.temperature_2m)+"°";
+  var p=dd.precipitation_probability_max?dd.precipitation_probability_max[0]:null;
+  document.getElementById("wxd").textContent=w[1]+" · "+Math.round(dd.temperature_2m_min[0])+"°/"+Math.round(dd.temperature_2m_max[0])+"°"+(p!=null?" · 비 "+p+"%":"");
+}
+function loadWeather(force){
+  var c=ls("wx"),t=+ls("wxT")||0;
+  if(c&&!force&&Date.now()-t<30*60000){try{showWx(JSON.parse(c));return}catch(e){}}
+  var x=new XMLHttpRequest();
+  x.open("GET","https://api.open-meteo.com/v1/forecast?latitude=37.28&longitude=127.11&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1");
+  x.timeout=15000;
+  x.onload=function(){try{var j=JSON.parse(x.responseText);showWx(j);ls("wx",x.responseText);ls("wxT",String(Date.now()))}catch(e){}};
+  x.onerror=x.ontimeout=function(){if(c){try{showWx(JSON.parse(c))}catch(e){}}else document.getElementById("wxd").textContent="날씨 연결 안 됨"};
+  x.send();
+}
+
+/* ---------- 일용할 성구 (wol.jw.org) ---------- */
+function verseUrl(d){return "https://wol.jw.org/ko/wol/h/r8/lp-ko/"+d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()}
+function showVerse(v){
+  document.getElementById("vs").textContent=v.s||"오늘 성구를 불러오지 못했어요";
+  document.getElementById("vr").textContent=v.r||"";
+  document.getElementById("vb").textContent=v.b||"";
+}
+function loadVerse(){
+  var d=new Date(),key="v_"+d.toDateString(),c=ls(key);
+  if(c){try{showVerse(JSON.parse(c));return}catch(e){}}
+  var x=new XMLHttpRequest();
+  x.open("GET",verseUrl(d));x.timeout=20000;
+  x.onload=function(){
+    try{
+      var doc=new DOMParser().parseFromString(x.responseText,"text/html");
+      var want=(d.getMonth()+1)+"월 "+d.getDate()+"일";
+      var els=doc.querySelectorAll("h2, p"),found=false,ps=[];
+      for(var i=0;i<els.length;i++){
+        var e=els[i],t=(e.textContent||"").replace(/\s+/g," ").trim();
+        if(e.tagName==="H2"){if(found)break;if(t.indexOf(want)>=0)found=true;continue}
+        if(found&&t)ps.push(e);
+      }
+      if(!ps.length){var th=doc.querySelector(".themeScrp");if(th){ps=[th];var nx=th.nextElementSibling;while(nx&&ps.length<2){if((nx.textContent||"").trim())ps.push(nx);nx=nx.nextElementSibling}}}
+      if(!ps.length)throw 0;
+      var full=ps[0].textContent.replace(/\s+/g," ").trim(),s=full,r="";
+      var k=full.lastIndexOf("—");
+      if(k>0){s=full.slice(0,k).trim();r=full.slice(k+1).trim()}
+      var b=ps[1]?ps[1].textContent.replace(/\s+/g," ").trim():"";
+      var v={s:s,r:r,b:b};showVerse(v);ls(key,JSON.stringify(v));
+    }catch(e){showVerse({s:"오늘 성구를 불러오지 못했어요",r:"눌러서 wol.jw.org에서 보기"})}
+  };
+  x.onerror=x.ontimeout=function(){showVerse({s:"인터넷 연결을 확인해 주세요",r:"눌러서 wol.jw.org에서 보기"})};
+  x.send();
+}
+function openVerse(){GT.open(verseUrl(new Date()))}
+
+/* ---------- 앱 ---------- */
+function loadApps(){
+  try{APPS=JSON.parse(GT.apps())}catch(e){APPS=[]}
+  APPS.sort(function(a,b){return ko(a).localeCompare(ko(b),"ko")});
+  var saved=ls("fav");
+  if(saved){try{FAV=JSON.parse(saved)}catch(e){FAV=null}}
+  if(!FAV){
+    FAV=[];
+    DEFAULT_FAV.forEach(function(f){
+      var a=APPS.find(function(x){
+        if(f.m)return f.m.indexOf("/")>0?x.key===f.m:x.pkg===f.m;
+        return f.l.indexOf(x.label)>=0;
+      });
+      if(a)FAV.push({key:a.key,n:f.n});
+    });
+    ls("fav",JSON.stringify(FAV));
+  }
+  renderFav();renderAll();
+}
+function byKey(k){return APPS.find(function(a){return a.key===k})}
+function tile(a,name,onTap,onHold){
+  var el=document.createElement("div");el.className="app";
+  el.innerHTML='<img src="'+(a.icon||"")+'"><span></span>';
+  el.querySelector("span").textContent=name;
+  var tm=null,held=false;
+  el.addEventListener("touchstart",function(){held=false;tm=setTimeout(function(){held=true;onHold()},550)},{passive:true});
+  el.addEventListener("touchmove",function(){clearTimeout(tm)},{passive:true});
+  el.addEventListener("touchend",function(e){clearTimeout(tm);if(held)e.preventDefault()});
+  el.addEventListener("click",function(){if(!held)onTap()});
+  el.addEventListener("contextmenu",function(e){e.preventDefault()});
+  return el;
+}
+function isFav(k){return FAV.some(function(f){return f.key===k})}
+function renderFav(){
+  var box=document.getElementById("fav");box.innerHTML="";
+  FAV.forEach(function(f){
+    var a=byKey(f.key);if(!a)return;
+    box.appendChild(tile(a,f.n||ko(a),function(){GT.launch(a.key)},function(){showMenu(a)}));
+  });
+}
+function renderAll(){
+  var g=document.getElementById("grid");g.innerHTML="";
+  APPS.forEach(function(a){
+    var t=tile(a,ko(a),function(){closeAll();GT.launch(a.key)},function(){showMenu(a)});
+    if(isFav(a.key)){var s=document.createElement("div");s.className="star";s.textContent="★";t.insertBefore(s,t.firstChild)}
+    g.appendChild(t);
+  });
+}
+function toggleFav(a){
+  if(isFav(a.key))FAV=FAV.filter(function(f){return f.key!==a.key});
+  else FAV.push({key:a.key,n:ko(a)});
+  ls("fav",JSON.stringify(FAV));renderFav();renderAll();
+}
+function showMenu(a){
+  document.getElementById("mttl").textContent=ko(a);
+  var mf=document.getElementById("mfav");
+  mf.textContent=isFav(a.key)?"홈 화면에서 빼기":"홈 화면에 넣기";
+  mf.onclick=function(){toggleFav(a);hideMenu()};
+  document.getElementById("minfo").onclick=function(){hideMenu();GT.appInfo(a.pkg)};
+  document.getElementById("menu").classList.add("on");
+}
+function hideMenu(){document.getElementById("menu").classList.remove("on")}
+function openAll(){renderAll();document.getElementById("sheet").classList.add("on");document.getElementById("grid").scrollTop=0}
+function closeAll(){document.getElementById("sheet").classList.remove("on")}
+
+window.onHomePressed=function(){hideMenu();closeAll()};
+window.onHomeResume=function(){tick();loadApps();loadWeather(false);loadVerse()};
+
+tick();
+setInterval(tick,1000);
+setInterval(function(){loadWeather(true)},30*60000);
+loadApps();loadWeather(false);loadVerse();
+</script>
+</body>
+</html>

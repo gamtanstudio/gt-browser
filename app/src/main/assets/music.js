@@ -529,6 +529,23 @@
   }
 
   var endGuard = '', forceOn = false, wantPlay = false, vidAt = 0;
+  // 지금 화질과 망(데이터/와이파이)을 시간 옆에 작게 표시
+  var QN = { tiny: 144, small: 240, medium: 360, large: 480, hd720: 720, hd1080: 1080, hd1440: 1440, hd2160: 2160 };
+  var netTxt = '', netAt = 0;
+  function qInfo() {
+    var q = '';
+    try {
+      var pl = document.getElementById('movie_player') || document.querySelector('.html5-video-player');
+      var k = pl && pl.getPlaybackQuality ? pl.getPlaybackQuality() : '';
+      if (QN[k]) q = QN[k] + 'p';
+    } catch (e) {}
+    if (Date.now() - netAt > 5000) {
+      netAt = Date.now();
+      try { netTxt = window.GTBridge && window.GTBridge.metered ? (window.GTBridge.metered() ? '데이터' : '와이파이') : ''; } catch (e) { netTxt = ''; }
+    }
+    var parts = [q, netTxt].filter(function (x) { return x; });
+    return parts.length ? '  ·  ' + parts.join(' · ') : '';
+  }
   function noteList() {
     var p = location.pathname;
     if (p === '/watch') {
@@ -578,7 +595,7 @@
     var ad = isAd();
     if (vEl && isFinite(vEl.duration) && !ad) {
       P.fill.style.width = (vEl.currentTime / vEl.duration * 100) + '%';
-      P.t0.textContent = fmt(vEl.currentTime); P.t1.textContent = fmt(vEl.duration);
+      P.t0.textContent = fmt(vEl.currentTime) + qInfo(); P.t1.textContent = fmt(vEl.duration);
     } else if (ad) { P.t1.textContent = '…'; }
     P.pp.textContent = vEl && !vEl.paused ? '⏸' : '▶';
     var fv = isFav(v);

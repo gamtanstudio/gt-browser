@@ -293,7 +293,7 @@
     '#gtm .top{grid-column:1/3}#gtm .art{grid-row:2;height:100%;width:auto;padding:12px 0}#gtm .art div{width:auto;height:100%}' +
     '#gtm .side{grid-row:2;display:flex;flex-direction:column;justify-content:center;min-width:0}}' +
     '#gtm .side{width:100%;display:flex;flex-direction:column;align-items:center}' +
-    '#gtm-pill{position:fixed;left:12px;bottom:14px;z-index:2147483000;display:flex;gap:8px}' +
+    '#gtm-pill{position:fixed;left:12px;bottom:64px;z-index:2147483000;display:flex;gap:8px}' +
     '#gtm-pill button{background:rgba(20,22,28,.9);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:9px 14px;font-size:14px;max-width:62vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 14px rgba(0,0,0,.4)}' +
     '#gtm-lib{position:fixed;inset:0;z-index:2147483600;background:#0b0d12;color:#fff;display:flex;flex-direction:column}' +
     '#gtm-lib .hd{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.08)}' +
@@ -356,9 +356,18 @@
     var top = el('div', 'top');
     var tl = el('div', 'grp'), tr = el('div', 'grp');
     tl.appendChild(btn('chip', '🎬 영상', function () { showVideo = true; forceOn = false; paint(true); }));
-    var bList = btn('chip', '↩ 목록', function () {
-      var u = LS.get('gtm_list', '');
-      if (u) { forceOn = false; showVideo = true; location.href = u; }
+    // 목록: 페이지를 옮기지 않고 음악 화면만 내려서, 노래는 계속 나오고 아래 목록(앨범·다음 곡)이 보이게
+    var bList = btn('chip', '☰ 목록', function () {
+      var onWatch = !!watchId();
+      forceOn = false; showVideo = true; paint(true);
+      if (!onWatch) return;
+      setTimeout(function () {
+        var t = document.querySelector('ytm-playlist-panel-renderer, ytm-playlist-panel-video-renderer, ytm-single-column-watch-next-results-renderer, ytm-item-section-renderer[section-identifier="related-items"]');
+        try {
+          if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          else window.scrollTo({ top: Math.round(window.innerHeight * 0.4), behavior: 'smooth' });
+        } catch (e) {}
+      }, 200);
     });
     tl.appendChild(bList);
     tr.appendChild(btn('chip', '🔍 찾기', function () { openSearch(); }));
@@ -541,7 +550,7 @@
     if (w && w !== lastWatchV) { lastWatchV = w; showVideo = false; forceOn = false; endGuard = ''; vidAt = Date.now(); wantPlay = true; }
     var v = vidNow(), vEl = video(), watch = !!v;
     var on = w ? !showVideo : (watch && forceOn);
-    P.list.style.display = LS.get('gtm_list', '') ? '' : 'none';
+    P.list.style.display = '';
     P.r.style.display = on ? 'flex' : 'none';
     document.documentElement.classList.toggle('gtm-on', on);
 

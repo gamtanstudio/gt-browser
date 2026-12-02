@@ -256,6 +256,8 @@
     var w = function (c) {
       if (c === 'next') next(false);
       else if (c === 'prev') prev();
+      else if (c === 'fav') toggleFav();
+      else if (c === 'shuffle') playList(favs, -1, true);
       else window.__gtCmdOrig(c);
     };
     w.__gtm = 1;

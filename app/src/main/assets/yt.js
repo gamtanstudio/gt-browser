@@ -384,6 +384,40 @@
     window.__gtCmd('next');
   }
 
+  // 고화질: 유튜브가 화질을 낮게 잡지 않게 (와이파이 1080p, 데이터 720p)
+  var ORDER = ['tiny', 'small', 'medium', 'large', 'hd720', 'hd1080', 'hd1440', 'hd2160'];
+  function wantQ() {
+    try { var c = navigator.connection; if (c && c.type === 'cellular') return 'hd720'; } catch (e) {}
+    return 'hd1080';
+  }
+  try {
+    var q = wantQ() === 'hd720' ? 720 : 1080, now = Date.now();
+    localStorage.setItem('yt-player-quality', JSON.stringify({
+      data: JSON.stringify({ quality: q, previousQuality: q }), expiration: now + 31536000000, creation: now }));
+  } catch (e) {}
+  setInterval(function () {
+    try {
+      var want = wantQ(), wi = ORDER.indexOf(want);
+      document.querySelectorAll('.html5-video-player, #movie_player, #shorts-player').forEach(function (p) {
+        if (!p.getAvailableQualityLevels || p.classList.contains('ad-showing')) return;
+        var id = '';
+        try { id = (p.getVideoData && p.getVideoData().video_id) || ''; } catch (e) {}
+        var cur = p.getPlaybackQuality ? p.getPlaybackQuality() : '';
+        var lv = p.getAvailableQualityLevels() || [];
+        if (!lv.length) return;
+        var best = '';
+        for (var i = 0; i < lv.length; i++) {
+          var k = ORDER.indexOf(lv[i]);
+          if (k >= 0 && k <= wi && (!best || k > ORDER.indexOf(best))) best = lv[i];
+        }
+        if (!best || cur === best || p.__gtQ === id + best) return;
+        p.__gtQ = id + best;
+        if (p.setPlaybackQualityRange) p.setPlaybackQualityRange(best, best);
+        if (p.setPlaybackQuality) p.setPlaybackQuality(best);
+      });
+    } catch (e) {}
+  }, 1000);
+
   setInterval(tick, 300);
   // 광고가 시작되는 순간 바로 넘기기 (300ms 기다리지 않게)
   ['loadedmetadata', 'playing', 'timeupdate'].forEach(function (ev) {

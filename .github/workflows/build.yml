@@ -7,6 +7,11 @@ on:
 permissions:
   contents: write
 
+# 여러 번 연달아 올려도 마지막 것만 배포 (예전 빌드가 새 버전을 덮어쓰지 않게)
+concurrency:
+  group: build
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest

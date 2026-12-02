@@ -108,6 +108,20 @@ public class MainActivity extends Activity {
         public void state(String json) {
             runOnUiThread(() -> onMediaState(json));
         }
+
+        @JavascriptInterface
+        public boolean sbReady() {
+            return Sync.ready();
+        }
+
+        @JavascriptInterface
+        public void sb(String id, String method, String path, String body) {
+            Sync.call(method, path, body, (code, text) -> runOnUiThread(() -> {
+                if (web == null) return;
+                web.evaluateJavascript("window.__gtSb&&window.__gtSb(" + JSONObject.quote(id) + ","
+                        + code + "," + JSONObject.quote(text) + ")", null);
+            }));
+        }
     }
 
     private void onMediaState(String json) {
@@ -147,7 +161,10 @@ public class MainActivity extends Activity {
         getWindow().setAttributes(lp);
 
         ytScript = readAsset("yt.js");
-        if (!ytScript.isEmpty()) ytScript = "window.__gtMode='" + mode() + "';" + ytScript;
+        if (!ytScript.isEmpty()) {
+            ytScript = "window.__gtMode='" + mode() + "';" + ytScript;
+            if ("music".equals(mode())) ytScript += "\n;" + readAsset("music.js");
+        }
         barScript = readAsset("bar.js");
 
         root = new FrameLayout(this);

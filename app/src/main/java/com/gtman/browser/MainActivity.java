@@ -570,6 +570,7 @@ public class MainActivity extends Activity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus && bar.getVisibility() != View.VISIBLE) hideSystemBars();
+        if (hasFocus) Updater.check(this);
     }
 
     @Override

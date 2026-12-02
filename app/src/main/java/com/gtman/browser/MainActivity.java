@@ -110,6 +110,17 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean metered() {
+            try {
+                android.net.ConnectivityManager cm =
+                        (android.net.ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+                return cm != null && cm.isActiveNetworkMetered();
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
         public boolean sbReady() {
             return Sync.ready();
         }

@@ -27,7 +27,10 @@ body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%)}
 .verse .s{font-size:19px;line-height:1.5;font-weight:500}
 .verse .r{font-size:14px;color:var(--sub);margin-top:6px}
 .verse .b{font-size:15px;line-height:1.65;color:#C9D0D8;margin-top:10px}
+.verses{display:flex;flex-direction:column;gap:14px;min-height:0;flex:0 1 auto}
 .verse{flex:0 1 auto;min-height:0;overflow-y:auto}
+.verse.zh .s{font-family:"Noto Sans SC","Noto Sans CJK SC",sans-serif}
+.verse.zh .b{font-family:"Noto Sans SC","Noto Sans CJK SC",sans-serif}
 .grow{flex:1}
 .fav{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 8px;padding:0 20px}
 .app{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0;border-radius:16px}
@@ -53,11 +56,13 @@ body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%)}
 .menu .it{font-size:18px;padding:14px 16px;border-radius:12px}
 .menu .it:active{background:var(--card2)}
 @media (orientation:landscape){
-  .wrap{display:grid;grid-template-columns:1.1fr 1fr;grid-template-rows:auto auto 1fr auto;padding:32px 36px 18px;gap:16px 32px}
-  .top{grid-column:1}.verse{grid-column:1;grid-row:2 / span 3;align-self:start}
-  .grow{display:none}.fav{grid-column:2;grid-row:1 / span 3;align-content:center}
-  .allbtn{grid-column:2;grid-row:4;justify-self:center}
-  .time{font-size:88px}
+  .wrap{display:grid;grid-template-columns:1fr 1.3fr;grid-template-rows:auto 1fr auto;padding:30px 32px 16px;gap:14px 28px}
+  .top{grid-column:1;grid-row:1}
+  .verses{grid-column:2;grid-row:1 / span 3;height:100%}
+  .grow{display:none}
+  .fav{grid-column:1;grid-row:2;align-content:center;padding:0}
+  .allbtn{grid-column:1;grid-row:3;justify-self:center}
+  .time{font-size:84px}
 }
 </style>
 </head>
@@ -75,11 +80,19 @@ body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%)}
     </div>
   </div>
 
-  <div class="card verse" id="verse" onclick="openVerse()">
-    <div class="lb">일용할 성구</div>
-    <div class="s" id="vs">불러오는 중…</div>
-    <div class="r" id="vr"></div>
-    <div class="b" id="vb"></div>
+  <div class="verses">
+    <div class="card verse" onclick="openVerse('ko')">
+      <div class="lb">일용할 성구</div>
+      <div class="s" id="ko_s">불러오는 중…</div>
+      <div class="r" id="ko_r"></div>
+      <div class="b" id="ko_b"></div>
+    </div>
+    <div class="card verse zh" onclick="openVerse('zh')">
+      <div class="lb">每日经文</div>
+      <div class="s" id="zh_s">加载中…</div>
+      <div class="r" id="zh_r"></div>
+      <div class="b" id="zh_b"></div>
+    </div>
   </div>
 
   <div class="grow"></div>
@@ -163,41 +176,46 @@ function loadWeather(force){
   x.send();
 }
 
-/* ---------- 일용할 성구 (wol.jw.org) ---------- */
-function verseUrl(d){return "https://wol.jw.org/ko/wol/h/r8/lp-ko/"+d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()}
-function showVerse(v){
-  document.getElementById("vs").textContent=v.s||"오늘 성구를 불러오지 못했어요";
-  document.getElementById("vr").textContent=v.r||"";
-  document.getElementById("vb").textContent=v.b||"";
+/* ---------- 일용할 성구 (wol.jw.org, 한국어 + 중국어 간체) ---------- */
+var VL={
+  ko:{base:"https://wol.jw.org/ko/wol/h/r8/lp-ko/",fail:"오늘 성구를 불러오지 못했어요",net:"인터넷 연결을 확인해 주세요",more:"눌러서 wol.jw.org에서 보기",want:function(d){return (d.getMonth()+1)+"월 "+d.getDate()+"일"}},
+  zh:{base:"https://wol.jw.org/cmn-Hans/wol/h/r23/lp-chs/",fail:"未能加载今日经文",net:"请检查网络连接",more:"点击在 wol.jw.org 查看",want:function(d){return (d.getMonth()+1)+"月"+d.getDate()+"日"}}
+};
+function verseUrl(l,d){return VL[l].base+d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()}
+function showVerse(l,v){
+  document.getElementById(l+"_s").textContent=v.s||VL[l].fail;
+  document.getElementById(l+"_r").textContent=v.r||"";
+  document.getElementById(l+"_b").textContent=v.b||"";
 }
-function loadVerse(){
-  var d=new Date(),key="v_"+d.toDateString(),c=ls(key);
-  if(c){try{showVerse(JSON.parse(c));return}catch(e){}}
+function loadVerse(l){
+  if(!l){loadVerse("ko");loadVerse("zh");return}
+  var d=new Date(),key="v_"+l+"_"+d.toDateString(),c=ls(key);
+  if(c){try{showVerse(l,JSON.parse(c));return}catch(e){}}
   var x=new XMLHttpRequest();
-  x.open("GET",verseUrl(d));x.timeout=20000;
+  x.open("GET",verseUrl(l,d));x.timeout=20000;
   x.onload=function(){
     try{
       var doc=new DOMParser().parseFromString(x.responseText,"text/html");
-      var want=(d.getMonth()+1)+"월 "+d.getDate()+"일";
+      var want=VL[l].want(d).replace(/\s/g,"");
       var els=doc.querySelectorAll("h2, p"),found=false,ps=[];
       for(var i=0;i<els.length;i++){
         var e=els[i],t=(e.textContent||"").replace(/\s+/g," ").trim();
-        if(e.tagName==="H2"){if(found)break;if(t.indexOf(want)>=0)found=true;continue}
+        if(e.tagName==="H2"){if(found)break;if(t.replace(/\s/g,"").indexOf(want)>=0)found=true;continue}
         if(found&&t)ps.push(e);
       }
       if(!ps.length){var th=doc.querySelector(".themeScrp");if(th){ps=[th];var nx=th.nextElementSibling;while(nx&&ps.length<2){if((nx.textContent||"").trim())ps.push(nx);nx=nx.nextElementSibling}}}
       if(!ps.length)throw 0;
       var full=ps[0].textContent.replace(/\s+/g," ").trim(),s=full,r="";
       var k=full.lastIndexOf("—");
-      if(k>0){s=full.slice(0,k).trim();r=full.slice(k+1).trim()}
+      if(k>0){s=full.slice(0,k).replace(/[—\s]+$/,"").trim();r=full.slice(k+1).trim()}
       var b=ps[1]?ps[1].textContent.replace(/\s+/g," ").trim():"";
-      var v={s:s,r:r,b:b};showVerse(v);ls(key,JSON.stringify(v));
-    }catch(e){showVerse({s:"오늘 성구를 불러오지 못했어요",r:"눌러서 wol.jw.org에서 보기"})}
+      var v={s:s,r:r,b:b};showVerse(l,v);ls(key,JSON.stringify(v));
+    }catch(e){showVerse(l,{s:VL[l].fail,r:VL[l].more})}
   };
-  x.onerror=x.ontimeout=function(){showVerse({s:"인터넷 연결을 확인해 주세요",r:"눌러서 wol.jw.org에서 보기"})};
+  x.onerror=x.ontimeout=function(){showVerse(l,{s:VL[l].net,r:VL[l].more})};
   x.send();
 }
-function openVerse(){GT.open(verseUrl(new Date()))}
+function openVerse(l){GT.open(verseUrl(l,new Date()))}
 
 /* ---------- 앱 ---------- */
 function loadApps(){

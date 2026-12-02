@@ -20,10 +20,17 @@
   var queue = SS.get('gtm_q', null);         // {list:[vid], i:n}
   var code = LS.get('gtm_code', '');
 
-  function vidNow() {
+  function watchId() {
     if (location.pathname !== '/watch') return '';
     return new URLSearchParams(location.search).get('v') || '';
   }
+  var lastWatchV = '';
+  function playingElsewhere() {
+    var e = document.querySelector('video');
+    return !watchId() && !!lastWatchV && !!e && !e.ended && e.currentTime > 0;
+  }
+  // the song that is playing now (also while browsing search results)
+  function vidNow() { return watchId() || (playingElsewhere() ? lastWatchV : ''); }
   function meta() {
     var t = '', a = '';
     try {
@@ -32,6 +39,38 @@
     } catch (e) {}
     if (!t) t = (document.title || '').replace(/ - YouTube$/, '');
     return { t: t, a: a };
+  }
+  function listNow() {
+    if (location.pathname !== '/watch') return '';
+    return new URLSearchParams(location.search).get('list') || '';
+  }
+  // album items are kept as v = 'list:<playlist>:<first video>'
+  function albumOf(f) {
+    if (!f || f.v.indexOf('list:') !== 0) return null;
+    var p = f.v.split(':');
+    return { l: p[1], f: p[2] || '' };
+  }
+  function hasAlbum(L) { for (var i = 0; i < favs.length; i++) { var a = albumOf(favs[i]); if (a && a.l === L) return favs[i]; } return null; }
+  function albumTitle() {
+    var e = document.querySelector('.playlist-panel-title, ytm-playlist-panel-header-renderer .title, ytm-playlist-panel-renderer h3, .ytm-playlist-panel-header-title');
+    var t = e ? (e.textContent || '').trim() : '';
+    return t || ((meta().a || '') + ' 앨범').trim();
+  }
+  function toggleAlbum() {
+    var L = listNow(), v = watchId();
+    if (!L || !v) return;
+    var have = hasAlbum(L);
+    if (have) {
+      favs = favs.filter(function (f) { return f !== have; });
+      LS.set('gtm_fav', favs); dropFav(have.v);
+      toast('앨범을 보관함에서 뺐어요');
+    } else {
+      var f = { v: 'list:' + L + ':' + v, t: albumTitle(), a: '💿 앨범 · ' + (meta().a || '') };
+      favs.push(f); LS.set('gtm_fav', favs);
+      if (sbOn()) pushFav(f); else { f.pending = true; LS.set('gtm_fav', favs); }
+      toast('💿 앨범을 통째로 담았어요');
+    }
+    paint(true);
   }
   function isFav(v) { for (var i = 0; i < favs.length; i++) if (favs[i].v === v) return true; return false; }
   function fmt(s) {
@@ -127,13 +166,24 @@
   }
 
   // ---------- playing / queue ----------
-  function go(v, sec) {
+  function go(v, sec, replace) {
     if (sec) SS.set('gtm_seek', { v: v, t: sec });
-    location.href = '/watch?v=' + encodeURIComponent(v);
+    var u = '/watch?v=' + encodeURIComponent(v);
+    if (replace && location.pathname === '/watch') location.replace(u); else location.href = u;
   }
   function playList(list, start, shuffle) {
     if (!list.length) return;
-    var ids = list.map(function (f) { return f.v; });
+    var pick = start >= 0 ? list[start] : null, al = shuffle || !pick ? null : albumOf(pick);
+    if (al) {
+      queue = null; SS.set('gtm_q', null);
+      location.href = '/watch?v=' + encodeURIComponent(al.f) + '&list=' + encodeURIComponent(al.l);
+      return;
+    }
+    var songs = list.filter(function (f) { return !albumOf(f); });
+    if (!songs.length) return;
+    start = pick ? songs.indexOf(pick) : 0;
+    if (start < 0) start = 0;
+    var ids = songs.map(function (f) { return f.v; });
     if (shuffle) {
       for (var i = ids.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = ids[i]; ids[i] = ids[j]; ids[j] = x; }
       start = 0;
@@ -156,7 +206,7 @@
         else { queue = null; SS.set('gtm_q', null); if (v) v.pause(); return; }
       }
       queue.i = n; SS.set('gtm_q', queue);
-      go(queue.list[n]);
+      go(queue.list[n], 0, true);
       return;
     }
     if (window.__gtCmdOrig) window.__gtCmdOrig('next');
@@ -164,13 +214,13 @@
   function prev() {
     var v = video();
     if (v && v.currentTime > 3) { v.currentTime = 0; return; }
-    if (inQueue() && queue.i > 0) { queue.i--; SS.set('gtm_q', queue); go(queue.list[queue.i]); return; }
+    if (inQueue() && queue.i > 0) { queue.i--; SS.set('gtm_q', queue); go(queue.list[queue.i], 0, true); return; }
     if (window.__gtCmdOrig) window.__gtCmdOrig('prev');
   }
   function toggle() {
     var v = video();
     if (!v) return;
-    if (v.paused) v.play(); else v.pause();
+    if (v.paused) v.play(); else { wantPlay = false; v.pause(); }
   }
 
   // notification / earbuds buttons follow the queue too
@@ -194,6 +244,7 @@
     '#gtm .bg{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(40px) brightness(.35);transform:scale(1.2)}' +
     '#gtm .in{position:relative;width:100%;height:100%;max-width:560px;display:flex;flex-direction:column;align-items:center;padding:14px 22px 22px}' +
     '#gtm .top{width:100%;display:flex;justify-content:space-between;gap:8px}' +
+    '#gtm .grp{display:flex;gap:8px}' +
     '#gtm .chip{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:18px;padding:8px 14px;font-size:14px}' +
     '#gtm .art{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;padding:16px 0}' +
     '#gtm .art div{width:min(100%,58vh);aspect-ratio:1/1;border-radius:14px;background-size:cover;background-position:center;box-shadow:0 12px 40px rgba(0,0,0,.6)}' +
@@ -206,8 +257,9 @@
     '#gtm .ctl{width:100%;display:flex;align-items:center;justify-content:space-between;margin-top:10px}' +
     '#gtm .ctl button{background:none;border:0;color:#fff;font-size:26px;width:52px;height:52px;border-radius:50%;padding:0}' +
     '#gtm .ctl .pp{background:#fff;color:#000;width:68px;height:68px;font-size:30px}' +
-    '#gtm .ctl .sm{font-size:22px;opacity:.55}#gtm .ctl .on{opacity:1;color:#ff4d6d}#gtm .ctl .rp.on{color:#4dabff}' +
+    '#gtm .ctl .sm{font-size:26px;opacity:.85}#gtm .ctl .on{opacity:1;color:#ff4d6d}#gtm .ctl .rp.on{color:#4dabff}' +
     '#gtm .rp{position:relative;font-size:28px!important}#gtm .rp small{position:absolute;left:0;right:0;bottom:-2px;font-size:10px;font-weight:700}' +
+    '#gtm .alb{margin-top:12px;background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:18px;padding:8px 16px;font-size:14px}#gtm .alb.on{background:rgba(255,77,109,.25);color:#ff8fa3}' +
     '#gtm .qi{font-size:12px;opacity:.55;margin-top:6px;height:16px}' +
     '@media (orientation:landscape){#gtm .in{max-width:none;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;column-gap:28px;padding:14px 32px 18px}' +
     '#gtm .top{grid-column:1/3}#gtm .art{grid-row:2;height:100%;width:auto;padding:12px 0}#gtm .art div{width:auto;height:100%}' +
@@ -233,6 +285,10 @@
     '#gtm-lib .sy input{flex:1;min-width:0;background:rgba(255,255,255,.1);border:0;color:#fff;border-radius:8px;padding:8px 10px;font-size:14px}' +
     '#gtm-lib .sy button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:8px 12px;font-size:13px}' +
     '#gtm-toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:2147483647;background:rgba(0,0,0,.85);color:#fff;padding:9px 16px;border-radius:18px;font-size:14px;pointer-events:none;transition:opacity .3s}' +
+    '#gtm-find{position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.7);display:flex;align-items:flex-start;justify-content:center;padding-top:80px}' +
+    '#gtm-find form{display:flex;gap:8px;width:min(92vw,560px)}' +
+    '#gtm-find input{flex:1;min-width:0;font-size:18px;padding:12px 16px;border-radius:24px;border:0;background:#fff;color:#000}' +
+    '#gtm-find button{font-size:16px;padding:0 18px;border-radius:24px;border:0;background:#ff4d6d;color:#fff}' +
     'html.gtm-on body{overflow:hidden!important}';
 
   function el(tag, cls, txt) {
@@ -270,8 +326,16 @@
     var bg = el('div', 'bg');
     var inn = el('div', 'in');
     var top = el('div', 'top');
-    top.appendChild(btn('chip', '🎬 영상 보기', function () { showVideo = true; paint(true); }));
-    top.appendChild(btn('chip', '📚 보관함', function () { openLib(); }));
+    var tl = el('div', 'grp'), tr = el('div', 'grp');
+    tl.appendChild(btn('chip', '🎬 영상', function () { showVideo = true; forceOn = false; paint(true); }));
+    var bList = btn('chip', '↩ 목록', function () {
+      var u = LS.get('gtm_list', '');
+      if (u) { forceOn = false; showVideo = true; location.href = u; }
+    });
+    tl.appendChild(bList);
+    tr.appendChild(btn('chip', '🔍 찾기', function () { openSearch(); }));
+    tr.appendChild(btn('chip', '📚 보관함', function () { openLib(); }));
+    top.appendChild(tl); top.appendChild(tr);
     var art = el('div', 'art'), pic = el('div');
     art.appendChild(pic);
     var side = el('div', 'side');
@@ -293,6 +357,7 @@
     var bFav = btn('sm', '♡', toggleFav);
     [bRep, bPrev, bPP, bNext, bFav].forEach(function (b) { ctl.appendChild(b); });
     var qi = el('div', 'qi');
+    var bAlb = btn('alb', '', toggleAlbum);
 
     function seek(e) {
       var v = video(); if (!v || !isFinite(v.duration)) return;
@@ -307,11 +372,11 @@
     r.addEventListener('touchmove', function (e) { e.stopPropagation(); }, { passive: true });
     r.addEventListener('touchend', function (e) { e.stopPropagation(); }, { passive: true });
 
-    side.appendChild(ti); side.appendChild(ar); side.appendChild(bar); side.appendChild(tm); side.appendChild(ctl); side.appendChild(qi);
+    side.appendChild(ti); side.appendChild(ar); side.appendChild(bar); side.appendChild(tm); side.appendChild(ctl); side.appendChild(bAlb); side.appendChild(qi);
     inn.appendChild(top); inn.appendChild(art); inn.appendChild(side);
     r.appendChild(bg); r.appendChild(inn);
     document.body.appendChild(r);
-    P = { r: r, bg: bg, pic: pic, ti: ti, ar: ar, fill: fill, t0: t0, t1: t1, pp: bPP, fav: bFav, rep: bRep, repTag: repTag, qi: qi, vid: '' };
+    P = { alb: bAlb, list: bList, r: r, bg: bg, pic: pic, ti: ti, ar: ar, fill: fill, t0: t0, t1: t1, pp: bPP, fav: bFav, rep: bRep, repTag: repTag, qi: qi, vid: '' };
   }
 
   // floating buttons when not on the player screen
@@ -320,14 +385,38 @@
     pill = el('div'); pill.id = 'gtm-pill';
     pill.appendChild(btn('', '📚 보관함', function () { openLib(); }));
     var res = btn('', '', function () {
-      var v = vidNow();
-      if (v) { showVideo = false; paint(true); return; }
+      if (watchId()) { showVideo = false; paint(true); return; }
+      if (playingElsewhere()) { forceOn = true; paint(true); return; }
       var l = LS.get('gtm_last', null);
       if (l) go(l.v, l.p);
     });
     pill.appendChild(res);
     pill.__res = res;
     document.body.appendChild(pill);
+  }
+
+  // search box
+  function openSearch() {
+    var old = document.getElementById('gtm-find');
+    if (old) old.remove();
+    var F = el('div'); F.id = 'gtm-find';
+    ['touchstart', 'touchmove', 'touchend'].forEach(function (n) {
+      F.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true });
+    });
+    var f = el('form'), inp = el('input');
+    inp.type = 'search';
+    f.appendChild(inp); f.appendChild(el('button', '', '찾기'));
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var q = inp.value.trim();
+      if (!q) return;
+      showVideo = true; forceOn = false;
+      location.href = '/results?search_query=' + encodeURIComponent(q);
+    });
+    F.addEventListener('click', function (e) { if (e.target === F) F.remove(); });
+    F.appendChild(f);
+    document.body.appendChild(F);
+    setTimeout(function () { inp.focus(); }, 50);
   }
 
   // library
@@ -342,8 +431,8 @@
     hd.appendChild(el('b', '', '♥ 내 보관함 (' + favs.length + ')'));
     hd.appendChild(btn('', '닫기', function () { L.remove(); }));
     var act = el('div', 'act');
-    act.appendChild(btn('main', '▶ 전체 재생', function () { L.remove(); playList(favs, 0, false); }));
-    act.appendChild(btn('', '🔀 섞어 재생', function () { L.remove(); playList(favs, 0, true); }));
+    act.appendChild(btn('main', '▶ 전체 재생', function () { L.remove(); playList(favs, -1, false); }));
+    act.appendChild(btn('', '🔀 섞어 재생', function () { L.remove(); playList(favs, -1, true); }));
     var ls = el('div', 'ls');
     var cur = vidNow();
     if (!favs.length) {
@@ -352,7 +441,8 @@
     }
     favs.forEach(function (f, i) {
       var it = el('div', 'it' + (f.v === cur ? ' cur' : ''));
-      var th = el('i'); th.style.backgroundImage = 'url(' + thumb(f.v) + ')';
+      var al = albumOf(f);
+      var th = el('i'); th.style.backgroundImage = 'url(' + thumb(al ? al.f : f.v) + ')';
       var tx = el('div'); tx.appendChild(el('p', '', f.t || f.v)); tx.appendChild(el('p', '', f.a || ''));
       var x = btn('', '✕', function () {
         favs = favs.filter(function (g) { return g.v !== f.v; });
@@ -400,15 +490,29 @@
     else if (vEl.paused && prevRec && prevRec.p !== rec.p) { lastPush = now; pushLast(rec); }
   }
 
-  var lastV = '', endGuard = '';
+  var endGuard = '', forceOn = false, wantPlay = false, vidAt = 0;
+  function noteList() {
+    var p = location.pathname;
+    if (p === '/watch') {
+      var li = new URLSearchParams(location.search).get('list');
+      if (li) { var pu = location.origin + '/playlist?list=' + encodeURIComponent(li); if (LS.get('gtm_list', '') !== pu) LS.set('gtm_list', pu); }
+      return;
+    }
+    if (p === '/results' || p === '/playlist' || p.indexOf('/@') === 0 || p.indexOf('/channel/') === 0) {
+      if (LS.get('gtm_list', '') !== location.href) LS.set('gtm_list', location.href);
+    }
+  }
   function paint(force) {
     if (!document.body) return;
     addCss();
     if (!P) buildPlayer();
     if (!pill) buildPill();
+    noteList();
+    var w = watchId();
+    if (w && w !== lastWatchV) { lastWatchV = w; showVideo = false; forceOn = false; endGuard = ''; vidAt = Date.now(); wantPlay = true; }
     var v = vidNow(), vEl = video(), watch = !!v;
-    if (v !== lastV) { lastV = v; showVideo = false; endGuard = ''; }
-    var on = watch && !showVideo;
+    var on = w ? !showVideo : (watch && forceOn);
+    P.list.style.display = LS.get('gtm_list', '') ? '' : 'none';
     P.r.style.display = on ? 'flex' : 'none';
     document.documentElement.classList.toggle('gtm-on', on);
 
@@ -443,6 +547,9 @@
     P.fav.className = 'sm' + (fv ? ' on' : '');
     P.rep.className = 'rp ' + (rep ? 'on' : 'sm');
     P.repTag.textContent = rep === 1 ? '1' : rep === 2 ? '전체' : '';
+    var L = listNow();
+    P.alb.style.display = L ? '' : 'none';
+    if (L) { var ha = !!hasAlbum(L); P.alb.textContent = ha ? '💿 앨범 담김 ♥' : '💿 앨범 통째로 담기'; P.alb.className = 'alb' + (ha ? ' on' : ''); }
     P.qi.textContent = inQueue() ? '보관함 ' + (queue.i + 1) + ' / ' + queue.list.length : '';
   }
 
@@ -452,6 +559,11 @@
       paint(false);
       var v = vidNow(), vEl = video();
       if (!v || !vEl || isAd()) return;
+      if (wantPlay) {
+        if (!vEl.paused && vEl.currentTime > 0.2) wantPlay = false;
+        else if (Date.now() - vidAt > 10000) wantPlay = false;
+        else if (vEl.paused && vEl.readyState >= 1) { try { var pr = vEl.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
+      }
       // resume position (이어 듣기)
       var sk = SS.get('gtm_seek', null);
       if (sk && sk.v === v && isFinite(vEl.duration) && vEl.duration > 0) {

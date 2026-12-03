@@ -355,6 +355,7 @@
     var inn = el('div', 'in');
     var top = el('div', 'top');
     var tl = el('div', 'grp'), tr = el('div', 'grp');
+    tl.appendChild(btn('chip', '🏠 홈', function () { try { window.GTBridge.home(); } catch (e) {} }));
     tl.appendChild(btn('chip', '🎬 영상', function () { showVideo = true; forceOn = false; paint(true); }));
     // 목록: 페이지를 옮기지 않고 음악 화면만 내려서, 노래는 계속 나오고 아래 목록(앨범·다음 곡)이 보이게
     var bList = btn('chip', '☰ 목록', function () {

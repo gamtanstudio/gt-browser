@@ -110,6 +110,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void home() {
+            runOnUiThread(MainActivity.this::goHome);
+        }
+
+        @JavascriptInterface
         public boolean metered() {
             try {
                 android.net.ConnectivityManager cm =
@@ -437,6 +442,19 @@ public class MainActivity extends Activity {
     }
 
     @SuppressLint("ClickableViewAccessibility")
+    private final Runnable barTap = this::toggleBar;
+
+    /** 홈 화면으로 (싼슬라·GT 홈 등 기본 홈) — 음악은 뒤에서 계속 나옴 */
+    void goHome() {
+        try {
+            Intent i = new Intent(Intent.ACTION_MAIN);
+            i.addCategory(Intent.CATEGORY_HOME);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception ignored) {
+        }
+    }
+
     private void buildDot() {
         dot = new TextView(this);
         GradientDrawable g = new GradientDrawable();
@@ -458,6 +476,7 @@ public class MainActivity extends Activity {
         final float[] st = new float[4];
         final boolean[] moved = {false};
         final long[] downAt = {0};
+        final long[] lastTap = {0};
         dot.setOnTouchListener((v, e) -> {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
@@ -478,8 +497,16 @@ public class MainActivity extends Activity {
                     return true;
                 case MotionEvent.ACTION_UP:
                     if (!moved[0]) {
-                        if (System.currentTimeMillis() - downAt[0] > 500) openNewWindow();
-                        else toggleBar();
+                        long now = System.currentTimeMillis();
+                        if (now - downAt[0] > 500) openNewWindow();
+                        else if (now - lastTap[0] < 320) {   // 두 번 톡 = 홈
+                            lastTap[0] = 0;
+                            v.removeCallbacks(barTap);
+                            goHome();
+                        } else {
+                            lastTap[0] = now;
+                            v.postDelayed(barTap, 320);
+                        }
                     }
                     return true;
             }

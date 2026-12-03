@@ -38,7 +38,8 @@ public class PlaybackService extends Service {
         }
         if (!p) return;
         // GT 뮤직 runs in its own process, so it has its own player service
-        Class<?> svc = a instanceof MusicActivity ? MusicPlaybackService.class : PlaybackService.class;
+        Class<?> svc = a instanceof MusicActivity ? MusicPlaybackService.class
+                : a instanceof TubeActivity ? TubePlaybackService.class : PlaybackService.class;
         Intent i = new Intent(a, svc).setAction("update")
                 .putExtra("t", t).putExtra("a", ar).putExtra("p", true)
                 .putExtra("o", a.getClass().getName());
@@ -138,7 +139,7 @@ public class PlaybackService extends Service {
     }
 
     private int nid() {
-        return this instanceof MusicPlaybackService ? 2 : 1;
+        return this instanceof MusicPlaybackService ? 2 : this instanceof TubePlaybackService ? 3 : 1;
     }
 
     private PendingIntent svc(String action, String cmd, int req) {

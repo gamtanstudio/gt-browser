@@ -341,6 +341,7 @@
     }
     // 크게(GT 방식): 유튜브 전체 화면을 빌리지 않고 GT가 직접 영상을 화면 꽉 차게 → 몇 번을 해도 됨
     var big = false, bigUrl = '', bigCss = null, bigFix = [];
+    var TABLET = Math.min(screen.width, screen.height) >= 600;   // 화면 짧은 쪽이 600 이상이면 태블릿
     function bigOn() {
       if (big) return;
       var pc = document.querySelector('#player-container-id') || document.querySelector('.player-container') ||
@@ -405,7 +406,7 @@
         return;
       }
       if (onPlayer && ey - sy > 120 && Math.abs(ex - sx) < 80) history.back();
-      else if (up) bigOn();   // 위로 쓸어 올리면 크게
+      else if (up && TABLET) bigOn();   // 태블릿만: 위로 쓸어 올리면 크게 (폰은 돌려서 크게)
       else if (onPlayer && ex - sx > 120 && ex - sx > Math.abs(ey - sy) * 2) location.href = 'https://m.youtube.com/';   // 오른쪽으로 쓸면 유튜브 홈
       onPlayer = false;
     }, { passive: true, capture: true });

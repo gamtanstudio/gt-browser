@@ -110,6 +110,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void big(boolean on) {
+            runOnUiThread(() -> setBig(on));
+        }
+
+        @JavascriptInterface
         public void home() {
             runOnUiThread(MainActivity.this::goHome);
         }
@@ -413,6 +418,23 @@ public class MainActivity extends Activity {
         public boolean onTouchEvent(MotionEvent e) { return true; }
     }
 
+    private boolean pageBig = false;
+
+    /** GT 크게: 막대·점 숨기고, 폰을 세로로 들고 있으면 가로로 돌림. 작게면 원래대로 */
+    private void setBig(boolean on) {
+        pageBig = on;
+        if (on) {
+            if (bar.getVisibility() == View.VISIBLE) hideBar();
+            dot.setVisibility(View.GONE);
+            hideSystemBars();
+            if (getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT)
+                setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        } else {
+            dot.setVisibility(View.VISIBLE);
+            setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        }
+    }
+
     /** 페이지가 스스로 전체 화면을 끄게 해서 유튜브 상태가 꼬이지 않게, 안 되면 앱이 직접 끔 */
     private void askExitFull() {
         web.evaluateJavascript("(function(){try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}})()", null);
@@ -674,6 +696,9 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (customView != null) {
             exitFullVideo();
+        } else if (pageBig) {   // 크게일 때 뒤로 → 작게
+            web.evaluateJavascript("window.__gtBigOff&&window.__gtBigOff()", null);
+            setBig(false);
         } else if (bar.getVisibility() == View.VISIBLE) {
             hideBar();
         } else if (web.canGoBack()) {

@@ -10,8 +10,8 @@ android {
         applicationId "com.gtman.browser"
         minSdk 28
         targetSdk 34
-        versionCode 30
-        versionName "4.3"
+        versionCode 31
+        versionName "4.4"
     }
 
     signingConfigs {

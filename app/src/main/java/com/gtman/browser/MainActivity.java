@@ -329,9 +329,11 @@ public class MainActivity extends Activity {
                     cb.onCustomViewHidden();
                     return;
                 }
-                customView = view;
+                SwipeUpFrame frame = new SwipeUpFrame(MainActivity.this);   // 전체 화면에서 위로 쓸어 올리면 작은 화면
+                frame.addView(view, new FrameLayout.LayoutParams(-1, -1));
+                customView = frame;
                 customCallback = cb;
-                root.addView(view, new FrameLayout.LayoutParams(-1, -1));
+                root.addView(frame, new FrameLayout.LayoutParams(-1, -1));
                 web.setVisibility(View.GONE);
                 dot.setVisibility(View.GONE);
                 hideSystemBars();
@@ -372,6 +374,42 @@ public class MainActivity extends Activity {
                     || p.startsWith("/youtubei/v1/player/ad_break");
         }
         return false;
+    }
+
+    /** 전체 화면 영상: 화면 가운데쯤에서 위로 확실히 쓸어 올리면 작은 화면으로 (살짝 스치는 건 무시) */
+    private class SwipeUpFrame extends FrameLayout {
+        private float sx, sy;
+        private boolean ok;
+
+        SwipeUpFrame(Context c) { super(c); }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN: {
+                    sx = e.getX(); sy = e.getY();
+                    float h = getHeight();
+                    ok = h > 0 && sy > h * 0.2f && sy < h * 0.85f;   // 맨 위·맨 아래 끝은 빼고
+                    break;
+                }
+                case MotionEvent.ACTION_POINTER_DOWN:
+                    ok = false;
+                    break;
+                case MotionEvent.ACTION_MOVE: {
+                    float dy = sy - e.getY(), dx = Math.abs(e.getX() - sx);
+                    if (ok && dy > dp(110) && dy > dx * 2) {
+                        ok = false;
+                        post(MainActivity.this::exitFullVideo);
+                        return true;
+                    }
+                    break;
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent e) { return true; }
     }
 
     private void exitFullVideo() {

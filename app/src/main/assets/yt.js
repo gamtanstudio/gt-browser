@@ -339,6 +339,53 @@
         setTimeout(go, 350);
       } else enterFull();
     }
+    // 크게(GT 방식): 유튜브 전체 화면을 빌리지 않고 GT가 직접 영상을 화면 꽉 차게 → 몇 번을 해도 됨
+    var big = false, bigUrl = '', bigCss = null, bigFix = [];
+    function bigOn() {
+      if (big) return;
+      var pc = document.querySelector('#player-container-id') || document.querySelector('.player-container') ||
+               document.querySelector('#movie_player');
+      if (!pc) return;
+      big = true; bigUrl = location.href;
+      bigFix = [];
+      for (var el = pc.parentElement; el && el !== document.documentElement; el = el.parentElement) {   // 위쪽 틀이 막지 않게
+        ['transform', 'filter', 'contain', 'will-change'].forEach(function (k) {
+          bigFix.push([el, k, el.style.getPropertyValue(k), el.style.getPropertyPriority(k)]);
+          el.style.setProperty(k, 'none', 'important');
+        });
+      }
+      pc.setAttribute('data-gt-big', '1');
+      bigCss = document.createElement('style');
+      bigCss.textContent =
+        '[data-gt-big]{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;' +
+        'width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;margin:0!important;' +
+        'padding:0!important;z-index:2147483647!important;background:#000!important;transform:none!important}' +
+        '[data-gt-big] #movie_player,[data-gt-big] .html5-video-player,[data-gt-big] .html5-video-container{' +
+        'width:100%!important;height:100%!important;max-height:none!important}' +
+        '[data-gt-big] video{width:100%!important;height:100%!important;left:0!important;top:0!important;object-fit:contain!important}' +
+        'html,body{overflow:hidden!important}';
+      document.documentElement.appendChild(bigCss);
+      try { GTBridge.big(true); } catch (e) { }
+      setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 300);
+    }
+    function bigOff() {
+      if (!big) return;
+      big = false;
+      var pc = document.querySelector('[data-gt-big]');
+      if (pc) pc.removeAttribute('data-gt-big');
+      if (bigCss && bigCss.parentNode) bigCss.parentNode.removeChild(bigCss);
+      bigCss = null;
+      for (var i = 0; i < bigFix.length; i++) {
+        var f = bigFix[i];
+        if (f[2]) f[0].style.setProperty(f[1], f[2], f[3]); else f[0].style.removeProperty(f[1]);
+      }
+      bigFix = [];
+      try { GTBridge.big(false); } catch (e) { }
+      setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 300);
+    }
+    window.__gtBigOff = bigOff;
+    setInterval(function () { if (big && location.href !== bigUrl) bigOff(); }, 500);   // 다른 영상·페이지로 가면 원래대로
+
     window.addEventListener('touchstart', function (e) {
       var t = e.touches && e.touches[0];
       ty = t ? t.clientY : null;
@@ -350,8 +397,15 @@
           tg.closest('#player-container-id, .player-container, #movie_player, .html5-video-player')) onPlayer = true;
     }, { passive: true, capture: true });
     window.addEventListener('touchend', function () {
+      var up = onPlayer && sy - ey > 100 && sy - ey > Math.abs(ex - sx) * 2;
+      if (big) {   // 크게일 때: 화면 가운데쯤에서 위로 쓸면 작게 (맨 위·맨 아래 끝은 무시)
+        var h = window.innerHeight;
+        if (up && sy > h * 0.2 && sy < h * 0.85) bigOff();
+        onPlayer = false;
+        return;
+      }
       if (onPlayer && ey - sy > 120 && Math.abs(ex - sx) < 80) history.back();
-      else if (onPlayer && sy - ey > 100 && sy - ey > Math.abs(ex - sx) * 2) goFull();   // 위로 쓸어 올리면 전체 화면
+      else if (up) bigOn();   // 위로 쓸어 올리면 크게
       else if (onPlayer && ex - sx > 120 && ex - sx > Math.abs(ey - sy) * 2) location.href = 'https://m.youtube.com/';   // 오른쪽으로 쓸면 유튜브 홈
       onPlayer = false;
     }, { passive: true, capture: true });

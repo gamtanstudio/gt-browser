@@ -319,21 +319,25 @@
     var onPlayer = false, sx = 0, sy = 0, ey = 0, ex = 0;
     // 앱이 알려 주는 진짜 전체 화면 여부 (웹 쪽 fullscreenElement가 남아 있어도 헷갈리지 않게)
     function isFull() { return typeof window.__gtFull === 'boolean' ? window.__gtFull : !!document.fullscreenElement; }
-    function fullFallback() {
+    // 크게: 플레이어를 직접 전체 화면으로 (한 번만 시도해서 손가락 동작 권한을 낭비하지 않게), 안 되면 유튜브 버튼
+    function enterFull() {
       var p = document.querySelector('#movie_player, .html5-video-player, #player-container-id');
       var v = document.querySelector('video');
-      try { (p || v).requestFullscreen(); } catch (e) {
-        try { v.webkitEnterFullscreen(); } catch (e2) { }
-      }
+      var btn = document.querySelector('button.fullscreen-icon, .fullscreen-icon, .ytp-fullscreen-button');
+      var el = p || v, r = null;
+      try { r = el && el.requestFullscreen ? el.requestFullscreen() : null; } catch (e) { r = null; }
+      if (r && r.catch) r.catch(function () { try { if (btn) btn.click(); else v.webkitEnterFullscreen(); } catch (e2) { } });
+      else if (!r) { try { if (btn) btn.click(); else v.webkitEnterFullscreen(); } catch (e3) { } }
     }
     function goFull() {
       if (isFull()) return;
-      if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) { } }
-      var btn = document.querySelector('button.fullscreen-icon, .fullscreen-icon, .ytp-fullscreen-button');
-      if (btn) {
-        try { btn.click(); } catch (e) { }
-        setTimeout(function () { if (!isFull()) fullFallback(); }, 500);
-      } else fullFallback();
+      if (document.fullscreenElement) {   // 웹 쪽에 전체 화면이 남아 있으면 먼저 끄고, 꺼진 뒤에 크게
+        var done = false;
+        var go = function () { if (done) return; done = true; enterFull(); };
+        document.addEventListener('fullscreenchange', go, { once: true });
+        try { document.exitFullscreen(); } catch (e) { }
+        setTimeout(go, 350);
+      } else enterFull();
     }
     window.addEventListener('touchstart', function (e) {
       var t = e.touches && e.touches[0];

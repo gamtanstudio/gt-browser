@@ -317,6 +317,21 @@
     }
 
     var onPlayer = false, sx = 0, sy = 0, ey = 0, ex = 0;
+    function fullFallback() {
+      var p = document.querySelector('#movie_player, .html5-video-player, #player-container-id');
+      var v = document.querySelector('video');
+      try { (p || v).requestFullscreen(); } catch (e) {
+        try { v.webkitEnterFullscreen(); } catch (e2) { }
+      }
+    }
+    function goFull() {
+      if (document.fullscreenElement) return;
+      var btn = document.querySelector('button.fullscreen-icon, .fullscreen-icon, .ytp-fullscreen-button');
+      if (btn) {
+        try { btn.click(); } catch (e) { }
+        setTimeout(function () { if (!document.fullscreenElement) fullFallback(); }, 400);
+      } else fullFallback();
+    }
     window.addEventListener('touchstart', function (e) {
       var t = e.touches && e.touches[0];
       ty = t ? t.clientY : null;
@@ -329,6 +344,7 @@
     }, { passive: true, capture: true });
     window.addEventListener('touchend', function () {
       if (onPlayer && ey - sy > 120 && Math.abs(ex - sx) < 80) history.back();
+      else if (onPlayer && sy - ey > 100 && sy - ey > Math.abs(ex - sx) * 2) goFull();   // 위로 쓸어 올리면 전체 화면
       onPlayer = false;
     }, { passive: true, capture: true });
     window.addEventListener('touchmove', function (e) {

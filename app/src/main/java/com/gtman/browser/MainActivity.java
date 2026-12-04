@@ -334,6 +334,7 @@ public class MainActivity extends Activity {
                 customView = frame;
                 customCallback = cb;
                 root.addView(frame, new FrameLayout.LayoutParams(-1, -1));
+                web.evaluateJavascript("window.__gtFull=true", null);
                 web.setVisibility(View.GONE);
                 dot.setVisibility(View.GONE);
                 hideSystemBars();
@@ -399,7 +400,7 @@ public class MainActivity extends Activity {
                     float dy = sy - e.getY(), dx = Math.abs(e.getX() - sx);
                     if (ok && dy > dp(110) && dy > dx * 2) {
                         ok = false;
-                        post(MainActivity.this::exitFullVideo);
+                        post(MainActivity.this::askExitFull);
                         return true;
                     }
                     break;
@@ -412,7 +413,14 @@ public class MainActivity extends Activity {
         public boolean onTouchEvent(MotionEvent e) { return true; }
     }
 
+    /** 페이지가 스스로 전체 화면을 끄게 해서 유튜브 상태가 꼬이지 않게, 안 되면 앱이 직접 끔 */
+    private void askExitFull() {
+        web.evaluateJavascript("(function(){try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}})()", null);
+        web.postDelayed(() -> { if (customView != null) exitFullVideo(); }, 600);
+    }
+
     private void exitFullVideo() {
+        web.evaluateJavascript("window.__gtFull=false", null);
         if (customView == null) return;
         root.removeView(customView);
         customView = null;

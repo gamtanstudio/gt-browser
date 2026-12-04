@@ -317,6 +317,8 @@
     }
 
     var onPlayer = false, sx = 0, sy = 0, ey = 0, ex = 0;
+    // 앱이 알려 주는 진짜 전체 화면 여부 (웹 쪽 fullscreenElement가 남아 있어도 헷갈리지 않게)
+    function isFull() { return typeof window.__gtFull === 'boolean' ? window.__gtFull : !!document.fullscreenElement; }
     function fullFallback() {
       var p = document.querySelector('#movie_player, .html5-video-player, #player-container-id');
       var v = document.querySelector('video');
@@ -325,11 +327,12 @@
       }
     }
     function goFull() {
-      if (document.fullscreenElement) return;
+      if (isFull()) return;
+      if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) { } }
       var btn = document.querySelector('button.fullscreen-icon, .fullscreen-icon, .ytp-fullscreen-button');
       if (btn) {
         try { btn.click(); } catch (e) { }
-        setTimeout(function () { if (!document.fullscreenElement) fullFallback(); }, 400);
+        setTimeout(function () { if (!isFull()) fullFallback(); }, 500);
       } else fullFallback();
     }
     window.addEventListener('touchstart', function (e) {
@@ -339,12 +342,13 @@
       if (!t) return;
       sx = ex = t.clientX; sy = ey = t.clientY;
       var tg = e.target;
-      if (location.pathname === '/watch' && !document.fullscreenElement && tg && tg.closest &&
+      if (location.pathname === '/watch' && !isFull() && tg && tg.closest &&
           tg.closest('#player-container-id, .player-container, #movie_player, .html5-video-player')) onPlayer = true;
     }, { passive: true, capture: true });
     window.addEventListener('touchend', function () {
       if (onPlayer && ey - sy > 120 && Math.abs(ex - sx) < 80) history.back();
       else if (onPlayer && sy - ey > 100 && sy - ey > Math.abs(ex - sx) * 2) goFull();   // 위로 쓸어 올리면 전체 화면
+      else if (onPlayer && ex - sx > 120 && ex - sx > Math.abs(ey - sy) * 2) location.href = 'https://m.youtube.com/';   // 오른쪽으로 쓸면 유튜브 홈
       onPlayer = false;
     }, { passive: true, capture: true });
     window.addEventListener('touchmove', function (e) {

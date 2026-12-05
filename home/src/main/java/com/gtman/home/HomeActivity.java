@@ -210,6 +210,21 @@ public class HomeActivity extends Activity {
             runOnUiThread(() -> openUrl(url));
         }
 
+        /** JW Library로 열기 — 안 되면 GT 브라우저로 fallback 주소 열기 */
+        @JavascriptInterface
+        public void openJW(String jwl, String fallback) {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(jwl));
+                    i.setPackage("org.jw.jwlibrary.mobile");
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                } catch (Exception e) {
+                    openUrl(fallback);
+                }
+            });
+        }
+
         @JavascriptInterface
         public String ownerState() {
             if (!isOwner()) return "none";

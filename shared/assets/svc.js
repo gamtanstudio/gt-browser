@@ -205,6 +205,9 @@ function renderSvc(){
   more.appendChild(el("div","n",L?"其他主题":"그 밖의 주제"));
   more.appendChild(el("div","q",OTHER.map(function(t){return t.n[L]}).join(" · ")));
   more.onclick=function(){openOther()};g.appendChild(more);
+  if(typeof renderPeople==="function")renderPeople();
+  var h1=document.getElementById("hPeople"),h2=document.getElementById("hTopics");
+  if(h1)h1.textContent=L?"按人 · 사람별":"사람별";if(h2)h2.textContent=L?"按主题 · 주제별":"주제별";
 }
 function openSheet(title,hint){
   document.getElementById("tt").textContent=title;
@@ -339,3 +342,58 @@ var OTHER = [
       {t:"a",k:"사람들에게 종교를 바꾸라고 압력을 가합니까?",d:"502015167"}]}
 ];
 
+
+/* ---------- 사람별 ----------
+   문장·성구는 모두 「사람들을 사랑하십시오」 부록 가(번호), 전도지·동영상은 jw.org 그대로.
+   어떤 번호를 고를지만 여기서 정함 — 바꾸고 싶으면 t:[번호] 만 고치면 됨            */
+var TCOUNT=[5,4,4,3,4,3,4,4,3];
+function truthPos(n){var i=n-1;for(var t=0;t<TCOUNT.length;t++){if(i<TCOUNT[t])return [t,i];i-=TCOUNT[t]}return [0,0]}
+var TRK={ftr:0,fam:1,god:2,pry:3,jss:4,kng:5,sfr:6,dth:7,rlg:8};
+var PEOPLE = [
+ {n:["한국에서 일하는 중국인","在韩国工作的中国人"], zh:true, tr:["fam","ftr","pry"], t:[13,14,26,6,5],
+  vids:["pub-whbs_1_VIDEO","pub-whkh_1_VIDEO","pub-wsb_2_VIDEO","pub-t-famv_1_VIDEO"], it:[{t:"s",k:"「행복한 삶」 1과 · 성경이 어떻게 도움이 됩니까?",d:"1102021201"}]},
+ {n:["불교 신자","佛教徒"], tr:["god","dth"], t:[10,11,13,28,30], vids:["pub-t-godv_1_VIDEO","pub-imv_1_VIDEO"], it:[]},
+ {n:["교회 다니는 사람","去教会的人"], tr:["rlg","kng"], t:[32,34,10,20,21], vids:[], it:[]},
+ {n:["종교 없는 사람","没有宗教信仰的人"], tr:["jss","ftr"], t:[11,17,1,5], vids:["pub-wsb_2_VIDEO","pub-imv_1_VIDEO"], it:[]},
+ {n:["어르신","老人家"], tr:["ftr","dth"], t:[4,5,30,31], vids:["pub-imv_4_VIDEO"], it:[]},
+ {n:["학생·청소년","学生·青少年"], tr:["jss","fam"], t:[9,17,14,11], vids:["pub-wsb_2_VIDEO"], it:[]},
+ {n:["바쁜 직장인","忙碌的上班族"], tr:["jss","fam"], t:[17,16,23], vids:["pub-wsb_2_VIDEO"], it:[]},
+ {n:["가족을 잃은 사람","失去亲人的人"], tr:["dth"], t:[28,29,30,31], vids:["docid-501100047_1_VIDEO","pub-imv_4_VIDEO"], it:[]},
+ {n:["아프거나 힘든 사람","生病或痛苦的人"], tr:["sfr","pry"], t:[24,26,27,13,4], vids:["pub-t-sfrv_1_VIDEO"], it:[]}
+];
+function renderPeople(){
+  var g=document.getElementById("people");if(!g)return;var L=li();g.innerHTML="";
+  PEOPLE.forEach(function(p){
+    var e=el("div","pp"+(p.zh?" zhp":""));
+    e.appendChild(el("div","n",p.n[L]));
+    if(p.zh)e.appendChild(el("div","q zhf",p.n[1]));
+    e.onclick=function(){if(p.zh&&LANG!=="zh"){LANG="zh";ls("svcLang","zh");renderSvc();lmdLoad("zh")}showPerson(p)};
+    g.appendChild(e);
+  });
+}
+function showPerson(p){
+  window._re=function(){showPerson(p)};var L=li();
+  var b=openSheet(p.n[L]+(L?"  ·  "+p.n[0]:""),L?"「爱人如己」附录一 · 经文用 JW Library 打开":"「사람들을 사랑하십시오」 부록 가 · 성구는 JW Library로 열려요");
+  sec(b,L?"传单 · 전도지":"전도지");
+  p.tr.forEach(function(k){b.appendChild(trRow(TOPICS[TRK[k]]))});
+  var vbox=el("div");vbox.style.display="none";sec(vbox,L?"视频 · 동영상":"동영상");vbox.appendChild(el("div","vgrid"));b.appendChild(vbox);
+  topicVideos(p.vids.concat(),vbox);
+  sec(b,L?"可以这样问：“你知道……吗？”":"이렇게 물어보세요 — “…라는 점을 알고 계셨나요?”");
+  var tbox=el("div");b.appendChild(tbox);
+  function fill(){
+    tbox.innerHTML="";
+    p.t.forEach(function(n){
+      var pos=truthPos(n),d=LMD[LANG]&&LMD[LANG][pos[0]]&&LMD[LANG][pos[0]].items[pos[1]],vs=TV[n-1],row=el("div","truth");
+      row.appendChild(el("div","tt"+(L?" zhf":""),d?d.t:n+". "+(L?"（联网后显示内容）":"(인터넷 연결 후 문장이 보여요)")));
+      var cs=el("div","vcs");
+      vs.forEach(function(x,ii){
+        var lab=(d&&d.r.length===vs.length)?d.r[ii]:vLabel(x);
+        var c=el("div","vc"+(L?" zhf":""),lab);c.onclick=function(){openBible(x)};cs.appendChild(c);
+      });
+      row.appendChild(cs);tbox.appendChild(row);
+    });
+  }
+  fill();
+  if(!LMD[LANG])lmdLoad(LANG,function(){if(document.getElementById("tsheet").classList.contains("on"))fill()});
+  if(p.it.length){sec(b,L?"更多资料 · 더 보기":"더 보여 주기");p.it.forEach(function(it){b.appendChild(itemRow(it))})}
+}

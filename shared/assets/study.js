@@ -43,6 +43,10 @@ var css=`
 .pr-time.warn{color:#F2B84B}.pr-time.over{color:#FF6B6B}
 .pr-txt{flex:1;overflow-y:auto;padding:24px 22px 60vh;line-height:1.75;white-space:pre-wrap;word-break:break-word;font-family:"Noto Sans SC","Noto Sans KR",sans-serif;user-select:none}
 .pr-txt .ref{color:#9cc3ff;text-decoration:underline}
+.pr-txt.ruby{line-height:2.5}
+.pr-txt ruby{ruby-position:over}
+.pr-txt rt{font-size:.42em;color:#F2B84B;font-family:sans-serif;letter-spacing:0;user-select:none}
+.st-toast{position:fixed;left:50%;top:calc(18px + env(safe-area-inset-top));transform:translateX(-50%);background:#2b3340;color:#fff;font-size:16px;padding:10px 18px;border-radius:12px;z-index:11;display:none;box-shadow:0 6px 20px rgba(0,0,0,.5)}
 .pr-pop{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#F2B84B;color:#1a1300;font-size:26px;padding:10px 20px;border-radius:14px;z-index:10;display:none;font-family:"Noto Sans SC",sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.5)}
 `;
 var st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
@@ -59,10 +63,13 @@ pr.innerHTML='<div class="pr-bar">'+
  '<div class="st-btn" id="prReset">↺</div>'+
  '<div class="st-btn" id="prTarget">목표 1:00</div>'+
  '<div class="st-btn" id="prScroll">⇣ 자동 넘김 끔</div>'+
+ '<div class="st-btn" id="prRuby">拼 병음</div>'+
  '<div class="st-btn" id="prMinus">가-</div><div class="st-btn" id="prPlus">가+</div>'+
  '</div><div class="pr-txt" id="prTxt"></div>';
 document.body.appendChild(pr);
 var pop=E("div","pr-pop");pop.id="prPop";document.body.appendChild(pop);
+var toastEl=E("div","st-toast");document.body.appendChild(toastEl);var toastT=null;
+function toast(t){toastEl.textContent=t;toastEl.style.display="block";clearTimeout(toastT);toastT=setTimeout(function(){toastEl.style.display="none"},2600)}
 $("stX").onclick=closeStudy;
 
 /* 첫 화면에 버튼 하나 */
@@ -118,22 +125,25 @@ function wolMeet(zh){var w=isoWeek(weekStart(wkOff));return zh?"https://wol.jw.o
 
 /* ---------- Claude에게 부탁 ---------- */
 var ASK=[
- ["주중 집회 해설","이번 주({w}) 주중 집회 해설 예전처럼 써 줘. 경전 보석·연구 답·회중 성서 연구 답까지 빠짐없이."],
- ["10분 연설","이번 주({w}) 주중 집회 「上帝话语的宝藏」 10분 연설 원고 써 줘. 참고 자료 지정 항 모두 반영해서."],
- ["주중 집회 사회","이번 주({w}) 주중 집회 사회 원고 써 줘."],
- ["회중 성서 연구 사회","이번 주({w}) 회중 성서 연구 사회 원고 써 줘. 쉬운 중국어 질문과 보충 질문, 답이 안 나올 때 내가 말할 답까지."],
- ["파수대 연구","이번 주({w}) 파수대 연구 기사 항별 답 써 줘. 20초 안에 말할 길이로, 복습 질문 답까지."],
- ["오늘 묵상","오늘 묵상"]
+ ["주중 집회 해설","이번 주({w}) 주중 집회 해설 예전처럼 써 줘. 경전 보석·연구 답·회중 성서 연구 답까지 빠짐없이.","comment"],
+ ["10분 연설","이번 주({w}) 주중 집회 「上帝话语的宝藏」 10분 연설 원고 써 줘. 참고 자료 지정 항 모두 반영해서.","talk"],
+ ["주중 집회 사회","이번 주({w}) 주중 집회 사회 원고 써 줘.","chair"],
+ ["회중 성서 연구 사회","이번 주({w}) 회중 성서 연구 사회 원고 써 줘. 쉬운 중국어 질문과 보충 질문, 답이 안 나올 때 내가 말할 답까지.","cbs"],
+ ["파수대 연구","이번 주({w}) 파수대 연구 기사 항별 답 써 줘. 20초 안에 말할 길이로, 복습 질문 답까지.","wt"],
+ ["오늘 묵상","오늘 묵상","note"]
 ];
-function askClaude(t){
-  var q=t.replace("{w}",weekLabel());
+function ymd(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function askClaude(a){
+  var q=a[1].replace("{w}",weekLabel());
   copyText(q);
+  L("st_ask",JSON.stringify({k:a[2],d:a[2]==="note"?ymd(new Date()):ymd(weekStart(wkOff)),at:Date.now()}));
   var u="https://claude.ai/new?q="+encodeURIComponent(q);
-  if(window.GT&&GT.openExt)GT.openExt(u);else window.open(u,"_blank");
+  if(window.GT&&GT.openClaude)GT.openClaude(u);else if(window.GT&&GT.openExt)GT.openExt(u);else window.open(u,"_blank");
 }
 function copyText(s){
-  try{if(navigator.clipboard){navigator.clipboard.writeText(s);return}}catch(e){}
-  var t=E("textarea");t.value=s;document.body.appendChild(t);t.select();try{document.execCommand("copy")}catch(e){}t.remove();
+  var old=function(){var t=E("textarea");t.value=s;document.body.appendChild(t);t.select();try{document.execCommand("copy")}catch(e){}t.remove()};
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).catch(old);return}}catch(e){}
+  old();
 }
 
 /* ---------- 화면들 ---------- */
@@ -156,7 +166,7 @@ function showHome(){
 
   b.appendChild(E("div","st-sec","Claude에게 부탁"));
   var r2=E("div","st-row");
-  ASK.forEach(function(a){var x=E("div","st-btn y",a[0]);x.onclick=function(){askClaude(a[1])};r2.appendChild(x)});
+  ASK.forEach(function(a){var x=E("div","st-btn y",a[0]);x.onclick=function(){askClaude(a)};r2.appendChild(x)});
   b.appendChild(r2);
 
   b.appendChild(E("div","st-sec","내 원고함"));
@@ -164,7 +174,8 @@ function showHome(){
   if(!S.ref){loginBox(box);return}
   var r3=E("div","st-row");r3.style.marginBottom="10px";
   var nw=E("div","st-btn y","＋ 새 원고");nw.onclick=function(){editScript(null)};
-  r3.appendChild(nw);box.appendChild(r3);
+  var cp=E("div","st-btn b","📋 복사한 원고 저장");cp.onclick=saveFromClip;
+  r3.appendChild(nw);r3.appendChild(cp);box.appendChild(r3);
   var lst=E("div");box.appendChild(lst);lst.appendChild(E("div","st-msg","불러오는 중…"));
   api("GET","jw_scripts?select=id,kind,title,meet_date,updated_at&order=updated_at.desc&limit=200",null,function(s,j){
     lst.innerHTML="";
@@ -190,7 +201,7 @@ function loginBox(box){
   li.onclick=function(){
     msg.className="st-msg";msg.textContent="로그인 중…";
     req("POST","/auth/v1/token?grant_type=password",{email:em.value.trim(),password:pw.value},false,function(s,j){
-      if(s===200&&j&&j.access_token){saveTok(j);S.email=em.value.trim();L("jw_email",S.email);showHome()}
+      if(s===200&&j&&j.access_token){saveTok(j);S.email=em.value.trim();L("jw_email",S.email);if(!flushPending())showHome()}
       else{msg.className="st-msg err";msg.textContent=(j&&(j.error_description||j.msg))||"로그인이 안 됐어요"}
     });
   };
@@ -245,6 +256,34 @@ function editScript(it){
 }
 function firstLine(s){return (s||"").split("\n").map(function(x){return x.trim()}).filter(Boolean)[0]||"원고"}
 
+/* ---------- Claude 답변 → 원고함 (공유·복사) ---------- */
+function cleanText(t){
+  return String(t||"").replace(/\r\n?/g,"\n").replace(/^#{1,6}\s*/gm,"").replace(/\*\*(.+?)\*\*/g,"$1").replace(/^>\s?/gm,"").replace(/\n{3,}/g,"\n\n").trim();
+}
+function saveIncoming(raw){
+  var t=cleanText(raw);if(t.length<2)return;
+  if(!S.ref){L("st_pending",t);openStudy();toast("로그인하면 바로 저장돼요");return}
+  var sig=t.length+":"+t.slice(0,40),last=L("st_lastsig"),lastAt=+L("st_lastat")||0;
+  if(last===sig&&Date.now()-lastAt<120000){toast("이미 저장했어요");return}
+  var a=null;try{a=JSON.parse(L("st_ask")||"null")}catch(e){}
+  var fresh=a&&Date.now()-a.at<3*864e5;
+  var body={title:firstLine(t).slice(0,60),kind:fresh?a.k:"note",meet_date:fresh?a.d:ymd(new Date()),body:t,updated_at:new Date().toISOString()};
+  openStudy();toast("저장 중…");
+  api("POST","jw_scripts",body,function(s,j){
+    if(s>=200&&s<300&&j&&j[0]){L("st_lastsig",sig);L("st_lastat",String(Date.now()));toast("원고함에 저장했어요");openScript(j[0].id)}
+    else if(s===401){L("st_pending",t);logout();showHome();toast("다시 로그인해 주세요")}
+    else toast(s===0?"인터넷 연결을 확인해 주세요":"저장이 안 됐어요");
+  });
+}
+function flushPending(){var p=L("st_pending");if(!p)return false;L("st_pending",null);saveIncoming(p);return true}
+function saveFromClip(){
+  var got=function(t){t=t||"";if(cleanText(t).length<20){toast("복사한 원고가 없어요");return}saveIncoming(t)};
+  if(window.GT&&GT.getClip){got(GT.getClip());return}
+  if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(got,function(){toast("붙여넣기를 허용해 주세요")});return}
+  toast("복사한 원고가 없어요");
+}
+window.studyIncoming=saveIncoming;
+
 /* ---------- 성구 찾기 (원고 안 → JW Library) ---------- */
 var BOOKS=[
  [1,"创世记|创","창세기|창세"],[2,"出埃及记|出","탈출기|탈출"],[3,"利未记|利","레위기|레위"],[4,"民数记|民","민수기|민수"],[5,"申命记|申","신명기|신명"],
@@ -272,43 +311,84 @@ function openRef(nm,c,v1,v2){
   if(!hit)return;var bc=code(hit[0],c,v1)+(v2?"-"+code(hit[0],c,v2):"");
   GT.openJW("jwlibrary:///finder?wtlocale="+hit[1]+"&prefer=lang&bible="+bc,"https://www.jw.org/finder?wtlocale="+hit[1]+"&prefer=lang&pub=nwtsty&bible="+bc);
 }
-function renderText(el,s){
+function addPlain(el,str,ruby){
+  if(!ruby||!window.PY){el.appendChild(document.createTextNode(str));return}
+  var re=/[一-鿿]+/g,last=0,m;
+  while((m=re.exec(str))){
+    if(m.index>last)el.appendChild(document.createTextNode(str.slice(last,m.index)));
+    seg(m[0]).forEach(function(w){
+      var py=wordPY(w),r=document.createElement("ruby");r.setAttribute("data-w",w);r.setAttribute("data-p",py.join(" "));
+      for(var i=0;i<w.length;i++){r.appendChild(document.createTextNode(w.charAt(i)));var rt=document.createElement("rt");rt.textContent=py[i]||"";r.appendChild(rt)}
+      el.appendChild(r);
+    });
+    last=m.index+m[0].length;
+  }
+  if(last<str.length)el.appendChild(document.createTextNode(str.slice(last)));
+}
+function renderText(el,s,ruby){
   el.innerHTML="";s=s||"";var last=0,m;refRe.lastIndex=0;
+  el.classList.toggle("ruby",!!ruby);
   while((m=refRe.exec(s))){
-    if(m.index>last)el.appendChild(document.createTextNode(s.slice(last,m.index)));
-    var a=E("span","ref",m[0]);(function(m){a.onclick=function(ev){ev.stopPropagation();openRef(m[1],+m[2],+m[3],m[4]?+m[4]:0)}})(m);
+    if(m.index>last)addPlain(el,s.slice(last,m.index),ruby);
+    var a=E("span","ref");addPlain(a,m[0],ruby);(function(m){a.onclick=function(ev){ev.stopPropagation();openRef(m[1],+m[2],+m[3],m[4]?+m[4]:0)}})(m);
     el.appendChild(a);last=m.index+m[0].length;
   }
-  if(last<s.length)el.appendChild(document.createTextNode(s.slice(last)));
+  if(last<s.length)addPlain(el,s.slice(last),ruby);
 }
 
 /* ---------- 병음 (한자 누르면) ---------- */
 var pyLoading=false;
-function loadPY(cb){if(window.PY){cb();return}if(pyLoading)return;pyLoading=true;var sc=E("script");sc.src="pinyin.js";sc.onload=function(){cb()};document.head.appendChild(sc)}
+var pyQ=[];
+function loadPY(cb){if(window.PY&&window.PYW){cb();return}pyQ.push(cb);if(pyLoading)return;pyLoading=true;var sc=E("script");sc.src="pinyin.js";sc.onload=function(){var q=pyQ;pyQ=[];q.forEach(function(f){f()})};sc.onerror=function(){pyLoading=false;pyQ=[]};document.head.appendChild(sc)}
 function caretAt(x,y){
   if(document.caretRangeFromPoint){var r=document.caretRangeFromPoint(x,y);return r?[r.startContainer,r.startOffset]:null}
   if(document.caretPositionFromPoint){var p=document.caretPositionFromPoint(x,y);return p?[p.offsetNode,p.offset]:null}
   return null;
 }
 var popT=null;
+var MAXW=6;
+/* 한자 줄을 단어로 자르기 (긴 단어 먼저) */
+function seg(run){
+  var out=[],i=0;
+  while(i<run.length){
+    var len=Math.min(MAXW,run.length-i),w=run.charAt(i);
+    for(;len>=2;len--){var c=run.substr(i,len);if(PYW[c]){w=c;break}}
+    out.push(w);i+=w.length;
+  }
+  return out;
+}
+function first(ch){var v=PY[ch];return v?v.split(" / ")[0]:""}
+function wordPY(w){
+  var v=w.length>1&&PYW[w]?PYW[w].split(" "):null;
+  if(!v||v.length!==w.length){v=[];for(var i=0;i<w.length;i++)v.push(first(w.charAt(i)))}
+  return v;
+}
+function popShow(t){pop.textContent=t;pop.style.display="block";clearTimeout(popT);popT=setTimeout(function(){pop.style.display="none"},2500)}
 function showPY(ev){
+  var rb=ev.target&&ev.target.closest?ev.target.closest("ruby[data-w]"):null;
+  if(rb){var w=rb.getAttribute("data-w");popShow(w+"  "+(w.length>1?rb.getAttribute("data-p"):(PY[w]||rb.getAttribute("data-p"))));return}
   var c=caretAt(ev.clientX,ev.clientY);if(!c||c[0].nodeType!==3)return;
   var t=c[0].textContent,i=c[1];
   /* 누른 자리 글자(커서가 글자 오른쪽에 잡히는 경우 보정) */
   var cand=[i,i-1];var at=-1;for(var k=0;k<cand.length;k++){if(/[一-鿿]/.test(t.charAt(cand[k]))){at=cand[k];break}}
   if(at<0)return;
   loadPY(function(){
-    var ch=t.charAt(at),out=ch+"  "+(PY[ch]||"?");
-    /* 주변 단어가 사전에 있으면 단어 읽기 */
-    for(var len=4;len>=2;len--)for(var st=at-len+1;st<=at;st++){
-      if(st<0)continue;var w=t.substr(st,len);if(w.length===len&&window.PYW&&PYW[w]){out=w+"  "+PYW[w];len=0;break}
-    }
-    pop.textContent=out;pop.style.display="block";clearTimeout(popT);popT=setTimeout(function(){pop.style.display="none"},2500);
+    /* 누른 글자가 들어 있는 한자 줄을 단어로 잘라서 그 단어 */
+    var s0=at,e0=at;while(s0>0&&/[一-鿿]/.test(t.charAt(s0-1)))s0--;while(e0<t.length-1&&/[一-鿿]/.test(t.charAt(e0+1)))e0++;
+    var parts=seg(t.slice(s0,e0+1)),pos=s0,w=t.charAt(at);
+    for(var n=0;n<parts.length;n++){if(at<pos+parts[n].length){w=parts[n];break}pos+=parts[n].length}
+    popShow(w.length>1?w+"  "+wordPY(w).join(" "):w+"  "+(PY[w]||"?"));
   });
 }
 
 /* ---------- 프롬프터 (연습·실전) ---------- */
-var P={t:0,run:false,tm:null,target:60,scroll:0,size:+L("pr_size")||26,raf:null,last:0};
+var P={t:0,run:false,tm:null,target:60,scroll:0,size:+L("pr_size")||26,raf:null,last:0,ruby:L("pr_ruby")==="1",it:null};
+function rubyLabel(){$("prRuby").textContent=P.ruby?"拼 병음 켬":"拼 병음";$("prRuby").className="st-btn"+(P.ruby?" y":"")}
+function drawPr(){
+  var tx=$("prTxt"),y=tx.scrollTop;
+  if(P.ruby&&!window.PY){renderText(tx,P.it.body,false);loadPY(function(){drawPr()});return}
+  renderText(tx,P.it.body,P.ruby);tx.scrollTop=y;
+}
 var TARGETS=[25,60,180,300,600,900,1800];
 function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+("0"+s%60).slice(-2)}
 function tick(){
@@ -316,7 +396,7 @@ function tick(){
   el.className="pr-time"+(P.t>P.target?" over":P.t>P.target-10?" warn":"");
 }
 function openPrompter(it,live){
-  pr.classList.add("on");var tx=$("prTxt");tx.style.fontSize=P.size+"px";renderText(tx,it.body);tx.scrollTop=0;
+  pr.classList.add("on");var tx=$("prTxt");tx.style.fontSize=P.size+"px";P.it=it;tx.scrollTop=0;drawPr();tx.scrollTop=0;rubyLabel();
   P.t=0;P.run=false;tick();$("prGo").textContent="▶ 시작";
   P.target=it.kind==="talk"?600:it.kind==="comment"||it.kind==="wt"?25:it.kind==="cbs"?1800:300;
   $("prTarget").textContent="목표 "+fmt(P.target);
@@ -334,6 +414,7 @@ function startRun(){
   P.raf=requestAnimationFrame(step);
 }
 $("prClose").onclick=closePrompter;
+$("prRuby").onclick=function(){P.ruby=!P.ruby;L("pr_ruby",P.ruby?"1":"0");rubyLabel();drawPr()};
 $("prGo").onclick=function(){if(P.run)stopRun();else startRun()};
 $("prReset").onclick=function(){stopRun();P.t=0;tick();$("prTxt").scrollTop=0};
 $("prTarget").onclick=function(){var i=TARGETS.indexOf(P.target);P.target=TARGETS[(i+1)%TARGETS.length];this.textContent="목표 "+fmt(P.target);tick()};

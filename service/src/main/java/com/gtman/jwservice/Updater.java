@@ -25,7 +25,7 @@ import java.net.URL;
 public final class Updater {
 
     private static final String BASE = "https://github.com/gamtanstudio/gt-browser/releases/download/latest/";
-    private static final long EVERY = 6L * 60 * 60 * 1000;   // 6시간에 한 번 확인
+    private static final long EVERY = 10L * 60 * 1000;   // 앱 열 때마다 확인 (10분 간격)
     private static final long LATER = 24L * 60 * 60 * 1000;  // "나중에" 누르면 하루 쉼
     private static boolean busy = false;
 

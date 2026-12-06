@@ -110,6 +110,7 @@ public class HomeActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (web != null) web.evaluateJavascript("window.onHomeResume&&window.onHomeResume()", null);
+        Updater.check(this);
     }
 
     @Override
@@ -211,6 +212,29 @@ public class HomeActivity extends Activity {
         @JavascriptInterface
         public void open(String url) {
             runOnUiThread(() -> openUrl(url));
+        }
+
+        /** Claude 앱 등 바깥 앱으로 열기 */
+        @JavascriptInterface
+        public void openExt(String url) {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                } catch (Exception e) {
+                    openUrl(url);
+                }
+            });
+        }
+
+        /** 연습·실전 때 화면 꺼지지 않게 */
+        @JavascriptInterface
+        public void keepAwake(boolean on) {
+            runOnUiThread(() -> {
+                if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
         }
 
         /** JW Library로 열기 — 안 되면 GT 브라우저로 fallback 주소 열기 */

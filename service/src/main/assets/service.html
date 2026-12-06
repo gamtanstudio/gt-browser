@@ -175,10 +175,12 @@ body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%)}
 </div>
 
 <script src="svc.js"></script>
+<script src="study.js"></script>
 <script>
 window._stack=[];
 window.onBack=function(){
   if(document.getElementById("player").classList.contains("on")){closePlayer();return "1"}
+  if(window.studyBack&&window.studyBack())return "1";
   if(document.getElementById("tsheet").classList.contains("on")){closeTopic();return "1"}
   return "";
 };

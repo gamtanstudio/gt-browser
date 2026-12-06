@@ -92,6 +92,25 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> openUrl(url));
         }
 
+        @JavascriptInterface
+        public void openExt(String url) {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                } catch (Exception e) {
+                    openUrl(url);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void keepAwake(boolean on) {
+            runOnUiThread(() -> {
+                if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
+        }
+
         /** JW Library로 열기 — 안 되면 브라우저로 */
         @JavascriptInterface
         public void openJW(String jwl, String fallback) {

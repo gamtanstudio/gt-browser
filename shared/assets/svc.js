@@ -97,10 +97,21 @@ function li(){return LANG==="zh"?1:0}
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 function sec(b,t){b.appendChild(el("div","sec",t))}
 
+
+/* 진리 문장을 못 불러올 때(아이패드 웹 등): 부록 가를 JW Library로 열기 */
+function truthRow(n,d,L){
+  var row=el("div","truth");
+  if(d){row.appendChild(el("div","tt"+(L?" zhf":""),d.t));return row}
+  var t=el("div","tt lnk2"+(L?" zhf":""),n+". "+(window.WEB?(L?"《爱人如己》附录一 ›":"「사람들을 사랑하십시오」 부록 가 ›"):(L?"（联网后显示内容）":"(인터넷 연결 후 문장이 보여요)")));
+  if(window.WEB)t.onclick=function(){openItemJWL({d:"1102023316"})};
+  row.appendChild(t);return row;
+}
+
 /* ---------- 부록 가 문장 불러오기 (wol.jw.org) ---------- */
 var LMD_URL={ko:"https://wol.jw.org/ko/wol/d/r8/lp-ko/1102023316",zh:"https://wol.jw.org/cmn-Hans/wol/d/r23/lp-chs/1102023316"};
 var LMD={};
 function lmdLoad(l,cb){
+  if(window.WEB&&!ls("lmdA_"+l)){if(cb)cb();return}
   var key="lmdA_"+l,c=ls(key);
   if(c){try{LMD[l]=JSON.parse(c);if(cb)cb();return}catch(e){}}
   var x=new XMLHttpRequest();x.open("GET",LMD_URL[l]);x.timeout=20000;
@@ -244,8 +255,7 @@ function showTopic(tp){
     var start=0;for(var i=0;i<idx;i++)start+=[5,4,4,3,4,3,4,4,3][i];
     var n=[5,4,4,3,4,3,4,4,3][idx],data=LMD[LANG]&&LMD[LANG][idx];
     for(var k=0;k<n;k++){
-      var vs=TV[start+k],row=el("div","truth"),d=data&&data.items[k];
-      row.appendChild(el("div","tt"+(L?" zhf":""),d?d.t:(start+k+1)+". "+(L?"（联网后显示内容）":"(인터넷 연결 후 문장이 보여요)")));
+      var vs=TV[start+k],d=data&&data.items[k],row=truthRow(start+k+1,d,L);
       var cs=el("div","vcs");
       vs.forEach(function(x,ii){
         var lab=(d&&d.r.length===vs.length)?d.r[ii]:vLabel(x);
@@ -384,8 +394,7 @@ function showPerson(p){
   function fill(){
     tbox.innerHTML="";
     p.t.forEach(function(n){
-      var pos=truthPos(n),d=LMD[LANG]&&LMD[LANG][pos[0]]&&LMD[LANG][pos[0]].items[pos[1]],vs=TV[n-1],row=el("div","truth");
-      row.appendChild(el("div","tt"+(L?" zhf":""),d?d.t:n+". "+(L?"（联网后显示内容）":"(인터넷 연결 후 문장이 보여요)")));
+      var pos=truthPos(n),d=LMD[LANG]&&LMD[LANG][pos[0]]&&LMD[LANG][pos[0]].items[pos[1]],vs=TV[n-1],row=truthRow(n,d,L);
       var cs=el("div","vcs");
       vs.forEach(function(x,ii){
         var lab=(d&&d.r.length===vs.length)?d.r[ii]:vLabel(x);

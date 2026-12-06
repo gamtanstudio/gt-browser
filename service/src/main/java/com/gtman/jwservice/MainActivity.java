@@ -17,6 +17,8 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
 
     private WebView web;
+    private boolean loaded = false;
+    private String pendingShare = null;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -44,9 +46,40 @@ public class MainActivity extends Activity {
                 openUrl(r.getUrl().toString());
                 return true;
             }
+
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                loaded = true;
+                flushShare();
+            }
         });
         setContentView(web);
         web.loadUrl("file:///android_asset/service.html");
+        takeShare(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        takeShare(intent);
+    }
+
+    /** 다른 앱(Claude 등)에서 「공유 → JW 봉사」로 보낸 글 → 원고함 */
+    private void takeShare(Intent in) {
+        if (in == null || !Intent.ACTION_SEND.equals(in.getAction())) return;
+        CharSequence t = in.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        if (t == null || t.length() == 0) return;
+        pendingShare = t.toString();
+        in.setAction(Intent.ACTION_MAIN);
+        flushShare();
+    }
+
+    private void flushShare() {
+        if (!loaded || pendingShare == null || web == null) return;
+        String q = org.json.JSONObject.quote(pendingShare);
+        pendingShare = null;
+        web.evaluateJavascript("window.studyIncoming&&studyIncoming(" + q + ")", null);
     }
 
     @Override
@@ -101,6 +134,48 @@ public class MainActivity extends Activity {
                     openUrl(url);
                 }
             });
+        }
+
+        /** Claude 앱으로 열기 — 없으면 인터넷 창 */
+        @JavascriptInterface
+        public void openClaude(String url) {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                    i.setPackage("com.anthropic.claude");
+                    startActivity(i);
+                    return;
+                } catch (Exception ignored) {
+                }
+                try {
+                    Intent l = getPackageManager().getLaunchIntentForPackage("com.anthropic.claude");
+                    if (l != null) {
+                        startActivity(l);
+                        return;
+                    }
+                } catch (Exception ignored) {
+                }
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                } catch (Exception e) {
+                    openUrl(url);
+                }
+            });
+        }
+
+        /** 복사해 둔 글 읽기 */
+        @JavascriptInterface
+        public String getClip() {
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm == null || !cm.hasPrimaryClip()) return "";
+                android.content.ClipData c = cm.getPrimaryClip();
+                if (c == null || c.getItemCount() == 0) return "";
+                CharSequence t = c.getItemAt(0).coerceToText(MainActivity.this);
+                return t == null ? "" : t.toString();
+            } catch (Exception e) {
+                return "";
+            }
         }
 
         @JavascriptInterface

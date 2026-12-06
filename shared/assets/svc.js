@@ -237,7 +237,7 @@ function showTopic(tp){
   b.appendChild(trRow(tp));
   var vbox=el("div");vbox.style.display="none";sec(vbox,L?"视频 · 동영상":"동영상");vbox.appendChild(el("div","vgrid"));b.appendChild(vbox);
   topicVideos(tp.vids.concat(),vbox);
-  sec(b,L?"可以这样问：“你知道……吗？”":"이렇게 물어보세요 — “…라는 점을 알고 계셨나요?”");
+  sec(b,L?"你知道吗？":"알고 계셨나요?");
   var tbox=el("div");b.appendChild(tbox);
   function fill(){
     tbox.innerHTML="";
@@ -350,7 +350,7 @@ var TCOUNT=[5,4,4,3,4,3,4,4,3];
 function truthPos(n){var i=n-1;for(var t=0;t<TCOUNT.length;t++){if(i<TCOUNT[t])return [t,i];i-=TCOUNT[t]}return [0,0]}
 var TRK={ftr:0,fam:1,god:2,pry:3,jss:4,kng:5,sfr:6,dth:7,rlg:8};
 var PEOPLE = [
- {n:["한국에서 일하는 중국인","在韩国工作的中国人"], zh:true, tr:["fam","ftr","pry"], t:[13,14,26,6,5],
+ {n:["중국어 대화","中文"], zh:true, tr:["fam","ftr","pry"], t:[13,14,26,6,5],
   vids:["pub-whbs_1_VIDEO","pub-whkh_1_VIDEO","pub-wsb_2_VIDEO","pub-t-famv_1_VIDEO"], it:[{t:"s",k:"「행복한 삶」 1과 · 성경이 어떻게 도움이 됩니까?",d:"1102021201"}]},
  {n:["불교 신자","佛教徒"], tr:["god","dth"], t:[10,11,13,28,30], vids:["pub-t-godv_1_VIDEO","pub-imv_1_VIDEO"], it:[]},
  {n:["교회 다니는 사람","去教会的人"], tr:["rlg","kng"], t:[32,34,10,20,21], vids:[], it:[]},
@@ -366,19 +366,20 @@ function renderPeople(){
   PEOPLE.forEach(function(p){
     var e=el("div","pp"+(p.zh?" zhp":""));
     e.appendChild(el("div","n",p.n[L]));
-    if(p.zh)e.appendChild(el("div","q zhf",p.n[1]));
+    if(p.zh&&!L)e.appendChild(el("div","q zhf",p.n[1]));
     e.onclick=function(){if(p.zh&&LANG!=="zh"){LANG="zh";ls("svcLang","zh");renderSvc();lmdLoad("zh")}showPerson(p)};
     g.appendChild(e);
   });
 }
 function showPerson(p){
   window._re=function(){showPerson(p)};var L=li();
-  var b=openSheet(p.n[L]+(L?"  ·  "+p.n[0]:""),L?"「爱人如己」附录一 · 经文用 JW Library 打开":"「사람들을 사랑하십시오」 부록 가 · 성구는 JW Library로 열려요");
+  /* 보여 줄 때 상대가 보는 화면 — 사람 구분 이름은 안 보이게 */
+  var b=openSheet(TOPICS[TRK[p.tr[0]]].tr.k[L],"");
   sec(b,L?"传单 · 전도지":"전도지");
   p.tr.forEach(function(k){b.appendChild(trRow(TOPICS[TRK[k]]))});
   var vbox=el("div");vbox.style.display="none";sec(vbox,L?"视频 · 동영상":"동영상");vbox.appendChild(el("div","vgrid"));b.appendChild(vbox);
   topicVideos(p.vids.concat(),vbox);
-  sec(b,L?"可以这样问：“你知道……吗？”":"이렇게 물어보세요 — “…라는 점을 알고 계셨나요?”");
+  sec(b,L?"你知道吗？":"알고 계셨나요?");
   var tbox=el("div");b.appendChild(tbox);
   function fill(){
     tbox.innerHTML="";

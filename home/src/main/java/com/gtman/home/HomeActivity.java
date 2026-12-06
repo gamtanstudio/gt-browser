@@ -37,6 +37,8 @@ import java.util.Map;
 public class HomeActivity extends Activity {
 
     private WebView web;
+    private boolean loaded = false;
+    private String pendingShare = null;
     private final Map<String, String> iconCache = new HashMap<>();
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -68,10 +70,35 @@ public class HomeActivity extends Activity {
                 openUrl(r.getUrl().toString());
                 return true;
             }
+
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                loaded = true;
+                flushShare();
+            }
         });
         setContentView(web);
         web.loadUrl("file:///android_asset/home.html");
         applyOwner();
+        takeShare(getIntent());
+    }
+
+    /** 다른 앱(Claude 등)에서 「공유 → GT 홈」으로 보낸 글 → 원고함 */
+    private boolean takeShare(Intent in) {
+        if (in == null || !Intent.ACTION_SEND.equals(in.getAction())) return false;
+        CharSequence t = in.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        if (t == null || t.length() == 0) return false;
+        pendingShare = t.toString();
+        in.setAction(Intent.ACTION_MAIN);
+        flushShare();
+        return true;
+    }
+
+    private void flushShare() {
+        if (!loaded || pendingShare == null || web == null) return;
+        String q = JSONObject.quote(pendingShare);
+        pendingShare = null;
+        web.evaluateJavascript("window.studyIncoming&&studyIncoming(" + q + ")", null);
     }
 
     private static final String FIRE = "com.amazon.firelauncher";
@@ -116,6 +143,7 @@ public class HomeActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (takeShare(intent)) return;
         if (web != null) web.evaluateJavascript("window.onHomePressed&&window.onHomePressed()", null);
     }
 
@@ -226,6 +254,52 @@ public class HomeActivity extends Activity {
                     openUrl(url);
                 }
             });
+        }
+
+        /** Claude 앱으로 열기 — 없으면 인터넷 창 */
+        @JavascriptInterface
+        public void openClaude(String url) {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                    i.setPackage("com.anthropic.claude");
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                    return;
+                } catch (Exception ignored) {
+                }
+                try {
+                    Intent l = getPackageManager().getLaunchIntentForPackage("com.anthropic.claude");
+                    if (l != null) {
+                        l.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(l);
+                        return;
+                    }
+                } catch (Exception ignored) {
+                }
+                try {
+                    Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                } catch (Exception e) {
+                    openUrl(url);
+                }
+            });
+        }
+
+        /** 복사해 둔 글 읽기 */
+        @JavascriptInterface
+        public String getClip() {
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm == null || !cm.hasPrimaryClip()) return "";
+                android.content.ClipData c = cm.getPrimaryClip();
+                if (c == null || c.getItemCount() == 0) return "";
+                CharSequence t = c.getItemAt(0).coerceToText(HomeActivity.this);
+                return t == null ? "" : t.toString();
+            } catch (Exception e) {
+                return "";
+            }
         }
 
         /** 연습·실전 때 화면 꺼지지 않게 */

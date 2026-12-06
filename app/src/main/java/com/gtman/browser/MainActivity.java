@@ -427,7 +427,9 @@ public class MainActivity extends Activity {
             if (bar.getVisibility() == View.VISIBLE) hideBar();
             dot.setVisibility(View.GONE);
             hideSystemBars();
-            if (getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT)
+            // 반반(분할) 화면에서는 절대 가로 고정 안 함 → 오른쪽 칸에서 왼쪽으로 밀려나지 않게
+            if (!isInMultiWindowMode()
+                    && getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT)
                 setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         } else {
             dot.setVisibility(View.VISIBLE);
@@ -712,6 +714,31 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         CookieManager.getInstance().flush();
+    }
+
+    /** 남아 있던 가로 고정 풀기 (크게 모드가 아니거나 반반 화면이면) */
+    private void releaseOrientation() {
+        if (!pageBig || isInMultiWindowMode())
+            setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        releaseOrientation();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        // 화면에서 사라질 때는 무조건 고정 해제 → 다음에 반반 오른쪽으로 열려도 밀려나지 않게
+        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+    }
+
+    @Override
+    public void onMultiWindowModeChanged(boolean inMulti, android.content.res.Configuration cfg) {
+        super.onMultiWindowModeChanged(inMulti, cfg);
+        if (inMulti) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
     }
 
     @Override

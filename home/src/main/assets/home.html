@@ -339,6 +339,7 @@ function closeVerseFull(){document.getElementById("vfull").classList.remove("on"
 
 </script>
 <script src="svc.js"></script>
+<script src="study.js"></script>
 <script>
 /* ---------- 앱 ---------- */
 function loadApps(){
@@ -429,7 +430,7 @@ function hideAdmin(){document.getElementById("amenu").classList.remove("on")}
   el.addEventListener("touchmove",function(){clearTimeout(tm)},{passive:true});
 })();
 
-window.onHomePressed=function(){var pl=document.getElementById("player");if(pl.classList.contains("on")){closePlayer();return}hideMenu();closeAll();hideAdmin();closeTopic();closeVerseFull()};
+window.onHomePressed=function(){var pl=document.getElementById("player");if(pl.classList.contains("on")){closePlayer();return}if(window.studyBack&&window.studyBack())return;hideMenu();closeAll();hideAdmin();closeTopic();closeVerseFull()};
 window.onHomeResume=function(){tick();loadApps();loadVerse()};
 
 tick();

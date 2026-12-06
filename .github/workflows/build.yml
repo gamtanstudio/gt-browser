@@ -47,6 +47,9 @@ jobs:
           SN=$(grep -oP 'versionName "\K[^"]+' service/build.gradle | head -1)
           echo "{\"code\":$SC,\"name\":\"$SN\"}" > jw-service.json
           cat jw-service.json
+          HC=$(grep -oP 'versionCode \K[0-9]+' home/build.gradle | head -1)
+          HN=$(grep -oP 'versionName "\K[^"]+' home/build.gradle | head -1)
+          echo "{\"code\":$HC,\"name\":\"$HN\"}" > gt-home.json
           VC=$(grep -oP 'versionCode \K[0-9]+' app/build.gradle | head -1)
           VN=$(grep -oP 'versionName "\K[^"]+' app/build.gradle | head -1)
           echo "{\"code\":$VC,\"name\":\"$VN\"}" > gt-browser.json
@@ -57,4 +60,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest -y --cleanup-tag || true
-          gh release create latest gt-browser.apk gt-home.apk gt-browser.json jw-service.apk jw-service.json -t "GT 브라우저" -n "빌드 #${{ github.run_number }}"
+          gh release create latest gt-browser.apk gt-home.apk gt-browser.json jw-service.apk jw-service.json gt-home.json -t "GT 브라우저" -n "빌드 #${{ github.run_number }}"
+
+  pages:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - name: 아이패드용 JW 봉사 (웹)
+        run: |
+          mkdir -p _site/jw
+          cp web/* _site/jw/
+          cp shared/assets/*.js _site/jw/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4

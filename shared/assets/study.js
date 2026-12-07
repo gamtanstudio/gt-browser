@@ -134,7 +134,7 @@ var ASK=[
  ["파수대 연구","이번 주({w}) 파수대 연구 기사 항별 답 써 줘. 20초 안에 말할 길이로, 복습 질문 답까지.","wt"],
  ["오늘 묵상","오늘 묵상","note"]
 ];
-var STUDY_ASK=["오늘 개인 연구","오늘({d}) 개인 연구 한 장 만들어 줘. 30분 분량, 한국어로. 자료는 jw.org·wol.jw.org에서 확인한 것만 쓰고 출처 주소를 붙여 줘. 성구는 신세계역 표현 그대로.\n\n순서: ① 배경 ② 깊게 보기(이번 주 주중 집회 성경 읽기 범위에서 한 장면) ③ 요일 과정(월·목 성서 인물, 화 연대기, 수·토 「예수—길, 진리, 생명」, 금 사람들이 자주 묻는 주제, 일 주간 복습) ④ 이야기 카드 2장 ⑤ 예수의 본 ⑥ 나에게 적용 ⑦ 복습 퀴즈 3문제.\n\n맨 첫 줄은 제목 한 줄. 이야기 카드는 꼭 이 모양으로 써 줘:\n🗂 상황: (일상에서 겪는 상황)\n이야기: (대화에서 바로 꺼낼 30초 이야기)\n성구: (책 장:절)\n\n나에게 맞춰 줘: 어려운 말은 쉽게 풀고, 이미 아는 내용보다 새로 알게 되는 점을 넣어 줘. 예는 사진관 일, 손님 응대, 가족, 중국어 봉사 같은 내 일상에서 들어 줘.","study"
+var STUDY_ASK=["오늘 개인 연구","오늘({d}) 개인 연구 한 장 만들어 줘. 30분 분량, 한국어로. 자료는 jw.org·wol.jw.org에서 확인한 것만 쓰고 출처 주소를 붙여 줘. 성구는 신세계역 표현 그대로, 책 이름은 줄이지 말고.\n\n주중 집회 성경 읽기 범위는 빼 줘(집회 예습으로 이미 해). 요일 과정에 맞는 곳을 읽게 해 줘: 월·목 성서 인물(한 사람을 3회로), 화 연대기(창조부터 시대순), 수·토 「예수—길, 진리, 생명」 한 장씩, 금 사람들이 자주 묻는 주제, 일 주간 복습. 지난번에 어디까지 했는지 모르면 나한테 먼저 물어봐 줘.\n\n순서: 맨 첫 줄은 제목 한 줄. ① 먼저 떠올리기(지난 내용 질문 2개) ② 오늘 읽을 곳(장 + 읽으면서 찾아볼 질문 2개) ③ 깊게 보기(왜·어떻게로 풀고, 끝에 누가·언제·어디서·핵심 네 줄 정리) ④ 이야기 카드 2장 ⑤ 예수의 본 ⑥ 내 말로 설명하기(세 문장) + 적용 질문 + 기도 제목 ⑦ 퀴즈 3문제(오늘 것, 지난주 것, 더 오래된 것). 답은 맨 아래 \"답:\"으로 시작하는 한 줄에 모아 줘.\n\n이야기 카드는 꼭 이 모양으로 써 줘:\n🗂 상황: (일상에서 겪는 상황)\n이야기: (대화에서 바로 꺼낼 30초 이야기)\n성구: (책 장:절)\n\n나에게 맞춰 줘: 어려운 말은 쉽게 풀고, 이미 아는 내용보다 새로 알게 되는 점을 넣어 줘. 예는 사진관 일, 손님 응대, 가족, 중국어 봉사 같은 내 일상에서 들어 줘.","study"
 ];
 function ymd(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
 function askClaude(a){
@@ -246,7 +246,17 @@ function openScript(id,back){
     }else if(it.kind==="card"){[p1,p3,p4].forEach(function(x){r.appendChild(x)})}
     else [p1,p2,p3,p4].forEach(function(x){r.appendChild(x)});
     b.appendChild(r);
-    var t=E("div","pr-txt");t.style.cssText="padding:12px 4px 40px;line-height:1.7;font-size:17px";renderText(t,it.body);b.appendChild(t);
+    var t=E("div","pr-txt");t.style.cssText="padding:12px 4px 40px;line-height:1.7;font-size:17px";
+    var bd=it.body||"",ans="",am=it.kind==="study"?bd.match(/\n답\s*[:：][\s\S]*$/):null;
+    if(am){ans=am[0].replace(/^\n/,"");bd=bd.slice(0,am.index)}
+    renderText(t,bd);b.appendChild(t);
+    if(ans){
+      t.style.paddingBottom="10px";
+      var ab=E("div","st-btn","답 보기"),av=E("div","pr-txt");av.style.cssText="padding:10px 4px 40px;line-height:1.7;font-size:17px;display:none";
+      renderText(av,ans);ab.style.display="inline-block";
+      ab.onclick=function(){var on=av.style.display==="none";av.style.display=on?"block":"none";ab.textContent=on?"답 가리기":"답 보기"};
+      b.appendChild(ab);b.appendChild(av);
+    }
   });
 }
 /* ---------- 개인 연구 ---------- */

@@ -3,7 +3,7 @@
    쓰기는 Claude에게 부탁, 연습·실전은 여기서                                   */
 (function(){
 var SU="https://ysinqyoymtqvkqvfhlzx.supabase.co", SK="sb_publishable_AfgbAjXv8JCbFdDj0d4E_w_n7_Re0rL";
-var KINDS=[["comment","해설"],["talk","연설"],["chair","사회"],["cbs","회중 성서 연구"],["wt","파수대"],["note","개인 연구"]];
+var KINDS=[["comment","해설"],["talk","연설"],["chair","사회"],["cbs","회중 성서 연구"],["wt","파수대"],["note","노트"],["study","개인 연구"],["card","이야기 카드"]];
 function kname(k){for(var i=0;i<KINDS.length;i++)if(KINDS[i][0]===k)return KINDS[i][1];return k}
 function $(id){return document.getElementById(id)}
 function E(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
@@ -32,6 +32,8 @@ var css=`
 .st-item .d{font-size:12px;color:#9AA3AE;white-space:nowrap}
 .st-in{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:#151a21;color:#F1F3F5;font-size:16px;font-family:inherit;user-select:text;-webkit-user-select:text}
 .st-ta{min-height:46vh;line-height:1.6;resize:vertical}
+.st-item .ok{color:#7BD88F;font-size:16px;width:18px;text-align:center}
+.st-prog{font-size:14px;color:#F2B84B;margin:2px 2px 10px}
 .st-msg{font-size:14px;color:#9AA3AE;margin:8px 2px}
 .st-msg.err{color:#FF9A9A}
 /* 프롬프터 */
@@ -132,11 +134,15 @@ var ASK=[
  ["파수대 연구","이번 주({w}) 파수대 연구 기사 항별 답 써 줘. 20초 안에 말할 길이로, 복습 질문 답까지.","wt"],
  ["오늘 묵상","오늘 묵상","note"]
 ];
+var STUDY_ASK=["오늘 개인 연구","오늘({d}) 개인 연구 한 장 만들어 줘. 30분 분량, 한국어로. 자료는 jw.org·wol.jw.org에서 확인한 것만 쓰고 출처 주소를 붙여 줘. 성구는 신세계역 표현 그대로.\n\n순서: ① 배경 ② 깊게 보기(이번 주 주중 집회 성경 읽기 범위에서 한 장면) ③ 요일 과정(월·목 성서 인물, 화 연대기, 수·토 「예수—길, 진리, 생명」, 금 사람들이 자주 묻는 주제, 일 주간 복습) ④ 이야기 카드 2장 ⑤ 예수의 본 ⑥ 나에게 적용 ⑦ 복습 퀴즈 3문제.\n\n맨 첫 줄은 제목 한 줄. 이야기 카드는 꼭 이 모양으로 써 줘:\n🗂 상황: (일상에서 겪는 상황)\n이야기: (대화에서 바로 꺼낼 30초 이야기)\n성구: (책 장:절)\n\n나에게 맞춰 줘: 어려운 말은 쉽게 풀고, 이미 아는 내용보다 새로 알게 되는 점을 넣어 줘. 예는 사진관 일, 손님 응대, 가족, 중국어 봉사 같은 내 일상에서 들어 줘.","study"
+];
 function ymd(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
 function askClaude(a){
   var q=a[1].replace("{w}",weekLabel());
   copyText(q);
-  L("st_ask",JSON.stringify({k:a[2],d:a[2]==="note"?ymd(new Date()):ymd(weekStart(wkOff)),at:Date.now()}));
+  var today=a[2]==="note"||a[2]==="study";
+  q=q.replace("{d}",md(new Date()));
+  L("st_ask",JSON.stringify({k:a[2],d:today?ymd(new Date()):ymd(weekStart(wkOff)),at:Date.now()}));
   var u="https://claude.ai/new?q="+encodeURIComponent(q);
   if(window.GT&&GT.openClaude)GT.openClaude(u);else if(window.GT&&GT.openExt)GT.openExt(u);else window.open(u,"_blank");
 }
@@ -154,6 +160,11 @@ window.closeStudy=closeStudy;
 function top(t,back){$("stTitle").textContent=t;$("stX").textContent=back?"‹":"✕";$("stX").onclick=back||closeStudy}
 function showHome(){
   top("연구·집회");var b=$("stBody");b.innerHTML="";
+  var r0=E("div","st-row");
+  var s1=E("div","st-btn y","📖 개인 연구"),s2=E("div","st-btn","🗂 이야기 서랍");
+  s1.onclick=function(){if(!S.ref){toast("로그인이 필요해요");return}showStudy()};
+  s2.onclick=function(){if(!S.ref){toast("로그인이 필요해요");return}showCards(showHome)};
+  r0.appendChild(s1);r0.appendChild(s2);b.appendChild(r0);
   b.appendChild(E("div","st-sec","이번 주 집회"));
   var wk=E("div","st-wk");var p=E("div","st-btn","◀"),n=E("div","st-btn","▶"),lb=E("b",null,weekLabel());
   p.onclick=function(){wkOff--;showHome()};n.onclick=function(){wkOff++;showHome()};
@@ -177,7 +188,7 @@ function showHome(){
   var cp=E("div","st-btn b","📋 복사한 원고 저장");cp.onclick=saveFromClip;
   r3.appendChild(nw);r3.appendChild(cp);box.appendChild(r3);
   var lst=E("div");box.appendChild(lst);lst.appendChild(E("div","st-msg","불러오는 중…"));
-  api("GET","jw_scripts?select=id,kind,title,meet_date,updated_at&order=updated_at.desc&limit=200",null,function(s,j){
+  api("GET","jw_scripts?select=id,kind,title,meet_date,updated_at&kind=not.in.(study,card)&order=updated_at.desc&limit=200",null,function(s,j){
     lst.innerHTML="";
     if(s===401){logout();showHome();return}
     if(s!==200||!j){lst.appendChild(E("div","st-msg err","인터넷 연결을 확인해 주세요"));return}
@@ -214,20 +225,90 @@ function loginBox(box){
     });
   };
 }
-function openScript(id){
-  top("원고",showHome);var b=$("stBody");b.innerHTML="";b.appendChild(E("div","st-msg","불러오는 중…"));
+function openScript(id,back){
+  back=back||showHome;
+  top("원고",back);var b=$("stBody");b.innerHTML="";b.appendChild(E("div","st-msg","불러오는 중…"));
   api("GET","jw_scripts?select=*&id=eq."+id,null,function(s,j){
     if(s!==200||!j||!j[0]){b.innerHTML="";b.appendChild(E("div","st-msg err","불러오지 못했어요"));return}
     var it=j[0];b.innerHTML="";
+    if(it.kind==="study")top("개인 연구",back===showHome?showStudy:back);
+    else if(it.kind==="card")top("이야기 카드",back===showHome?function(){showCards(showHome)}:back);
     var h=E("div",null);h.style.fontSize="20px";h.style.fontWeight="600";h.textContent=it.title||"(제목 없음)";b.appendChild(h);
     b.appendChild(E("div","st-msg",kname(it.kind)+(it.meet_date?"  ·  "+it.meet_date:"")+"  ·  "+countInfo(it.body)));
     var r=E("div","st-row");r.style.margin="10px 0";
     var p1=E("div","st-btn y","▶ 연습"),p2=E("div","st-btn r","● 실전"),p3=E("div","st-btn","✏️ 고치기"),p4=E("div","st-btn","📋 복사");
     p1.onclick=function(){openPrompter(it,false)};p2.onclick=function(){openPrompter(it,true)};
     p3.onclick=function(){editScript(it)};p4.onclick=function(){copyText(it.body);p4.textContent="복사됨"};
-    [p1,p2,p3,p4].forEach(function(x){r.appendChild(x)});b.appendChild(r);
+    if(it.kind==="study"){
+      var dn=E("div","st-btn"+(it.done?" y":""),it.done?"✓ 공부 끝":"공부 끝");
+      dn.onclick=function(){var v=!it.done;api("PATCH","jw_scripts?id=eq."+it.id,{done:v},function(s2){if(s2>=200&&s2<300){it.done=v;dn.textContent=v?"✓ 공부 끝":"공부 끝";dn.className="st-btn"+(v?" y":"")}else toast("저장이 안 됐어요")})};
+      [dn,p3,p4].forEach(function(x){r.appendChild(x)});
+    }else if(it.kind==="card"){[p1,p3,p4].forEach(function(x){r.appendChild(x)})}
+    else [p1,p2,p3,p4].forEach(function(x){r.appendChild(x)});
+    b.appendChild(r);
     var t=E("div","pr-txt");t.style.cssText="padding:12px 4px 40px;line-height:1.7;font-size:17px";renderText(t,it.body);b.appendChild(t);
   });
+}
+/* ---------- 개인 연구 ---------- */
+function progress(j){
+  var done={};j.forEach(function(x){if(x.done&&x.meet_date)done[x.meet_date]=1});
+  var t=new Date();t.setHours(0,0,0,0);var mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7));
+  var wk=0;for(var i=0;i<7;i++){var d=new Date(mon);d.setDate(mon.getDate()+i);if(done[ymd(d)])wk++}
+  var st=0,c=new Date(t);if(!done[ymd(c)])c.setDate(c.getDate()-1);
+  while(done[ymd(c)]){st++;c.setDate(c.getDate()-1)}
+  return "이번 주 "+wk+"/7  ·  연속 "+st+"일";
+}
+function showStudy(){
+  top("개인 연구",showHome);var b=$("stBody");b.innerHTML="";
+  var pg=E("div","st-prog","");b.appendChild(pg);
+  var r=E("div","st-row");r.style.marginBottom="12px";
+  var c1=E("div","st-btn","🗂 이야기 서랍"),c2=E("div","st-btn y","Claude에게 받기");
+  c1.onclick=function(){showCards(showStudy)};c2.onclick=function(){askClaude(STUDY_ASK)};
+  r.appendChild(c1);r.appendChild(c2);b.appendChild(r);
+  var lst=E("div");b.appendChild(lst);lst.appendChild(E("div","st-msg","불러오는 중…"));
+  api("GET","jw_scripts?select=id,title,meet_date,done&kind=eq.study&order=meet_date.desc&limit=120",null,function(s,j){
+    lst.innerHTML="";
+    if(s===401){logout();showHome();return}
+    if(s!==200||!j){lst.appendChild(E("div","st-msg err","인터넷 연결을 확인해 주세요"));return}
+    pg.textContent=progress(j);
+    var today=ymd(new Date());
+    if(!j.length||j[0].meet_date!==today)lst.appendChild(E("div","st-msg","오늘 공부가 아직 없어요"));
+    j.forEach(function(it){
+      var e=E("div","st-item");e.appendChild(E("div","ok",it.done?"✓":""));
+      e.appendChild(E("div","t",it.title||"(제목 없음)"));
+      e.appendChild(E("div","d",it.meet_date===today?"오늘":it.meet_date?it.meet_date.slice(5).replace("-","/"):""));
+      if(it.meet_date===today)e.style.borderColor="rgba(242,184,75,.5)";
+      e.onclick=function(){openScript(it.id,showStudy)};lst.appendChild(e);
+    });
+  });
+}
+function showCards(back){
+  top("이야기 서랍",back||showHome);var b=$("stBody");b.innerHTML="";
+  var q=E("input","st-in");q.placeholder="🔍";q.style.marginBottom="10px";b.appendChild(q);
+  var lst=E("div");b.appendChild(lst);lst.appendChild(E("div","st-msg","불러오는 중…"));
+  var all=[];
+  function draw(){
+    lst.innerHTML="";var k=q.value.trim();
+    var v=all.filter(function(x){return !k||(x.title+" "+x.body).indexOf(k)>=0});
+    if(!v.length)lst.appendChild(E("div","st-msg",all.length?"찾는 카드가 없어요":"아직 카드가 없어요"));
+    v.forEach(function(it){
+      var e=E("div","st-item");e.appendChild(E("div","t",it.title||"(제목 없음)"));
+      e.appendChild(E("div","d",it.meet_date?it.meet_date.slice(5).replace("-","/"):""));
+      e.onclick=function(){openScript(it.id,function(){showCards(back)})};lst.appendChild(e);
+    });
+  }
+  q.oninput=draw;
+  api("GET","jw_scripts?select=id,title,body,meet_date&kind=eq.card&order=created_at.desc&limit=500",null,function(s,j){
+    if(s===401){logout();showHome();return}
+    if(s!==200||!j){lst.innerHTML="";lst.appendChild(E("div","st-msg err","인터넷 연결을 확인해 주세요"));return}
+    all=j;draw();
+  });
+}
+/* 공부 글에서 이야기 카드 꺼내기 */
+function extractCards(t){
+  var out=[],re=/🗂\s*상황\s*[:：]\s*([^\n]+)\n([\s\S]*?)(?=\n\s*\n|\n\s*🗂|$)/g,m;
+  while((m=re.exec(t))){var ti=m[1].trim(),bd=m[2].trim();if(ti&&bd)out.push({title:ti.slice(0,120),body:bd})}
+  return out;
 }
 function countInfo(s){s=s||"";var zh=(s.match(/[一-鿿]/g)||[]).length,ko=(s.match(/[가-힣]/g)||[]).length;return zh?"한자 "+zh+"자":"한글 "+ko+"자"}
 function editScript(it){
@@ -270,7 +351,14 @@ function saveIncoming(raw){
   var body={title:firstLine(t).slice(0,60),kind:fresh?a.k:"note",meet_date:fresh?a.d:ymd(new Date()),body:t,updated_at:new Date().toISOString()};
   openStudy();toast("저장 중…");
   api("POST","jw_scripts",body,function(s,j){
-    if(s>=200&&s<300&&j&&j[0]){L("st_lastsig",sig);L("st_lastat",String(Date.now()));toast("원고함에 저장했어요");openScript(j[0].id)}
+    if(s>=200&&s<300&&j&&j[0]){
+      L("st_lastsig",sig);L("st_lastat",String(Date.now()));
+      if(body.kind==="study"){
+        var cs=extractCards(t).map(function(c){return {kind:"card",title:c.title,tag:c.title,body:c.body,meet_date:body.meet_date,updated_at:body.updated_at}});
+        if(cs.length)api("POST","jw_scripts",cs,function(){});
+        toast("개인 연구에 저장했어요"+(cs.length?" · 카드 "+cs.length+"장":""));openScript(j[0].id,showStudy);
+      }else{toast("원고함에 저장했어요");openScript(j[0].id)}
+    }
     else if(s===401){L("st_pending",t);logout();showHome();toast("다시 로그인해 주세요")}
     else toast(s===0?"인터넷 연결을 확인해 주세요":"저장이 안 됐어요");
   });
@@ -312,6 +400,16 @@ function openRef(nm,c,v1,v2){
   GT.openJW("jwlibrary:///finder?wtlocale="+hit[1]+"&prefer=lang&bible="+bc,"https://www.jw.org/finder?wtlocale="+hit[1]+"&prefer=lang&pub=nwtsty&bible="+bc);
 }
 function addPlain(el,str,ruby){
+  var ur=/https?:\/\/[^\s<>"'）)」]+/g,lu=0,mu;
+  while((mu=ur.exec(str))){
+    if(mu.index>lu)addText(el,str.slice(lu,mu.index),ruby);
+    var a=E("span","ref",mu[0].replace(/^https?:\/\/(www\.)?/,"").slice(0,38)+(mu[0].length>46?"…":""));
+    (function(u){a.onclick=function(ev){ev.stopPropagation();GT.open(u)}})(mu[0]);
+    el.appendChild(a);lu=mu.index+mu[0].length;
+  }
+  if(lu<str.length)addText(el,str.slice(lu),ruby);
+}
+function addText(el,str,ruby){
   if(!ruby||!window.PY){el.appendChild(document.createTextNode(str));return}
   var re=/[一-鿿]+/g,last=0,m;
   while((m=re.exec(str))){
@@ -389,7 +487,7 @@ function drawPr(){
   if(P.ruby&&!window.PY){renderText(tx,P.it.body,false);loadPY(function(){drawPr()});return}
   renderText(tx,P.it.body,P.ruby);tx.scrollTop=y;
 }
-var TARGETS=[25,60,180,300,600,900,1800];
+var TARGETS=[25,30,60,180,300,600,900,1800];
 function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+("0"+s%60).slice(-2)}
 function tick(){
   var el=$("prTime");el.textContent=fmt(P.t);
@@ -398,7 +496,7 @@ function tick(){
 function openPrompter(it,live){
   pr.classList.add("on");var tx=$("prTxt");tx.style.fontSize=P.size+"px";P.it=it;tx.scrollTop=0;drawPr();tx.scrollTop=0;rubyLabel();
   P.t=0;P.run=false;tick();$("prGo").textContent="▶ 시작";
-  P.target=it.kind==="talk"?600:it.kind==="comment"||it.kind==="wt"?25:it.kind==="cbs"?1800:300;
+  P.target=it.kind==="card"?30:it.kind==="talk"?600:it.kind==="comment"||it.kind==="wt"?25:it.kind==="cbs"?1800:300;
   $("prTarget").textContent="목표 "+fmt(P.target);
   keepAwake(true);
   if(live){P.scroll=0;$("prScroll").textContent="⇣ 자동 넘김 끔"}

@@ -406,7 +406,7 @@ var refRe=new RegExp("("+names.map(function(n){return n.replace(/ /g,"\\s?")}).j
 function code(b,c,v){return String(b)+("00"+c).slice(-3)+("00"+v).slice(-3)}
 function openRef(nm,c,v1,v2){
   var key=nm.replace(/\s/g,"");var hit=null;for(var k in BMAP)if(k.replace(/\s/g,"")===key){hit=BMAP[k];break}
-  if(!hit)return;var bc=code(hit[0],c,v1)+(v2?"-"+code(hit[0],c,v2):"");
+  if(!hit)return;markExt();var bc=code(hit[0],c,v1)+(v2?"-"+code(hit[0],c,v2):"");
   GT.openJW("jwlibrary:///finder?wtlocale="+hit[1]+"&prefer=lang&bible="+bc,"https://www.jw.org/finder?wtlocale="+hit[1]+"&prefer=lang&pub=nwtsty&bible="+bc);
 }
 function addPlain(el,str,ruby){
@@ -414,7 +414,7 @@ function addPlain(el,str,ruby){
   while((mu=ur.exec(str))){
     if(mu.index>lu)addText(el,str.slice(lu,mu.index),ruby);
     var a=E("span","ref",mu[0].replace(/^https?:\/\/(www\.)?/,"").slice(0,38)+(mu[0].length>46?"…":""));
-    (function(u){a.onclick=function(ev){ev.stopPropagation();GT.open(u)}})(mu[0]);
+    (function(u){a.onclick=function(ev){ev.stopPropagation();markExt();GT.open(u)}})(mu[0]);
     el.appendChild(a);lu=mu.index+mu[0].length;
   }
   if(lu<str.length)addText(el,str.slice(lu),ruby);
@@ -535,8 +535,15 @@ function keepAwake(on){
   try{if(on&&navigator.wakeLock)navigator.wakeLock.request("screen").then(function(w){wl=w}).catch(function(){});else if(wl){wl.release();wl=null}}catch(e){}
 }
 
+/* 바깥(브라우저·JW Library)에 다녀올 때는 보던 화면 그대로 */
+var extOut=false,shownAt=0,extT=null;
+function markExt(){extOut=true;clearTimeout(extT)}
+document.addEventListener("visibilitychange",function(){
+  if(!document.hidden){shownAt=Date.now();clearTimeout(extT);extT=setTimeout(function(){extOut=false},1500)}
+});
 /* 뒤로/홈 버튼 */
 window.studyBack=function(){
+  if(extOut&&(document.hidden||Date.now()-shownAt<1500)&&(pr.classList.contains("on")||sheet.classList.contains("on"))){extOut=false;return true}
   if(pr.classList.contains("on")){closePrompter();return true}
   if(sheet.classList.contains("on")){
     if($("stX").textContent==="‹"){$("stX").onclick();return true}

@@ -491,10 +491,36 @@ function showPY(ev){
 /* ---------- 프롬프터 (연습·실전) ---------- */
 var P={t:0,run:false,tm:null,target:60,scroll:0,size:+L("pr_size")||26,raf:null,last:0,ruby:L("pr_ruby")==="1",it:null};
 function rubyLabel(){$("prRuby").textContent=P.ruby?"拼 병음 켬":"拼 병음";$("prRuby").className="st-btn"+(P.ruby?" y":"")}
+/* 화면 맨 위에 보이는 글자 위치(병음은 빼고 센 글자 수) */
+function textNodes(el){var out=[],w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(n.parentNode&&n.parentNode.tagName==="RT")continue;out.push(n)}return out}
+function topAnchor(tx){
+  if(tx.scrollTop<4)return -1;
+  var r=tx.getBoundingClientRect(),cs=getComputedStyle(tx),c=null;
+  for(var dy=6;dy<120&&!c;dy+=12){c=caretAt(r.left+parseFloat(cs.paddingLeft)+4,r.top+dy);if(c&&(c[0].nodeType!==3||(c[0].parentNode&&c[0].parentNode.tagName==="RT")))c=null}
+  if(!c)return null;
+  var ns=textNodes(tx),k=0;
+  for(var i=0;i<ns.length;i++){if(ns[i]===c[0])return k+c[1];k+=ns[i].textContent.length}
+  return null;
+}
+function goAnchor(tx,a){
+  if(a===-1){tx.scrollTop=0;return true}
+  var ns=textNodes(tx),k=0;
+  for(var i=0;i<ns.length;i++){
+    var L2=ns[i].textContent.length;
+    if(k+L2>a){
+      var rg=document.createRange(),o=a-k;rg.setStart(ns[i],o);rg.setEnd(ns[i],Math.min(o+1,L2));
+      var rr=rg.getClientRects()[0]||rg.getBoundingClientRect(),tr=tx.getBoundingClientRect();
+      tx.scrollTop+=rr.top-tr.top-8;return true;
+    }
+    k+=L2;
+  }
+  return false;
+}
 function drawPr(){
-  var tx=$("prTxt"),y=tx.scrollTop;
-  if(P.ruby&&!window.PY){renderText(tx,P.it.body,false);loadPY(function(){drawPr()});return}
-  renderText(tx,P.it.body,P.ruby);tx.scrollTop=y;
+  var tx=$("prTxt"),y=tx.scrollTop,a=topAnchor(tx);
+  if(P.ruby&&!window.PY){loadPY(function(){drawPr()});return}
+  renderText(tx,P.it.body,P.ruby);
+  if(a===null||!goAnchor(tx,a))tx.scrollTop=y;
 }
 var TARGETS=[25,30,60,180,300,600,900,1800];
 function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+("0"+s%60).slice(-2)}

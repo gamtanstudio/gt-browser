@@ -525,7 +525,7 @@ function startRun(){
 $("prClose").onclick=closePrompter;
 $("prRuby").onclick=function(){P.ruby=!P.ruby;L("pr_ruby",P.ruby?"1":"0");rubyLabel();drawPr()};
 $("prGo").onclick=function(){if(P.run)stopRun();else startRun()};
-$("prReset").onclick=function(){stopRun();P.t=0;tick();$("prTxt").scrollTop=0};
+$("prReset").onclick=function(){stopRun();P.t=0;tick()};
 $("prScroll").onclick=function(){var v=[0,15,25,40,60];var i=v.indexOf(P.scroll);P.scroll=v[(i+1)%v.length];this.textContent=P.scroll?"⇣ 자동 넘김 "+["","느리게","보통","빠르게","아주 빠르게"][v.indexOf(P.scroll)]:"⇣ 자동 넘김 끔"};
 $("prMinus").onclick=function(){P.size=Math.max(16,P.size-2);L("pr_size",String(P.size));$("prTxt").style.fontSize=P.size+"px"};
 $("prPlus").onclick=function(){P.size=Math.min(60,P.size+2);L("pr_size",String(P.size));$("prTxt").style.fontSize=P.size+"px"};

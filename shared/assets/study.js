@@ -85,7 +85,7 @@ addEntry();
 /* ---------- 서버(로그인) ---------- */
 var S={tok:L("jw_tok"),ref:L("jw_ref"),exp:+L("jw_exp")||0,email:L("jw_email")||""};
 function saveTok(j){S.tok=j.access_token;S.ref=j.refresh_token;S.exp=Date.now()+(j.expires_in||3600)*1000-60000;L("jw_tok",S.tok);L("jw_ref",S.ref);L("jw_exp",String(S.exp))}
-function logout(){S.tok=S.ref=null;S.exp=0;L("jw_tok",null);L("jw_ref",null);L("jw_exp",null)}
+function logout(){S.tok=S.ref=null;S.exp=0;L("jw_tok",null);L("jw_ref",null);L("jw_exp",null);L("jw_cache",null);L("jw_synced",null)}
 function req(method,path,body,auth,cb){
   var x=new XMLHttpRequest();x.open(method,SU+path);x.timeout=20000;
   x.setRequestHeader("apikey",SK);x.setRequestHeader("Content-Type","application/json");
@@ -99,10 +99,53 @@ function withTok(cb){
   if(!S.ref){cb(false);return}
   if(S.tok&&Date.now()<S.exp){cb(true);return}
   req("POST","/auth/v1/token?grant_type=refresh_token",{refresh_token:S.ref},false,function(s,j){
-    if(s===200&&j&&j.access_token){saveTok(j);cb(true)}else if(s===0){cb(!!S.tok)}else{logout();cb(false)}
+    if(s===200&&j&&j.access_token){saveTok(j);cb(true)}else if(s===0){cb(true)}else{logout();cb(false)}
+  });
+}
+/* ---------- 기계에 저장 (인터넷 없을 때) ---------- */
+function cacheGet(){try{var c=JSON.parse(L("jw_cache")||"[]");return Array.isArray(c)?c:[]}catch(e){return []}}
+function cacheSet(rows){try{L("jw_cache",JSON.stringify(rows))}catch(e){}}
+function cacheUpsert(rows){
+  if(!rows||!rows.length)return;var c=cacheGet(),m={};c.forEach(function(r,i){m[r.id]=i});
+  rows.forEach(function(r){if(!r||!r.id)return;if(m[r.id]!=null){var o=c[m[r.id]];for(var k in r)o[k]=r[k]}else c.push(r)});
+  cacheSet(c);
+}
+function cacheRemove(id){cacheSet(cacheGet().filter(function(r){return r.id!==id}))}
+function offlineRows(path){
+  var c=cacheGet(),m;
+  if((m=path.match(/id=eq\.([^&]+)/)))return c.filter(function(r){return r.id===m[1]});
+  if(path.indexOf("kind=eq.study")>=0)return c.filter(function(r){return r.kind==="study"}).sort(function(a,b){return (b.meet_date||"").localeCompare(a.meet_date||"")});
+  if(path.indexOf("kind=eq.card")>=0)return c.filter(function(r){return r.kind==="card"}).sort(function(a,b){return (b.created_at||"").localeCompare(a.created_at||"")});
+  return c.filter(function(r){return r.kind!=="study"&&r.kind!=="card"}).sort(function(a,b){return (b.updated_at||"").localeCompare(a.updated_at||"")});
+}
+var offNote=0;
+function syncAll(force){
+  if(!S.ref)return;var last=+L("jw_synced")||0;
+  if(!force&&Date.now()-last<60000)return;
+  api("GET","jw_scripts?select=*&order=updated_at.desc&limit=1000",null,function(s,j){
+    if(s===200&&Array.isArray(j)&&!j.__off){cacheSet(j);L("jw_synced",String(Date.now()))}
   });
 }
 function api(method,path,body,cb){
+  var orig=cb;
+  cb=function(s,j){
+    if(path.indexOf("jw_scripts")===0){
+      if(method==="GET"){
+        if(s===0){
+          var rows=offlineRows(path);rows.__off=true;
+          if(Date.now()-offNote>30000){offNote=Date.now();toast("인터넷이 없어 기계에 저장된 원고를 보여 드려요")}
+          orig(200,rows);return;
+        }
+        if(s===200&&Array.isArray(j)&&path.indexOf("select=*")>=0)cacheUpsert(j);
+      }else if(s>=200&&s<300){
+        var dm=path.match(/id=eq\.([^&]+)/);
+        if(method==="DELETE"&&dm)cacheRemove(dm[1]);else if(Array.isArray(j))cacheUpsert(j);
+      }else if(s===0){
+        orig(0,null);toast("인터넷이 없어 저장할 수 없어요");return;
+      }
+    }
+    orig(s,j);
+  };
   withTok(function(ok){
     if(!ok){cb(401,null);return}
     req(method,"/rest/v1/"+path,body,true,function(s,j){
@@ -158,6 +201,7 @@ function closeStudy(){sheet.classList.remove("on")}
 window.closeStudy=closeStudy;
 function top(t,back){$("stTitle").textContent=t;$("stX").textContent=back?"‹":"✕";$("stX").onclick=back||closeStudy}
 function showHome(){
+  syncAll();
   top("연구·집회");var b=$("stBody");b.innerHTML="";
   var r0=E("div","st-row");
   var s1=E("div","st-btn y","📖 개인 연구"),s2=E("div","st-btn","🗂 이야기 서랍");
@@ -380,6 +424,9 @@ function saveFromClip(){
   toast("복사한 원고가 없어요");
 }
 window.studyIncoming=saveIncoming;
+/* 앱을 열 때와 다시 돌아올 때 원고를 미리 받아 둠 */
+setTimeout(function(){syncAll(true)},1500);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)setTimeout(function(){syncAll()},1500)});
 
 /* ---------- 성구 찾기 (원고 안 → JW Library) ---------- */
 var BOOKS=[

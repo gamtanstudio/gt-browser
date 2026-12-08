@@ -63,7 +63,6 @@ pr.innerHTML='<div class="pr-bar">'+
  '<div class="pr-time" id="prTime">0:00</div>'+
  '<div class="st-btn y" id="prGo">▶ 시작</div>'+
  '<div class="st-btn" id="prReset">↺</div>'+
- '<div class="st-btn" id="prTarget">목표 1:00</div>'+
  '<div class="st-btn" id="prScroll">⇣ 자동 넘김 끔</div>'+
  '<div class="st-btn" id="prRuby">拼 병음</div>'+
  '<div class="st-btn" id="prMinus">가-</div><div class="st-btn" id="prPlus">가+</div>'+
@@ -501,13 +500,10 @@ var TARGETS=[25,30,60,180,300,600,900,1800];
 function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+("0"+s%60).slice(-2)}
 function tick(){
   var el=$("prTime");el.textContent=fmt(P.t);
-  el.className="pr-time"+(P.t>P.target?" over":P.t>P.target-10?" warn":"");
 }
 function openPrompter(it,live){
   pr.classList.add("on");var tx=$("prTxt");tx.style.fontSize=P.size+"px";P.it=it;tx.scrollTop=0;drawPr();tx.scrollTop=0;rubyLabel();
   P.t=0;P.run=false;tick();$("prGo").textContent="▶ 시작";
-  P.target=it.kind==="card"?30:it.kind==="talk"?600:it.kind==="comment"||it.kind==="wt"?25:it.kind==="cbs"?1800:300;
-  $("prTarget").textContent="목표 "+fmt(P.target);
   keepAwake(true);
   if(live){P.scroll=0;$("prScroll").textContent="⇣ 자동 넘김 끔"}
   tx.onclick=showPY;
@@ -518,14 +514,18 @@ function startRun(){
   P.run=true;$("prGo").textContent="⏸ 멈춤";var t0=Date.now()-P.t*1000;
   P.tm=setInterval(function(){P.t=(Date.now()-t0)/1000;tick()},250);
   P.last=0;var tx=$("prTxt");
-  function step(ts){if(!P.run)return;if(P.last&&P.scroll)tx.scrollTop+=P.scroll*(ts-P.last)/1000;P.last=ts;P.raf=requestAnimationFrame(step)}
+  var frac=0;
+  function step(ts){
+    if(!P.run)return;
+    if(P.last&&P.scroll){frac+=P.scroll*Math.min(ts-P.last,100)/1000;var n=Math.floor(frac);if(n>=1){tx.scrollTop+=n;frac-=n}}
+    P.last=ts;P.raf=requestAnimationFrame(step);
+  }
   P.raf=requestAnimationFrame(step);
 }
 $("prClose").onclick=closePrompter;
 $("prRuby").onclick=function(){P.ruby=!P.ruby;L("pr_ruby",P.ruby?"1":"0");rubyLabel();drawPr()};
 $("prGo").onclick=function(){if(P.run)stopRun();else startRun()};
 $("prReset").onclick=function(){stopRun();P.t=0;tick();$("prTxt").scrollTop=0};
-$("prTarget").onclick=function(){var i=TARGETS.indexOf(P.target);P.target=TARGETS[(i+1)%TARGETS.length];this.textContent="목표 "+fmt(P.target);tick()};
 $("prScroll").onclick=function(){var v=[0,15,25,40,60];var i=v.indexOf(P.scroll);P.scroll=v[(i+1)%v.length];this.textContent=P.scroll?"⇣ 자동 넘김 "+["","느리게","보통","빠르게","아주 빠르게"][v.indexOf(P.scroll)]:"⇣ 자동 넘김 끔"};
 $("prMinus").onclick=function(){P.size=Math.max(16,P.size-2);L("pr_size",String(P.size));$("prTxt").style.fontSize=P.size+"px"};
 $("prPlus").onclick=function(){P.size=Math.min(60,P.size+2);L("pr_size",String(P.size));$("prTxt").style.fontSize=P.size+"px"};

@@ -315,9 +315,10 @@ function showStudy(){
   top("개인 연구",showHome);var b=$("stBody");b.innerHTML="";
   var pg=E("div","st-prog","");b.appendChild(pg);
   var r=E("div","st-row");r.style.marginBottom="12px";
-  var c1=E("div","st-btn","🗂 이야기 서랍"),c2=E("div","st-btn y","Claude에게 받기");
+  var c1=E("div","st-btn","🗂 이야기 서랍"),c3=E("div","st-btn b","📋 붙여넣기"),c2=E("div","st-btn y","Claude에게 받기");
   c1.onclick=function(){showCards(showStudy)};c2.onclick=function(){askClaude(STUDY_ASK)};
-  r.appendChild(c1);r.appendChild(c2);b.appendChild(r);
+  c3.onclick=function(){saveFromClip({k:"study",d:ymd(new Date())})};
+  r.appendChild(c1);r.appendChild(c3);r.appendChild(c2);b.appendChild(r);
   var lst=E("div");b.appendChild(lst);lst.appendChild(E("div","st-msg","불러오는 중…"));
   api("GET","jw_scripts?select=id,title,meet_date,done&kind=eq.study&order=meet_date.desc&limit=120",null,function(s,j){
     lst.innerHTML="";
@@ -394,12 +395,13 @@ function firstLine(s){return (s||"").split("\n").map(function(x){return x.trim()
 function cleanText(t){
   return String(t||"").replace(/\r\n?/g,"\n").replace(/^#{1,6}\s*/gm,"").replace(/\*\*(.+?)\*\*/g,"$1").replace(/^>\s?/gm,"").replace(/\n{3,}/g,"\n\n").trim();
 }
-function saveIncoming(raw){
+function saveIncoming(raw,force){
   var t=cleanText(raw);if(t.length<2)return;
   if(!S.ref){L("st_pending",t);openStudy();toast("로그인하면 바로 저장돼요");return}
   var sig=t.length+":"+t.slice(0,40),last=L("st_lastsig"),lastAt=+L("st_lastat")||0;
   if(last===sig&&Date.now()-lastAt<120000){toast("이미 저장했어요");return}
   var a=null;try{a=JSON.parse(L("st_ask")||"null")}catch(e){}
+  if(force)a={k:force.k,d:force.d,at:Date.now()};
   var fresh=a&&Date.now()-a.at<3*864e5;
   var body={title:firstLine(t).slice(0,60),kind:fresh?a.k:"note",meet_date:fresh?a.d:ymd(new Date()),body:t,updated_at:new Date().toISOString()};
   openStudy();toast("저장 중…");
@@ -417,8 +419,9 @@ function saveIncoming(raw){
   });
 }
 function flushPending(){var p=L("st_pending");if(!p)return false;L("st_pending",null);saveIncoming(p);return true}
-function saveFromClip(){
-  var got=function(t){t=t||"";if(cleanText(t).length<20){toast("복사한 원고가 없어요");return}saveIncoming(t)};
+function saveFromClip(force){
+  if(force&&force.type)force=null;
+  var got=function(t){t=t||"";if(cleanText(t).length<20){toast("복사한 글이 없어요. Claude 답을 먼저 복사해 주세요");return}saveIncoming(t,force)};
   if(window.GT&&GT.getClip){got(GT.getClip());return}
   if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(got,function(){toast("붙여넣기를 허용해 주세요")});return}
   toast("복사한 원고가 없어요");

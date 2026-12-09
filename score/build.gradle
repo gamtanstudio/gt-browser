@@ -1,0 +1,36 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.gtman.score'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.gtman.score"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        gt {
+            storeFile file('../app/gt.keystore')
+            storePassword 'gtbrowser'
+            keyAlias 'gt'
+            keyPassword 'gtbrowser'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.gt
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

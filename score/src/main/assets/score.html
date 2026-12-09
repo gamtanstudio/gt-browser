@@ -25,6 +25,9 @@ html,body{height:100%;background:#111417;color:#E9EDF0;font-family:sans-serif;ov
 #crumb b{display:inline-block;padding:0 4px;color:#5C666E}
 .row.dir{color:#FFD479}
 .row .cnt{float:right;font-size:16px;color:#7C868F;margin-top:6px}
+#app{position:fixed;left:0;top:0;width:100vw;height:100vh;overflow:hidden}
+#app.r90{width:100vh;height:100vw;-webkit-transform:translate(100vw,0) rotate(90deg);transform:translate(100vw,0) rotate(90deg);-webkit-transform-origin:0 0;transform-origin:0 0}
+#app.r270{width:100vh;height:100vw;-webkit-transform:translate(0,100vh) rotate(-90deg);transform:translate(0,100vh) rotate(-90deg);-webkit-transform-origin:0 0;transform-origin:0 0}
 #empty{text-align:center;color:#7C868F;font-size:22px;padding:60px 20px;line-height:1.7}
 #view{position:absolute;left:0;top:0;right:0;bottom:0;background:#fff;display:none;overflow:auto;-webkit-overflow-scrolling:touch}
 #pages{margin:0 auto}
@@ -43,9 +46,11 @@ html,body{height:100%;background:#111417;color:#E9EDF0;font-family:sans-serif;ov
 </style>
 </head>
 <body>
+<div id="app">
 <div id="list">
   <div id="top">
     <input id="q" type="search" autocomplete="off" placeholder="🔍 악보 검색">
+    <button class="btn" id="rotB">↻</button>
     <button class="btn" id="recB">최근</button>
     <button class="btn" id="folderB">📁</button>
   </div>
@@ -64,12 +69,14 @@ html,body{height:100%;background:#111417;color:#E9EDF0;font-family:sans-serif;ov
 <div id="bar">
   <button class="btn" id="backB">← 폴더</button>
   <div id="title"></div>
+  <button class="btn" id="rotB2">↻</button>
   <button class="btn" id="minusB">－</button>
   <button class="btn" id="plusB">＋</button>
 </div>
 <button class="side" id="prevS">‹</button>
 <button class="side" id="nextS">›</button>
 <div id="toast"></div>
+</div>
 
 <script>
 var $=function(i){return document.getElementById(i)};
@@ -166,6 +173,20 @@ $("folderB").onclick=function(){if(confirm("악보 폴더를 다시 고를까요
 
 // ---------- 보기: 가로 꽉, 밑으로 내리며 보기 ----------
 var V=$("view"),P=$("pages");
+var rot=+(store("rot")||0);
+function VW(){return rot?innerHeight:innerWidth}
+function VH(){return rot?innerWidth:innerHeight}
+function loc(x,y){if(rot==90)return{x:y,y:innerWidth-x};if(rot==270)return{x:innerHeight-y,y:x};return{x:x,y:y}}
+function dloc(dx,dy){if(rot==90)return{x:dy,y:-dx};if(rot==270)return{x:-dy,y:dx};return{x:dx,y:dy}}
+function setRot(r){rot=r;store("rot",r);$("app").className=r?"r"+r:"";if(V.style.display=="block")applyZoom(z,null);toast(r?"화면을 돌렸어요":"원래 방향이에요")}
+function nextRot(){setRot(rot==0?90:rot==90?270:0)}
+$("app").className=rot?"r"+rot:"";
+$("rotB").onclick=nextRot;$("rotB2").onclick=function(){nextRot();showUI()};
+// 돌린 상태에서는 손가락 방향에 맞춰 직접 스크롤
+var gs=null;
+document.addEventListener("touchstart",function(e){if(!rot||e.touches.length!=1){gs=null;return}var t=e.touches[0];gs={x:t.clientX,y:t.clientY,el:V.style.display=="block"?V:$("rows")}},{passive:true});
+document.addEventListener("touchmove",function(e){if(!rot||!gs||e.touches.length!=1)return;var t=e.touches[0],d=dloc(t.clientX-gs.x,t.clientY-gs.y);
+  gs.el.scrollTop-=d.y;gs.el.scrollLeft-=d.x;gs.x=t.clientX;gs.y=t.clientY;e.preventDefault()},{passive:false});
 function openAt(i){
   if(i<0){toast("이 폴더 첫 곡이에요");return}
   if(i>=L.length){toast("이 폴더 마지막 곡이에요");return}
@@ -186,7 +207,7 @@ function openAt(i){
 }
 function applyZoom(nz,focus){
   nz=Math.max(1,Math.min(4,nz));
-  var fx=focus?focus.x:innerWidth/2,fy=focus?focus.y:0;
+  var fx=focus?focus.x:VW()/2,fy=focus?focus.y:0;
   var cx=(V.scrollLeft+fx)/z,cy=(V.scrollTop+fy)/z;
   z=nz;P.style.width=(100*z)+"%";
   V.scrollLeft=cx*z-fx;V.scrollTop=cy*z-fy;
@@ -211,7 +232,7 @@ function hideUI(){$("bar").classList.remove("show");$("prevS").classList.remove(
 var t0=null,pinch=null,lastTap=0;
 V.addEventListener("touchstart",function(e){
   if(e.touches.length==2){var a=e.touches[0],b=e.touches[1];
-    pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),z:z,f:{x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}};t0=null;return}
+    pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),z:z,f:loc((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2)};t0=null;return}
   if(e.touches.length==1){var t=e.touches[0];t0={x:t.clientX,y:t.clientY,time:Date.now(),sl:V.scrollLeft}}
 },{passive:true});
 V.addEventListener("touchmove",function(e){
@@ -221,10 +242,10 @@ V.addEventListener("touchmove",function(e){
 V.addEventListener("touchend",function(e){
   if(pinch){if(e.touches.length==0)pinch=null;return}
   if(!t0)return;
-  var t=e.changedTouches[0],dx=t.clientX-t0.x,dy=t.clientY-t0.y,dt=Date.now()-t0.time;
+  var t=e.changedTouches[0],dd=dloc(t.clientX-t0.x,t.clientY-t0.y),dx=dd.x,dy=dd.y,dt=Date.now()-t0.time;
   if(Math.abs(dx)<10&&Math.abs(dy)<10&&dt<300){
     var now=Date.now();
-    if(now-lastTap<300){lastTap=0;applyZoom(z>1.05?1:2,{x:t.clientX,y:t.clientY});return}
+    if(now-lastTap<300){lastTap=0;applyZoom(z>1.05?1:2,loc(t.clientX,t.clientY));return}
     lastTap=now;setTimeout(function(){if(lastTap==now){if($("bar").classList.contains("show"))hideUI();else showUI()}},300);
     return;
   }

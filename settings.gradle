@@ -19,3 +19,4 @@ rootProject.name = "GTBrowser"
 include ':app'
 include ':home'
 include ':service'
+include ':score'

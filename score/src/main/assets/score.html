@@ -203,7 +203,7 @@ function openAt(i){
   P.innerHTML=h.join("");
   var nx=L[i+1];$("nextB").textContent=nx?"다음 곡 ▼  "+nx.t:"이 폴더 마지막 곡이에요";
   V.style.display="block";V.scrollTop=0;applyZoom(1,null);
-  GT.keepOn(true);showUI();
+  GT.keepOn(true);hideUI();
 }
 function applyZoom(nz,focus){
   nz=Math.max(1,Math.min(4,nz));

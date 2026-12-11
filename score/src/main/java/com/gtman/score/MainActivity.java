@@ -407,4 +407,10 @@ public class MainActivity extends Activity {
             });
         }
     }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) Updater.check(this);
+    }
 }

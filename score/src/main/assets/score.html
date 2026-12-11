@@ -69,8 +69,7 @@ html,body{height:100%;background:#111417;color:#E9EDF0;font-family:sans-serif;ov
   <div id="pages"></div>
   <div id="endbox">
     <div id="nxt"></div>
-    <div class="row2"><button class="sm gray" id="prevB">▲ 이전 곡</button><button class="sm" id="nextB">다음 곡 ▼</button></div>
-    <div class="row2"><button class="sm gray" id="listB">폴더로 돌아가기</button></div>
+    <div class="row2"><button class="sm gray" id="listB">📁 폴더로</button><button class="sm gray" id="homeB">🏠 처음 화면</button></div>
   </div>
 </div>
 <div id="bar">
@@ -208,7 +207,7 @@ function openAt(i){
     else h.push('<img src="'+src(p)+'">');
   });
   P.innerHTML=h.join("");
-  var nx=L[i+1];$("nextB").textContent=nx?"다음 곡 ▼":"마지막 곡";$("nxt").textContent=nx?"다음: "+nx.t:"이 폴더 마지막 곡이에요";
+  var nx=L[i+1];$("nxt").textContent=nx?"다음: "+nx.t:"이 폴더 마지막 곡이에요";
   P.classList.remove("grid");z=1;P.style.width="100%";V.style.display="block";V.scrollTop=0;applyZoom(1,null);
   GT.keepOn(true);hideUI();
 }
@@ -237,7 +236,7 @@ window.goBack=function(){
   if(path.length){go(path.slice(0,-1));return true}
   return false};
 $("backB").onclick=closeView;$("listB").onclick=closeView;
-$("nextB").onclick=function(){openAt(cur+1)};$("prevB").onclick=function(){openAt(cur-1)};
+$("homeB").onclick=function(){closeView();go([])};
 $("nextS").onclick=function(){openAt(cur+1)};$("prevS").onclick=function(){openAt(cur-1)};
 $("plusB").onclick=function(){applyZoom(z*1.3,null);showUI()};
 $("minusB").onclick=function(){applyZoom(z/1.3,null);showUI()};

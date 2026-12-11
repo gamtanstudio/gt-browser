@@ -36,7 +36,11 @@ html,body{height:100%;background:#111417;color:#E9EDF0;font-family:sans-serif;ov
 #pages.grid{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:6px;padding:6px 0;background:#e6e8ea}
 #pages.grid img{width:calc(var(--pw) - 6px);min-height:0}
 #pages.grid img+img{border-top:0}
-#endbox{padding:20px 14px 60px;background:#f3f4f5;text-align:center}
+#endbox{padding:10px 10px 40px;background:#f3f4f5;text-align:center}
+#nxt{font-size:14px;color:#556068;margin:4px 4px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row2{display:flex}
+.sm{flex:1;font-size:16px;padding:12px 8px;margin:5px;border-radius:10px;border:0;background:#1F6F5C;color:#fff}
+.sm.gray{background:#556068}
 .big{display:block;width:100%;font-size:24px;padding:20px;margin:10px 0;border-radius:14px;border:0;background:#1F6F5C;color:#fff}
 .big.gray{background:#556068}
 #bar{position:fixed;left:0;right:0;top:0;display:none;align-items:center;padding:8px 10px;background:rgba(17,20,23,.9);z-index:5}
@@ -64,9 +68,9 @@ html,body{height:100%;background:#111417;color:#E9EDF0;font-family:sans-serif;ov
 <div id="view">
   <div id="pages"></div>
   <div id="endbox">
-    <button class="big" id="nextB">다음 곡 ▼</button>
-    <button class="big gray" id="prevB">▲ 이전 곡</button>
-    <button class="big gray" id="listB">폴더로 돌아가기</button>
+    <div id="nxt"></div>
+    <div class="row2"><button class="sm gray" id="prevB">▲ 이전 곡</button><button class="sm" id="nextB">다음 곡 ▼</button></div>
+    <div class="row2"><button class="sm gray" id="listB">폴더로 돌아가기</button></div>
   </div>
 </div>
 <div id="bar">
@@ -204,7 +208,7 @@ function openAt(i){
     else h.push('<img src="'+src(p)+'">');
   });
   P.innerHTML=h.join("");
-  var nx=L[i+1];$("nextB").textContent=nx?"다음 곡 ▼  "+nx.t:"이 폴더 마지막 곡이에요";
+  var nx=L[i+1];$("nextB").textContent=nx?"다음 곡 ▼":"마지막 곡";$("nxt").textContent=nx?"다음: "+nx.t:"이 폴더 마지막 곡이에요";
   P.classList.remove("grid");z=1;P.style.width="100%";V.style.display="block";V.scrollTop=0;applyZoom(1,null);
   GT.keepOn(true);hideUI();
 }

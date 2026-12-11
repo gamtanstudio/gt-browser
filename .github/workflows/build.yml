@@ -55,13 +55,17 @@ jobs:
           VN=$(grep -oP 'versionName "\K[^"]+' app/build.gradle | head -1)
           echo "{\"code\":$VC,\"name\":\"$VN\"}" > gt-browser.json
           cat gt-browser.json
+          RC=$(grep -oP 'versionCode \K[0-9]+' score/build.gradle | head -1)
+          RN=$(grep -oP 'versionName "\K[^"]+' score/build.gradle | head -1)
+          echo "{\"code\":$RC,\"name\":\"$RN\"}" > gt-score.json
+          cat gt-score.json
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest -y --cleanup-tag || true
-          gh release create latest gt-browser.apk gt-home.apk gt-browser.json jw-service.apk jw-service.json gt-home.json gt-score.apk -t "GT 브라우저" -n "빌드 #${{ github.run_number }}"
+          gh release create latest gt-browser.apk gt-home.apk gt-browser.json jw-service.apk jw-service.json gt-home.json gt-score.apk gt-score.json -t "GT 브라우저" -n "빌드 #${{ github.run_number }}"
 
   pages:
     runs-on: ubuntu-latest

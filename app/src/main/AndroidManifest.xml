@@ -9,8 +9,14 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- GT 커버(따로 된 앱)와만 통하는 약속 — 같은 서명끼리만 -->
+    <permission
+        android:name="com.gtman.browser.CONTROL"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.gtman.browser.CONTROL" />
+
     <queries>
-        <package android:name="com.gtman.jwservice" />
+        <package android:name="com.gtman.cover" />
     </queries>
 
     <application
@@ -74,20 +80,6 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:name=".CoverActivity"
-            android:label="GT 커버"
-            android:icon="@drawable/ic_cover"
-            android:roundIcon="@drawable/ic_cover"
-            android:taskAffinity="com.gtman.browser.cover"
-            android:exported="true"
-            android:resizeableActivity="true"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
 
         <service
             android:name=".PlaybackService"
@@ -97,13 +89,15 @@
         <service
             android:name=".MusicPlaybackService"
             android:process=":music"
-            android:exported="false"
+            android:exported="true"
+            android:permission="com.gtman.browser.CONTROL"
             android:foregroundServiceType="mediaPlayback" />
 
         <service
             android:name=".TubePlaybackService"
             android:process=":tube"
-            android:exported="false"
+            android:exported="true"
+            android:permission="com.gtman.browser.CONTROL"
             android:foregroundServiceType="mediaPlayback" />
 
         <receiver

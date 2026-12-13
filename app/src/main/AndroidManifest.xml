@@ -9,6 +9,10 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <queries>
+        <package android:name="com.gtman.jwservice" />
+    </queries>
+
     <application
         android:label="GT 브라우저"
         android:icon="@drawable/ic_launcher"
@@ -63,6 +67,21 @@
             android:exported="true"
             android:resizeableActivity="true"
             android:windowSoftInputMode="adjustNothing"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".CoverActivity"
+            android:label="GT 커버"
+            android:icon="@drawable/ic_cover"
+            android:roundIcon="@drawable/ic_cover"
+            android:taskAffinity="com.gtman.browser.cover"
+            android:exported="true"
+            android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

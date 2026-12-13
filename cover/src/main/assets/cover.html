@@ -47,6 +47,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:
 .row .x{flex:1;min-width:0}
 .row .n{font-size:16.5px;font-weight:700;letter-spacing:-.3px}
 .row .d{font-size:12.5px;color:var(--mu);margin-top:3px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.dial{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.08);border:1px solid var(--bd);color:var(--ac)}
+.dial svg{width:18px;height:18px}
+.dial:active{background:rgba(255,255,255,.2)}
 .tag{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px;background:rgba(255,255,255,.1);color:var(--ac);margin-left:6px;vertical-align:2px}
 .tag.r{background:rgba(255,110,110,.18);color:#FF9C9C}
 .tag.g{background:rgba(120,220,150,.16);color:#8DE3A6}
@@ -200,6 +203,10 @@ function login(S,email,pw){return req(S,"POST","/auth/v1/token?grant_type=passwo
 function needLogin(el,what){$(el).innerHTML='<div class="empty">'+what+' 로그인이 필요해요</div><span class="btn y" onclick="goCard(\'c-set\')">로그인하러 가기</span>'}
 function fail(el){$(el).innerHTML='<div class="empty">불러오지 못했어요 · 인터넷 확인</div>'}
 
+/* ---------- CRM 열기 (웨일) ---------- */
+function crm(no){GT.crm(no?"?c="+no:"")}
+function crmCall(d){GT.crm("?call="+d)}
+
 /* ---------- 1. 일용할 성구 (wol.jw.org) ---------- */
 function verseUrl(d){return"https://wol.jw.org/ko/wol/h/r8/lp-ko/"+d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()}
 function showVerse(v){$("vS").textContent=v.s;$("vR").textContent=v.r||"";$("vMore").textContent=v.b||""}
@@ -255,7 +262,7 @@ function loadShoot(){
         if(!day.length)h+='<div class="empty">일정 없음</div>';
         day.forEach(function(r){
           var k=KIND[r.kind];
-          h+='<div class="row"><div class="t">'+(r.start_time?r.start_time.slice(0,5):"—")+'</div><div class="x"><div class="n">'+esc(nm[r.customer_no]||"")+'님'+(k?'<span class="tag">'+k+'</span>':'')+(r.state==="완료"?'<span class="tag g">완료</span>':'')+'</div><div class="d">'+esc([r.title,r.memo].filter(Boolean).join(" · "))+'</div></div></div>';
+          h+='<div class="row" onclick="crm('+(+r.customer_no||0)+')"><div class="t">'+(r.start_time?r.start_time.slice(0,5):"—")+'</div><div class="x"><div class="n">'+esc(nm[r.customer_no]||"")+'님'+(k?'<span class="tag">'+k+'</span>':'')+(r.state==="완료"?'<span class="tag g">완료</span>':'')+'</div><div class="d">'+esc([r.title,r.memo].filter(Boolean).join(" · "))+'</div></div></div>';
         });
       });
       $("shoot").innerHTML=h;stamp("shootUp");
@@ -269,7 +276,7 @@ function loadNews(){
   Promise.all([
     get(CRM,"reservations?select=naver_booking_no,event_type,customer_name,product,use_at,created_at&created_at=gte."+since+"&order=created_at.desc&limit=20"),
     get(CRM,"naver_ack?select=naver_booking_no"),
-    get(CRM,"inbox?select=name,purpose,state,created_at&day=eq."+t+"&order=created_at.desc")
+    get(CRM,"inbox?select=name,purpose,state,created_at,customer_no&day=eq."+t+"&order=created_at.desc")
   ]).then(function(a){
     var rs=a[0]||[],ack={};(a[1]||[]).forEach(function(x){ack[x.naver_booking_no]=1});
     var ib=(a[2]||[]).filter(function(x){return x.state!=="done"});
@@ -278,11 +285,11 @@ function loadNews(){
     rs.forEach(function(r){
       var cx=r.event_type==="취소",done=ack[r.naver_booking_no];
       var when=r.use_at?md(r.use_at.slice(0,10))+" "+hm(r.use_at):"";
-      h+='<div class="row"><div class="x"><div class="n">'+esc(r.customer_name||"")+'님<span class="tag'+(cx?' r':'')+'">'+esc(r.event_type||"")+'</span>'+(done?'<span class="tag g">처리됨</span>':'')+'</div><div class="d">'+esc(when)+' · '+esc(r.product||"")+'</div><div class="d">'+ago(r.created_at)+'</div></div></div>';
+      h+='<div class="row" onclick="crm(0)"><div class="x"><div class="n">'+esc(r.customer_name||"")+'님<span class="tag'+(cx?' r':'')+'">'+esc(r.event_type||"")+'</span>'+(done?'<span class="tag g">처리됨</span>':'')+'</div><div class="d">'+esc(when)+' · '+esc(r.product||"")+'</div><div class="d">'+ago(r.created_at)+'</div></div></div>';
     });
     h+='<div class="sec">증명 들어온 일 · 처리 전</div>';
     if(!ib.length)h+='<div class="empty">없음</div>';
-    ib.forEach(function(x){h+='<div class="row"><div class="x"><div class="n">'+esc(x.name||"")+'님<span class="tag">'+esc(x.purpose||"")+'</span></div><div class="d">'+hm(x.created_at)+'</div></div></div>'});
+    ib.forEach(function(x){h+='<div class="row" onclick="crm('+(+x.customer_no||0)+')"><div class="x"><div class="n">'+esc(x.name||"")+'님<span class="tag">'+esc(x.purpose||"")+'</span></div><div class="d">'+hm(x.created_at)+'</div></div></div>'});
     $("news").innerHTML=h;stamp("newsUp");
   }).catch(function(e){if(e==="nologin")needLogin("news","CRM");else fail("news")});
 }
@@ -299,7 +306,7 @@ function loadCalls(){
       var h="";if(!rows.length)h='<div class="empty">전화 기록 없음</div>';
       rows.forEach(function(r){
         var d=String(r.num||"").replace(/\D/g,""),c=m[d];
-        h+='<div class="row" onclick="GT.dial(\''+d+'\')"><div class="t">'+hm(r.at)+'</div><div class="x"><div class="n">'+(c?esc(c.name)+'님 <span class="m" style="font-size:13px">#'+c.customer_no+'</span>':'<span class="m">모르는 번호</span>')+'</div><div class="d">'+fmtPh(d)+' · '+ago(r.at)+'</div></div></div>';
+        h+='<div class="row" onclick="'+(c?'crm('+c.customer_no+')':'crmCall(\''+d+'\')')+'"><div class="t">'+hm(r.at)+'</div><div class="x"><div class="n">'+(c?esc(c.name)+'님 <span class="m" style="font-size:13px">#'+c.customer_no+'</span>':'<span class="m">모르는 번호</span>')+'</div><div class="d">'+fmtPh(d)+' · '+ago(r.at)+'</div></div><div class="dial" onclick="event.stopPropagation();GT.dial(\''+d+'\')"><svg><use href="#i-phone"/></svg></div></div>';
       });
       $("calls").innerHTML=h;stamp("callUp");
     });

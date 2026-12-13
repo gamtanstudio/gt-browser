@@ -163,20 +163,16 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** GT 커버가 읽는 "지금 재생 중" 기록 (튜브·뮤직 각각, 같은 앱이라 프로세스가 달라도 같은 폴더) */
+    /** 지금 재생 중인 곡/영상을 GT 커버(따로 된 앱)에 알려 줌 — 같은 서명 앱만 받음 */
     private void saveNow(String t, String a, boolean p) {
         String m = mode();
         if (!"tube".equals(m) && !"music".equals(m)) return;
         try {
-            JSONObject o = new JSONObject();
-            o.put("t", t == null ? "" : t);
-            o.put("a", a == null ? "" : a);
-            o.put("p", p);
-            o.put("ts", System.currentTimeMillis());
-            java.io.File f = new java.io.File(getFilesDir(), "now_" + m + ".json");
-            try (java.io.FileOutputStream os = new java.io.FileOutputStream(f)) {
-                os.write(o.toString().getBytes("UTF-8"));
-            }
+            Intent i = new Intent("com.gtman.cover.NOW").setPackage("com.gtman.cover")
+                    .putExtra("w", m).putExtra("t", t == null ? "" : t)
+                    .putExtra("a", a == null ? "" : a).putExtra("p", p)
+                    .putExtra("ts", System.currentTimeMillis());
+            sendBroadcast(i, "com.gtman.browser.CONTROL");
         } catch (Exception ignored) {
         }
     }

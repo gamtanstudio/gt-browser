@@ -357,9 +357,6 @@ window.addEventListener("resize",function(){deck.scrollLeft=(+L("card")||0)*deck
 
 function tick(){var d=new Date();$("clk").textContent=pad(d.getHours())+":"+pad(d.getMinutes());$("jwDate").textContent=(d.getMonth()+1)+"월 "+d.getDate()+"일 "+DOW[d.getDay()]+"요일"}
 tick();setInterval(tick,10000);
-var lastIdx=-1;
-function anim(){var i=curIdx();if(i===lastIdx)return;lastIdx=i;var b=cards[i].querySelectorAll(".body,.player,.clock");Array.prototype.forEach.call(b,function(e){e.classList.remove("in");void e.offsetWidth;e.classList.add("in")})}
-deck.addEventListener("scroll",function(){clearTimeout(window.__an);window.__an=setTimeout(anim,90)});
 var last=0;
 function refresh(){last=Date.now();loadVerse();loadStudy();loadShoot();loadNews();loadCalls();loadNow()}
 window.onShow=function(){if(Date.now()-last>30000)refresh();else loadNow()};

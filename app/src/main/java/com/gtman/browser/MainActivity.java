@@ -152,11 +152,30 @@ public class MainActivity extends Activity {
             String t = o.optString("t");
             String a = o.optString("a");
             mediaPlaying = p;
+            saveNow(t, a, p);
             if (p) {
                 active = this;
                 PlaybackService.update(this, t, a, true);
             } else if (active == this && PlaybackService.isRunning()) {
                 PlaybackService.update(this, t, a, false);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** GT 커버가 읽는 "지금 재생 중" 기록 (튜브·뮤직 각각, 같은 앱이라 프로세스가 달라도 같은 폴더) */
+    private void saveNow(String t, String a, boolean p) {
+        String m = mode();
+        if (!"tube".equals(m) && !"music".equals(m)) return;
+        try {
+            JSONObject o = new JSONObject();
+            o.put("t", t == null ? "" : t);
+            o.put("a", a == null ? "" : a);
+            o.put("p", p);
+            o.put("ts", System.currentTimeMillis());
+            java.io.File f = new java.io.File(getFilesDir(), "now_" + m + ".json");
+            try (java.io.FileOutputStream os = new java.io.FileOutputStream(f)) {
+                os.write(o.toString().getBytes("UTF-8"));
             }
         } catch (Exception ignored) {
         }

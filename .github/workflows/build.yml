@@ -44,6 +44,7 @@ jobs:
           cp home/build/outputs/apk/debug/home-debug.apk gt-home.apk
           cp service/build/outputs/apk/debug/service-debug.apk jw-service.apk
           cp score/build/outputs/apk/debug/score-debug.apk gt-score.apk
+          cp cover/build/outputs/apk/debug/cover-debug.apk gt-cover.apk
           SC=$(grep -oP 'versionCode \K[0-9]+' service/build.gradle | head -1)
           SN=$(grep -oP 'versionName "\K[^"]+' service/build.gradle | head -1)
           echo "{\"code\":$SC,\"name\":\"$SN\"}" > jw-service.json
@@ -59,13 +60,17 @@ jobs:
           RN=$(grep -oP 'versionName "\K[^"]+' score/build.gradle | head -1)
           echo "{\"code\":$RC,\"name\":\"$RN\"}" > gt-score.json
           cat gt-score.json
+          CC=$(grep -oP 'versionCode \K[0-9]+' cover/build.gradle | head -1)
+          CN=$(grep -oP 'versionName "\K[^"]+' cover/build.gradle | head -1)
+          echo "{\"code\":$CC,\"name\":\"$CN\"}" > gt-cover.json
+          cat gt-cover.json
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest -y --cleanup-tag || true
-          gh release create latest gt-browser.apk gt-home.apk gt-browser.json jw-service.apk jw-service.json gt-home.json gt-score.apk gt-score.json -t "GT 브라우저" -n "빌드 #${{ github.run_number }}"
+          gh release create latest gt-browser.apk gt-home.apk gt-browser.json jw-service.apk jw-service.json gt-home.json gt-score.apk gt-score.json gt-cover.apk gt-cover.json -t "GT 브라우저" -n "빌드 #${{ github.run_number }}"
 
   pages:
     runs-on: ubuntu-latest

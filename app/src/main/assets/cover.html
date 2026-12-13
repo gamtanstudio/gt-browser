@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GT 커버</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0E1116;color:#F1F3F5;font-family:"Noto Sans KR",sans-serif;overflow:hidden;user-select:none}
+#deck{display:flex;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
+#deck::-webkit-scrollbar{display:none}
+.card{flex:0 0 100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;padding:14px 16px 30px;display:flex;flex-direction:column;overflow:hidden}
+.hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.hd h2{margin:0;font-size:19px;flex:1;font-weight:700}
+.hd .sub{font-size:13px;color:#9AA3AE}
+.body{flex:1;overflow-y:auto;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+.y{color:#F2B84B}.g{color:#7BD88F}.r{color:#FF8A8A}.m{color:#9AA3AE}
+.verse{font-size:18px;line-height:1.55}
+.ref{font-size:14px;color:#F2B84B;margin-top:4px}
+.more{font-size:15px;line-height:1.6;color:#C9D1D9;margin-top:10px;display:none}
+.more.on{display:block}
+.sec{font-size:12px;color:#9AA3AE;letter-spacing:1px;margin:14px 0 6px}
+.stitle{font-size:17px;font-weight:600;line-height:1.4}
+.sbody{font-size:15px;line-height:1.65;color:#C9D1D9;white-space:pre-wrap;margin-top:6px}
+.row{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06);margin-bottom:8px}
+.row:active{background:rgba(255,255,255,.13)}
+.row .t{font-size:17px;font-weight:700;color:#F2B84B;min-width:52px;font-variant-numeric:tabular-nums}
+.row .x{flex:1;min-width:0}
+.row .n{font-size:17px;font-weight:600}
+.row .d{font-size:13px;color:#9AA3AE;margin-top:2px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tag{font-size:11px;padding:2px 7px;border-radius:7px;background:rgba(242,184,75,.18);color:#F2B84B;margin-left:4px;vertical-align:2px}
+.tag.r{background:rgba(255,110,110,.18);color:#FF8A8A}
+.tag.g{background:rgba(123,216,143,.18);color:#7BD88F}
+.empty{font-size:15px;color:#9AA3AE;padding:10px 2px}
+.btn{display:inline-block;padding:10px 16px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font-size:15px;color:#F1F3F5;text-align:center}
+.btn:active{background:rgba(255,255,255,.18)}
+.btn.y{background:rgba(242,184,75,.16);border-color:rgba(242,184,75,.4)}
+.player{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px}
+.ptitle{font-size:19px;font-weight:700;line-height:1.35;max-height:3.9em;overflow:hidden;padding:0 4px}
+.partist{font-size:14px;color:#9AA3AE}
+.ctrl{display:flex;gap:14px;margin-top:14px}
+.cb{width:66px;height:66px;border-radius:50%;background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;font-size:26px}
+.cb.big{width:80px;height:80px;background:#F2B84B;color:#1a1300;font-size:32px}
+.cb:active{filter:brightness(1.3)}
+input{width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#151a21;color:#F1F3F5;font-size:16px;margin-bottom:8px;user-select:text;-webkit-user-select:text}
+.msg{font-size:13px;color:#9AA3AE;margin:4px 2px 0}
+#dots{position:fixed;left:0;right:0;bottom:9px;display:flex;justify-content:center;gap:7px;pointer-events:none}
+#dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.22)}
+#dots i.on{background:#F2B84B}
+</style>
+</head>
+<body>
+<div id="deck">
+
+  <!-- 1. 오늘의 영적 양식 -->
+  <section class="card" id="c-jw">
+    <div class="hd"><h2>📖 오늘의 영적 양식</h2><span class="sub" id="jwDate"></span></div>
+    <div class="body">
+      <div onclick="tg('vMore')">
+        <div class="verse" id="vS">불러오는 중…</div>
+        <div class="ref" id="vR"></div>
+        <div class="more" id="vMore"></div>
+      </div>
+      <div class="sec">개인 연구</div>
+      <div id="study"><div class="empty">불러오는 중…</div></div>
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <span class="btn" onclick="GT.jw()">JW 봉사 열기</span>
+        <span class="btn" onclick="GT.url(verseUrl(new Date()))">wol에서 보기</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 오늘 촬영 -->
+  <section class="card" id="c-shoot">
+    <div class="hd"><h2>📷 촬영 일정</h2><span class="sub" id="shootUp"></span></div>
+    <div class="body" id="shoot"><div class="empty">불러오는 중…</div></div>
+  </section>
+
+  <!-- 3. 새 소식 -->
+  <section class="card" id="c-news">
+    <div class="hd"><h2>🔔 새 소식</h2><span class="sub" id="newsUp"></span></div>
+    <div class="body" id="news"><div class="empty">불러오는 중…</div></div>
+  </section>
+
+  <!-- 4. 전화 -->
+  <section class="card" id="c-call">
+    <div class="hd"><h2>📞 방금 전화</h2><span class="sub" id="callUp"></span></div>
+    <div class="body" id="calls"><div class="empty">불러오는 중…</div></div>
+  </section>
+
+  <!-- 5. 튜브 -->
+  <section class="card">
+    <div class="hd"><h2>▶ GT 튜브</h2></div>
+    <div class="player">
+      <div class="ptitle" id="tubeT" onclick="GT.open('tube')">재생 중인 영상 없음</div>
+      <div class="partist" id="tubeA"></div>
+      <div class="ctrl">
+        <div class="cb" onclick="cmd('tube','prev')">⏮</div>
+        <div class="cb big" id="tubeP" onclick="toggle('tube')">▶</div>
+        <div class="cb" onclick="cmd('tube','next')">⏭</div>
+      </div>
+      <span class="btn" style="margin-top:10px" onclick="GT.open('tube')">튜브 열기</span>
+    </div>
+  </section>
+
+  <!-- 6. 뮤직 -->
+  <section class="card">
+    <div class="hd"><h2>♪ GT 뮤직</h2></div>
+    <div class="player">
+      <div class="ptitle" id="musicT" onclick="GT.open('music')">재생 중인 곡 없음</div>
+      <div class="partist" id="musicA"></div>
+      <div class="ctrl">
+        <div class="cb" onclick="cmd('music','prev')">⏮</div>
+        <div class="cb big" id="musicP" onclick="toggle('music')">▶</div>
+        <div class="cb" onclick="cmd('music','next')">⏭</div>
+      </div>
+      <span class="btn" style="margin-top:10px" onclick="GT.open('music')">뮤직 열기</span>
+    </div>
+  </section>
+
+  <!-- 7. 로그인 (처음 한 번) -->
+  <section class="card" id="c-set">
+    <div class="hd"><h2>⚙ 로그인</h2></div>
+    <div class="body">
+      <div class="sec" style="margin-top:4px">감탄 CRM (팀장 아이디)</div>
+      <div id="crmBox"></div>
+      <div class="sec">GT 뮤직 서버 (개인 연구용)</div>
+      <div id="jwBox"></div>
+    </div>
+  </section>
+</div>
+<div id="dots"></div>
+
+<script>
+/* ---------- 공통 ---------- */
+var CRM={u:"https://kpznjpyovlkcstzvqdtb.supabase.co",k:"sb_publishable_vwhSzLw9E0cbEBXvP3s78Q_OokdDj00",p:"crm",dom:"gamtan.studio"};
+var JW={u:"https://ysinqyoymtqvkqvfhlzx.supabase.co",k:"sb_publishable_AfgbAjXv8JCbFdDj0d4E_w_n7_Re0rL",p:"jw"};
+function $(i){return document.getElementById(i)}
+function L(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function tg(id){$(id).classList.toggle("on")}
+function pad(n){return(n<10?"0":"")+n}
+function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+var DOW="일월화수목금토";
+function md(s){var d=new Date(s+"T00:00:00");return(d.getMonth()+1)+"/"+d.getDate()+"("+DOW[d.getDay()]+")"}
+function hm(iso){var d=new Date(iso);return pad(d.getHours())+":"+pad(d.getMinutes())}
+function ago(iso){var m=Math.round((Date.now()-new Date(iso).getTime())/60000);if(m<1)return"방금";if(m<60)return m+"분 전";var h=Math.floor(m/60);if(h<24)return h+"시간 전";return Math.floor(h/24)+"일 전"}
+function stamp(id){var d=new Date();$(id).textContent=pad(d.getHours())+":"+pad(d.getMinutes())}
+
+/* ---------- Supabase 로그인 (처음 한 번, 이후 자동 갱신) ---------- */
+function req(S,method,path,body,tok){
+  return fetch(S.u+path,{method:method,headers:{"apikey":S.k,"Authorization":"Bearer "+(tok||S.k),"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined})
+    .then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw{s:r.status,j:j};return j})});
+}
+function saveTok(S,j){L(S.p+"_tok",j.access_token);L(S.p+"_ref",j.refresh_token);L(S.p+"_exp",String(Date.now()+(j.expires_in||3600)*1000-60000))}
+function token(S){
+  var ref=L(S.p+"_ref");if(!ref)return Promise.reject("nologin");
+  if(+L(S.p+"_exp")>Date.now())return Promise.resolve(L(S.p+"_tok"));
+  return req(S,"POST","/auth/v1/token?grant_type=refresh_token",{refresh_token:ref}).then(function(j){saveTok(S,j);return j.access_token},
+    function(e){if(e&&e.s&&e.s<500){L(S.p+"_ref",null);L(S.p+"_tok",null)}throw "nologin"});
+}
+function get(S,path){return token(S).then(function(t){return req(S,"GET","/rest/v1/"+path,null,t)})}
+function login(S,email,pw){return req(S,"POST","/auth/v1/token?grant_type=password",{email:email,password:pw}).then(function(j){saveTok(S,j);L(S.p+"_who",email)})}
+function needLogin(el,what){$(el).innerHTML='<div class="empty">'+what+' 로그인이 필요해요</div><span class="btn y" onclick="goCard(\'c-set\')">로그인하러 가기</span>'}
+function fail(el){$(el).innerHTML='<div class="empty">불러오지 못했어요 · 인터넷 확인</div>'}
+
+/* ---------- 1. 일용할 성구 (wol.jw.org) ---------- */
+function verseUrl(d){return"https://wol.jw.org/ko/wol/h/r8/lp-ko/"+d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()}
+function showVerse(v){$("vS").textContent=v.s;$("vR").textContent=v.r||"";$("vMore").textContent=v.b||""}
+function loadVerse(){
+  var d=new Date(),key="verse_"+d.toDateString(),c=L(key);
+  $("jwDate").textContent=(d.getMonth()+1)+"월 "+d.getDate()+"일";
+  if(c){try{showVerse(JSON.parse(c));return}catch(e){}}
+  fetch(verseUrl(d)).then(function(r){return r.text()}).then(function(html){
+    var doc=new DOMParser().parseFromString(html,"text/html");
+    var want=((d.getMonth()+1)+"월"+d.getDate()+"일");
+    var els=doc.querySelectorAll("h2, p"),found=false,ps=[];
+    for(var i=0;i<els.length;i++){var e=els[i],t=(e.textContent||"").replace(/\s+/g," ").trim();
+      if(e.tagName==="H2"){if(found)break;if(t.replace(/\s/g,"").indexOf(want)>=0)found=true;continue}
+      if(found&&t)ps.push(e)}
+    if(!ps.length){var th=doc.querySelector(".themeScrp");if(th){ps=[th];var nx=th.nextElementSibling;while(nx&&ps.length<2){if((nx.textContent||"").trim())ps.push(nx);nx=nx.nextElementSibling}}}
+    if(!ps.length)throw 0;
+    var full=ps[0].textContent.replace(/\s+/g," ").trim(),s=full,r="",k=full.lastIndexOf("—");
+    if(k>0){s=full.slice(0,k).replace(/[—\s]+$/,"").trim();r=full.slice(k+1).trim()}
+    var v={s:s,r:r,b:ps[1]?ps[1].textContent.replace(/\s+/g," ").trim():""};
+    showVerse(v);L(key,JSON.stringify(v));
+  }).catch(function(){showVerse({s:"오늘 성구를 불러오지 못했어요",r:"눌러서 wol.jw.org에서 보기"})});
+}
+
+/* ---------- 1. 개인 연구 (GT 뮤직 서버 jw_scripts) ---------- */
+function loadStudy(){
+  var t=ymd(new Date());
+  get(JW,"jw_scripts?select=title,body,meet_date,done&kind=eq.study&meet_date=lte."+t+"&order=meet_date.desc&limit=1").then(function(rows){
+    var it=rows&&rows[0];
+    if(!it){$("study").innerHTML='<div class="empty">오늘 연구 원고가 아직 없어요</div>';return}
+    var today=it.meet_date===t;
+    $("study").innerHTML='<div class="stitle">'+(today?"":'<span class="tag">'+md(it.meet_date)+'</span> ')+esc(it.title||"")+(it.done?' <span class="tag g">끝</span>':'')+'</div><div class="sbody">'+esc(it.body||"")+'</div>';
+  }).catch(function(e){if(e==="nologin")needLogin("study","GT 뮤직 서버");else fail("study")});
+}
+
+/* ---------- 2. 촬영 일정 (오늘·내일) ---------- */
+var KIND={shoot:"",consult:"상담",monitor:"모니터",supplement:"보충"};
+function names(nos){
+  nos=nos.filter(function(n,i){return n&&nos.indexOf(n)===i});
+  if(!nos.length)return Promise.resolve({});
+  return get(CRM,"customers?select=customer_no,name&customer_no=in.("+nos.join(",")+")").then(function(rows){var m={};(rows||[]).forEach(function(c){m[c.customer_no]=c.name});return m});
+}
+function loadShoot(){
+  var d=new Date(),t=ymd(d),tm=ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)),wk=ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+10));
+  get(CRM,"schedules?select=customer_no,kind,date,start_time,title,memo,state&date=gte."+t+"&date=lte."+wk+"&canceled_at=is.null&order=date,start_time").then(function(rows){
+    rows=(rows||[]).filter(function(r){return r.state!=="취소"&&r.state!=="연기"});
+    return names(rows.map(function(r){return r.customer_no})).then(function(nm){
+      var h="",nx=rows.filter(function(r){return r.date>tm})[0],days=[[t,"오늘"],[tm,"내일"]];
+      if(nx)days.push([nx.date,"다음 촬영"]);
+      rows=rows.filter(function(r){return r.date<=tm||(nx&&r.date===nx.date)});
+      days.forEach(function(p){
+        var day=rows.filter(function(r){return r.date===p[0]});
+        h+='<div class="sec">'+p[1]+' · '+md(p[0])+' · '+day.length+'건</div>';
+        if(!day.length)h+='<div class="empty">일정 없음</div>';
+        day.forEach(function(r){
+          var k=KIND[r.kind];
+          h+='<div class="row"><div class="t">'+(r.start_time?r.start_time.slice(0,5):"—")+'</div><div class="x"><div class="n">'+esc(nm[r.customer_no]||"")+'님'+(k?'<span class="tag">'+k+'</span>':'')+(r.state==="완료"?'<span class="tag g">완료</span>':'')+'</div><div class="d">'+esc([r.title,r.memo].filter(Boolean).join(" · "))+'</div></div></div>';
+        });
+      });
+      $("shoot").innerHTML=h;stamp("shootUp");
+    });
+  }).catch(function(e){if(e==="nologin")needLogin("shoot","CRM");else fail("shoot")});
+}
+
+/* ---------- 3. 새 소식 (네이버 예약·증명 들어온 일) ---------- */
+function loadNews(){
+  var since=new Date(Date.now()-2*86400000).toISOString(),t=ymd(new Date());
+  Promise.all([
+    get(CRM,"reservations?select=naver_booking_no,event_type,customer_name,product,use_at,created_at&created_at=gte."+since+"&order=created_at.desc&limit=20"),
+    get(CRM,"naver_ack?select=naver_booking_no"),
+    get(CRM,"inbox?select=name,purpose,state,created_at&day=eq."+t+"&order=created_at.desc")
+  ]).then(function(a){
+    var rs=a[0]||[],ack={};(a[1]||[]).forEach(function(x){ack[x.naver_booking_no]=1});
+    var ib=(a[2]||[]).filter(function(x){return x.state!=="done"});
+    var h='<div class="sec" style="margin-top:2px">네이버 예약 · 최근 2일</div>';
+    if(!rs.length)h+='<div class="empty">새 예약 없음</div>';
+    rs.forEach(function(r){
+      var cx=r.event_type==="취소",done=ack[r.naver_booking_no];
+      var when=r.use_at?md(r.use_at.slice(0,10))+" "+hm(r.use_at):"";
+      h+='<div class="row"><div class="x"><div class="n">'+esc(r.customer_name||"")+'님<span class="tag'+(cx?' r':'')+'">'+esc(r.event_type||"")+'</span>'+(done?'<span class="tag g">처리됨</span>':'')+'</div><div class="d">'+esc(when)+' · '+esc(r.product||"")+'</div><div class="d">'+ago(r.created_at)+'</div></div></div>';
+    });
+    h+='<div class="sec">증명 들어온 일 · 처리 전</div>';
+    if(!ib.length)h+='<div class="empty">없음</div>';
+    ib.forEach(function(x){h+='<div class="row"><div class="x"><div class="n">'+esc(x.name||"")+'님<span class="tag">'+esc(x.purpose||"")+'</span></div><div class="d">'+hm(x.created_at)+'</div></div></div>'});
+    $("news").innerHTML=h;stamp("newsUp");
+  }).catch(function(e){if(e==="nologin")needLogin("news","CRM");else fail("news")});
+}
+
+/* ---------- 4. 방금 전화 ---------- */
+function fmtPh(n){n=String(n||"").replace(/\D/g,"");if(n.length===11)return n.slice(0,3)+"-"+n.slice(3,7)+"-"+n.slice(7);if(n.length===10)return n.slice(0,3)+"-"+n.slice(3,6)+"-"+n.slice(6);return n}
+function loadCalls(){
+  get(CRM,"calls?select=at,num&order=at.desc&limit=8").then(function(rows){
+    rows=rows||[];
+    var phs=rows.map(function(r){return '"'+fmtPh(r.num)+'"'}).filter(function(p,i,a){return a.indexOf(p)===i});
+    var q=phs.length?get(CRM,"customers?select=customer_no,name,phone,phone2&or=(phone.in.("+phs.join(",")+"),phone2.in.("+phs.join(",")+"))"):Promise.resolve([]);
+    return q.then(function(cs){
+      var m={};(cs||[]).forEach(function(c){[c.phone,c.phone2].forEach(function(p){if(p)m[String(p).replace(/\D/g,"")]=c})});
+      var h="";if(!rows.length)h='<div class="empty">전화 기록 없음</div>';
+      rows.forEach(function(r){
+        var d=String(r.num||"").replace(/\D/g,""),c=m[d];
+        h+='<div class="row" onclick="GT.dial(\''+d+'\')"><div class="t">'+hm(r.at)+'</div><div class="x"><div class="n">'+(c?esc(c.name)+'님 <span class="m" style="font-size:13px">#'+c.customer_no+'</span>':'<span class="m">모르는 번호</span>')+'</div><div class="d">'+fmtPh(d)+' · '+ago(r.at)+'</div></div></div>';
+      });
+      $("calls").innerHTML=h;stamp("callUp");
+    });
+  }).catch(function(e){if(e==="nologin")needLogin("calls","CRM");else fail("calls")});
+}
+
+/* ---------- 5·6. 튜브·뮤직 ---------- */
+var PLAY={tube:false,music:false};
+function loadNow(){
+  ["tube","music"].forEach(function(w){
+    var o=null;try{o=JSON.parse(GT.now(w)||"null")}catch(e){}
+    var empty=w==="tube"?"재생 중인 영상 없음":"재생 중인 곡 없음";
+    $(w+"T").textContent=o&&o.t?o.t:empty;
+    $(w+"A").textContent=o&&o.a?o.a:"";
+    PLAY[w]=!!(o&&o.p);
+    $(w+"P").textContent=PLAY[w]?"⏸":"▶";
+  });
+}
+function cmd(w,c){GT.cmd(w,c);setTimeout(loadNow,800);setTimeout(loadNow,2000)}
+function toggle(w){
+  var o=null;try{o=JSON.parse(GT.now(w)||"null")}catch(e){}
+  if(!o||!o.t){GT.open(w);return}
+  cmd(w,PLAY[w]?"pause":"play");
+}
+
+/* ---------- 로그인 화면 ---------- */
+function drawLogin(){
+  [[CRM,"crmBox","아이디","text"],[JW,"jwBox","이메일","email"]].forEach(function(x){
+    var S=x[0],box=$(x[1]),who=L(S.p+"_who");
+    if(L(S.p+"_ref")){
+      box.innerHTML='<div class="row"><div class="x"><div class="n g">✓ 로그인됨</div><div class="d">'+esc(S===CRM?String(who||"").replace("@"+CRM.dom,""):who)+'</div></div><span class="btn" id="'+S.p+'Out">로그아웃</span></div>';
+      $(S.p+"Out").onclick=function(){["_tok","_ref","_exp","_who"].forEach(function(k){L(S.p+k,null)});drawLogin();refresh()};
+    }else{
+      box.innerHTML='<input id="'+S.p+'Id" type="'+x[3]+'" placeholder="'+x[2]+'" autocomplete="username"><input id="'+S.p+'Pw" type="password" placeholder="비밀번호" autocomplete="current-password"><span class="btn y" id="'+S.p+'Go">로그인</span><div class="msg" id="'+S.p+'Msg"></div>';
+      $(S.p+"Go").onclick=function(){
+        var id=$(S.p+"Id").value.trim().toLowerCase(),pw=$(S.p+"Pw").value;if(!id||!pw)return;
+        if(S===CRM&&id.indexOf("@")<0)id=id+"@"+CRM.dom;
+        $(S.p+"Msg").textContent="확인 중…";
+        login(S,id,pw).then(function(){drawLogin();refresh()},function(){$(S.p+"Msg").textContent="아이디나 비밀번호를 확인해 주세요"});
+      };
+    }
+  });
+}
+
+/* ---------- 카드 넘기기 · 새로고침 ---------- */
+var deck=$("deck"),cards=deck.querySelectorAll(".card");
+$("dots").innerHTML=Array.prototype.map.call(cards,function(){return"<i></i>"}).join("");
+function curIdx(){return Math.round(deck.scrollLeft/Math.max(1,deck.clientWidth))}
+function dots(){var i=curIdx();Array.prototype.forEach.call($("dots").children,function(d,k){d.className=k===i?"on":""});L("card",String(i))}
+deck.addEventListener("scroll",function(){clearTimeout(window.__st);window.__st=setTimeout(dots,80)});
+function goCard(id){var el=$(id);deck.scrollTo({left:el.offsetLeft,behavior:"smooth"})}
+window.addEventListener("resize",function(){deck.scrollLeft=(+L("card")||0)*deck.clientWidth});
+
+var last=0;
+function refresh(){last=Date.now();loadVerse();loadStudy();loadShoot();loadNews();loadCalls();loadNow()}
+window.onShow=function(){if(Date.now()-last>30000)refresh();else loadNow()};
+setInterval(function(){if(!document.hidden)refresh()},60000);
+setInterval(function(){if(!document.hidden)loadNow()},5000);
+
+drawLogin();
+setTimeout(function(){deck.scrollLeft=(+L("card")||0)*deck.clientWidth;dots()},50);
+refresh();
+</script>
+</body>
+</html>

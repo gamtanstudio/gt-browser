@@ -130,6 +130,20 @@ public class MainActivity extends Activity {
             return getSharedPreferences("now", Context.MODE_PRIVATE).getString("music".equals(target) ? "music" : "tube", "");
         }
 
+        /** 감탄 CRM 열기 — 로그인된 웨일로, 없으면 기본 브라우저 (q: "?c=고객번호" / "?call=번호" / "") */
+        @JavascriptInterface
+        public void crm(String q) {
+            runOnUiThread(() -> {
+                Uri u = Uri.parse("https://gamtanstudio.github.io/gamtan-crm/" + (q == null ? "" : q));
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, u).setPackage("com.naver.whale")
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (Exception e) {
+                    openUrl(u.toString());
+                }
+            });
+        }
+
         @JavascriptInterface
         public void url(String u) {
             runOnUiThread(() -> openUrl(u));

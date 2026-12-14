@@ -394,8 +394,14 @@
       if (!t) return;
       sx = ex = t.clientX; sy = ey = t.clientY;
       var tg = e.target;
-      if (location.pathname === '/watch' && !isFull() && tg && tg.closest &&
-          tg.closest('#player-container-id, .player-container, #movie_player, .html5-video-player')) onPlayer = true;
+      if (location.pathname === '/watch' && !isFull() && tg && tg.closest) {
+        var pl = tg.closest('#player-container-id, .player-container, #movie_player, .html5-video-player');
+        // 시간 막대(재생 바)와 영상 아래쪽 띠(재생 버튼·막대 자리)에서 시작한 손가락은 쓸기 동작으로 안 봄 → 시간 이동만
+        var onBar = tg.closest('.ytp-progress-bar-container, .ytp-progress-bar, .ytp-chrome-bottom, .ytm-progress-bar, ytm-progress-bar, .player-controls-bottom, .ytp-scrubber-container, [role="slider"]');
+        var low = false;
+        if (pl) { var rc = pl.getBoundingClientRect(); low = rc.height > 0 && t.clientY > rc.top + rc.height * 0.72; }
+        if (pl && !onBar && !low) onPlayer = true;
+      }
     }, { passive: true, capture: true });
     window.addEventListener('touchend', function () {
       var up = onPlayer && sy - ey > 100 && sy - ey > Math.abs(ex - sx) * 2;

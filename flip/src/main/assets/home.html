@@ -12,7 +12,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#0B0D12;color:var(--tx);font-family:"Pretendard",sans-serif;letter-spacing:-.2px;overflow:hidden;user-select:none}
 body{background:#0B0D12}
-#bg{position:fixed;inset:-24px;background:no-repeat 50% 12vh/auto 128vh;background-color:#0B0D12;filter:grayscale(1) brightness(.55) contrast(1.05);-webkit-mask-image:linear-gradient(transparent 8vh,#000 30vh);mask-image:linear-gradient(transparent 8vh,#000 30vh);transform:scale(1.06);transition:transform .2s ease-out;will-change:transform}
+#bg{position:fixed;inset:0;background:no-repeat 50% 50%/cover;background-color:#0B0D12;filter:grayscale(1) brightness(.55) contrast(1.05);-webkit-mask-image:linear-gradient(transparent 0,#000 14vh);mask-image:linear-gradient(transparent 0,#000 14vh)}
 #shade{position:fixed;inset:0;background:linear-gradient(180deg,rgba(11,13,18,.82) 0%,rgba(11,13,18,.25) 38%,rgba(11,13,18,.2) 60%,rgba(11,13,18,.88) 100%)}
 #glow{position:fixed;inset:0;pointer-events:none;background:radial-gradient(70% 38% at 92% 4%,rgba(233,170,90,.22),transparent 70%),radial-gradient(65% 35% at 0% 62%,rgba(120,80,220,.16),transparent 70%),radial-gradient(70% 30% at 100% 100%,rgba(70,190,160,.14),transparent 70%)}
 #page{position:relative;height:100%;display:flex;flex-direction:column;padding:28px 22px 18px}
@@ -165,7 +165,7 @@ function showVerse(v){
 function openFull(){$("full").classList.add("on");$("full").scrollTop=0}
 function closeFull(){$("full").classList.remove("on")}
 
-/* ---------- 배경 사진 (흑백 · 기울이면 살짝 움직임) ---------- */
+/* ---------- 배경 사진 (흑백) ---------- */
 function setBg(){var u="";try{u=GT.bgUrl()}catch(e){}$("bg").style.backgroundImage=u?'url("'+u+'")':"none"}
 (function(){var t=null,x0=0,y0=0,sp=$("sp");
   function stop(){if(t){clearTimeout(t);t=null}}
@@ -174,13 +174,6 @@ function setBg(){var u="";try{u=GT.bgUrl()}catch(e){}$("bg").style.backgroundIma
   sp.addEventListener("touchend",stop,{passive:true});sp.addEventListener("touchcancel",stop,{passive:true});
   sp.addEventListener("contextmenu",function(e){e.preventDefault()});
 })();
-var tx=0,ty=0;
-window.addEventListener("deviceorientation",function(e){
-  if(e.gamma==null)return;
-  var x=Math.max(-1,Math.min(1,e.gamma/30)),y=Math.max(-1,Math.min(1,(e.beta-45)/30));
-  tx+=(x*14-tx)*.15;ty+=(y*14-ty)*.15;
-  $("bg").style.transform="scale(1.06) translate("+(-tx).toFixed(1)+"px,"+(-ty).toFixed(1)+"px)";
-});
 setBg();
 
 /* ---------- 새로 고침 ---------- */

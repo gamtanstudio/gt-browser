@@ -58,6 +58,8 @@ svg{display:block}
 #all{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(4,1fr);row-gap:20px;align-content:start;padding-bottom:30px}
 #all .app img{width:52px;height:52px;border-radius:14px}
 #all .app span.l{max-width:76px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#all .sec{grid-column:1/-1;margin:2px 8px -6px;font-size:13px;font-weight:600;color:var(--gold)}
+#all .gap{grid-column:1/-1;height:1px;margin:2px 8px;background:rgba(255,255,255,.12)}
 </style>
 </head>
 <body>
@@ -139,7 +141,10 @@ var allBuilt=0;
 function openDrawer(){
   if(!allBuilt||Date.now()-allBuilt>60000){
     var list=[];try{list=JSON.parse(GT.apps())}catch(e){}
-    $("all").innerHTML=list.map(function(a){return'<div class="app" data-p="'+esc(a.p)+'"><img loading="lazy" src="https://appicon.local/'+encodeURIComponent(a.p)+'.png"><span class="l">'+esc(a.l)+'</span></div>'}).join("");
+    function cell(a){return'<div class="app" data-p="'+esc(a.p)+'"><img loading="lazy" src="https://appicon.local/'+encodeURIComponent(a.p)+'.png"><span class="l">'+esc(a.l)+'</span></div>'}
+    /* 최근 7일 안에 깐 앱은 맨 위에 최신순으로 */
+    var wk=Date.now()-7*864e5,fresh=list.filter(function(a){return a.t&&a.t>wk}).sort(function(x,y){return y.t-x.t});
+    $("all").innerHTML=(fresh.length?'<div class="sec">새로 깐 앱</div>'+fresh.map(cell).join("")+'<div class="gap"></div>':"")+list.map(cell).join("");
     allBuilt=Date.now();
   }
   $("drawer").classList.add("on");

@@ -139,6 +139,13 @@ public class HomeActivity extends Activity {
             return i != null && start(i);
         }
 
+        /** JW 봉사 — 오늘 개인 연구 원고 바로 열기 */
+        @JavascriptInterface
+        public void study() {
+            Intent i = getPackageManager().getLaunchIntentForPackage("com.gtman.jwservice");
+            if (i != null) start(i.putExtra("kl", "study"));
+        }
+
         /** KL 브라우저의 튜브·뮤직 화면 */
         @JavascriptInterface
         public void gtb(String which) {

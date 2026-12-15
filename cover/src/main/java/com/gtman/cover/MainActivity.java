@@ -161,6 +161,27 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** 로그인 정보 — 홈 위젯과 같은 자리에 둠 */
+        @JavascriptInterface
+        public String pget(String k) {
+            return getSharedPreferences("auth", Context.MODE_PRIVATE).getString(k, null);
+        }
+
+        @JavascriptInterface
+        public void pset(String k, String v) {
+            synchronized (HomeWidget.LOCK) {
+                android.content.SharedPreferences.Editor e = getSharedPreferences("auth", Context.MODE_PRIVATE).edit();
+                if (v == null || v.isEmpty()) e.remove(k); else e.putString(k, v);
+                e.commit();
+            }
+        }
+
+        /** 홈 위젯 새로 고침 */
+        @JavascriptInterface
+        public void wpoke() {
+            HomeWidget.poke(MainActivity.this);
+        }
+
         /** 전화 걸기 화면 */
         @JavascriptInterface
         public void dial(String num) {

@@ -245,20 +245,13 @@ public class HomeActivity extends Activity {
             runOnUiThread(() -> view(u, null));
         }
 
-        /** JW Library 앱에서 오늘의 성구 열기 (ko / zh) */
+        /** JW Library 앱 열기 (첫 화면에 오늘의 성구) */
         @JavascriptInterface
         public void jwDaily(String lang) {
             runOnUiThread(() -> {
-                java.util.Calendar c = java.util.Calendar.getInstance();
-                String d = String.format(java.util.Locale.US, "%04d%02d%02d", c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH));
-                String wt = "zh".equals(lang) ? "CHS" : "KO";
-                String q = "?wtlocale=" + wt + "&alias=daily-text&date=" + d + "&prefer=lang";
-                String jw = "org.jw.jwlibrary.mobile";
-                if (start(new Intent(Intent.ACTION_VIEW, Uri.parse("jwlibrary:///finder" + q)).setPackage(jw))) return;
-                if (start(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.jw.org/finder" + q)).setPackage(jw))) return;
-                Intent i = getPackageManager().getLaunchIntentForPackage(jw);
+                Intent i = getPackageManager().getLaunchIntentForPackage("org.jw.jwlibrary.mobile");
                 if (i != null && start(i)) return;
-                view("https://www.jw.org/finder" + q, null);
+                toast("JW Library 앱을 찾지 못했어요");
             });
         }
 

@@ -5,30 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>KL 홈</title>
 <style>
-@font-face{font-family:"Gowun";src:url(fonts/gowun-dodum-korean-400-normal.woff2) format("woff2");unicode-range:U+1100-11FF,U+3000-303F,U+3130-318F,U+AC00-D7AF}
-@font-face{font-family:"Gowun";src:url(fonts/gowun-dodum-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
-@font-face{font-family:"Outfit";font-weight:500;src:url(fonts/outfit-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:"Outfit";font-weight:600;src:url(fonts/outfit-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Pretendard";font-weight:400;src:url(fonts/Pretendard-Regular.woff2) format("woff2")}
+@font-face{font-family:"Pretendard";font-weight:500;src:url(fonts/Pretendard-Medium.woff2) format("woff2")}
+@font-face{font-family:"Pretendard";font-weight:600;src:url(fonts/Pretendard-SemiBold.woff2) format("woff2")}
 :root{--tx:#F4F1EA;--mu:rgba(244,241,234,.55);--gold:#E9C27A}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#0B0D12;color:var(--tx);font-family:"Gowun",sans-serif;overflow:hidden;user-select:none}
+html,body{margin:0;height:100%;background:#0B0D12;color:var(--tx);font-family:"Pretendard",sans-serif;letter-spacing:-.2px;overflow:hidden;user-select:none}
 body{background:radial-gradient(70% 38% at 92% 4%,rgba(233,170,90,.38),transparent 70%),radial-gradient(65% 35% at 0% 62%,rgba(120,80,220,.26),transparent 70%),radial-gradient(70% 30% at 100% 100%,rgba(70,190,160,.22),transparent 70%),#0B0D12}
 #page{height:100%;display:flex;flex-direction:column;padding:28px 22px 18px}
-.num{font-family:"Outfit","Gowun",sans-serif}
-#date{font-size:30px;font-weight:600;letter-spacing:-.5px}
-#sub{font-size:14px;color:var(--mu);margin-top:2px}
-.verse{margin-top:22px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09)}
+.verse{margin-top:6px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09)}
 .vh{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:1.5px;color:var(--gold);font-weight:700}
 #ko{margin-top:8px;font-size:13.5px;line-height:1.55}
 #zh{margin-top:6px;font-size:12.5px;line-height:1.55;color:rgba(244,241,234,.6)}
 .ref{color:var(--gold);font-size:11.5px;margin-left:2px}
-.rows{margin-top:12px;display:flex;flex-direction:column;gap:8px}
-.row{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
-.row:active,.app:active span.i,.dock>div:active{transform:scale(.96)}
-.dot{width:8px;height:8px;border-radius:50%;flex:none}
-.k{width:64px;font-size:12px;font-weight:600;flex:none}
-.v{font-size:18px;font-weight:600;min-width:52px;flex:none}
-.s{flex:1;text-align:right;font-size:12.5px;color:rgba(244,241,234,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.verse:active,.app:active span.i,.dock>div:active{transform:scale(.96)}
 .grow{flex:1}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);row-gap:20px;justify-items:center}
 .app{display:flex;flex-direction:column;align-items:center;gap:7px}
@@ -47,20 +37,12 @@ svg{display:block}
 </head>
 <body>
 <div id="page">
-  <div id="date" class="num"></div>
-  <div id="sub"></div>
-
-  <div class="verse" onclick="GT.open('com.gtman.jwservice')">
+  <div class="verse" onclick="GT.study()">
     <div class="vh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#E9C27A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/></svg>오늘의 성구</div>
     <div id="ko">불러오는 중…</div>
     <div id="zh"></div>
   </div>
 
-  <div class="rows">
-    <div class="row" id="r1"><span class="dot" style="background:#7FE0C3;box-shadow:0 0 10px #7FE0C3"></span><span class="k" style="color:#7FE0C3">다음 촬영</span><span class="v num" style="color:#7FE0C3" id="v1">—</span><span class="s" id="s1"></span></div>
-    <div class="row" id="r2"><span class="dot" style="background:#FFA9B8;box-shadow:0 0 10px #FFA9B8"></span><span class="k" style="color:#FFA9B8">방금 전화</span><span class="v num" style="color:#FFA9B8" id="v2">—</span><span class="s" id="s2"></span></div>
-    <div class="row" id="r3"><span class="dot" style="background:#9DB8FF;box-shadow:0 0 10px #9DB8FF"></span><span class="k" style="color:#9DB8FF">새 예약</span><span class="v num" style="color:#9DB8FF" id="v3">—</span><span class="s" id="s3"></span></div>
-  </div>
 
   <div class="grow"></div>
   <div class="grid" id="grid"></div>
@@ -70,7 +52,6 @@ svg{display:block}
 <div id="drawer"><h2>모든 앱</h2><div id="all"></div></div>
 
 <script>
-var CRM_U="https://kpznjpyovlkcstzvqdtb.supabase.co",CRM_K="sb_publishable_vwhSzLw9E0cbEBXvP3s78Q_OokdDj00";
 var DOW="일월화수목금토";
 function $(i){return document.getElementById(i)}
 function pad(n){return(n<10?"0":"")+n}
@@ -134,12 +115,6 @@ function openDrawer(){
 $("all").onclick=function(e){var a=e.target.closest(".app");if(!a)return;GT.open(a.getAttribute("data-p"));setTimeout(function(){$("drawer").classList.remove("on")},400)};
 window.onHome=function(){$("drawer").classList.remove("on");$("all").scrollTop=0};
 
-/* ---------- 날짜 ---------- */
-function showDate(){
-  var d=new Date();
-  $("date").textContent=(d.getMonth()+1)+"월 "+d.getDate()+"일";
-  $("sub").textContent=DOW[d.getDay()]+"요일"+((d.getDay()===2||d.getDay()===3)?" · 쉬는 날":"");
-}
 
 /* ---------- 오늘의 성구 (wol.jw.org) ---------- */
 function verseOf(html,day){
@@ -168,56 +143,10 @@ function showVerse(v){
   $("zh").innerHTML=v.zh?esc(v.zh.s)+' <span class="ref" style="font-size:11px">'+esc(v.zh.r)+'</span>':"";
 }
 
-/* ---------- CRM (KL 커버 로그인을 같이 씀) ---------- */
-function get(tok,path){
-  return fetch(CRM_U+"/rest/v1/"+path,{headers:{apikey:CRM_K,Authorization:"Bearer "+tok}}).then(function(r){if(!r.ok)throw r.status;return r.json()});
-}
-var Q={r1:"",r2:"",r3:""};
-$("r1").onclick=function(){GT.crm(Q.r1)};$("r2").onclick=function(){GT.crm(Q.r2)};$("r3").onclick=function(){GT.crm(Q.r3)};
-function set(n,v,s){$("v"+n).textContent=v;$("s"+n).textContent=s||""}
-function loadCrm(){
-  var tok="";try{tok=GT.crmToken()}catch(e){}
-  if(!tok){set(1,"—","KL 커버에서 로그인");set(2,"—","");set(3,"—","");return}
-  var today=ymd(new Date()),now=pad(new Date().getHours())+":"+pad(new Date().getMinutes());
-  get(tok,"schedules?select=customer_no,kind,date,start_time,state&date=gte."+today+"&date=lte."+plus(10)+"&canceled_at=is.null&order=date,start_time").then(function(rs){
-    var nx=(rs||[]).filter(function(r){
-      if(["취소","연기","완료"].indexOf(r.state)>=0)return false;
-      if((r.kind||"shoot")!=="shoot")return false;
-      return !(r.date===today&&r.start_time&&r.start_time.slice(0,5)<now);
-    })[0];
-    if(!nx){set(1,"없음","10일 안 촬영 없음");Q.r1="";return}
-    var day=nx.date===today?"오늘":nx.date===plus(1)?"내일":md(nx.date);
-    set(1,(nx.start_time||"").slice(0,5)||"—",day);Q.r1=nx.customer_no?"?c="+nx.customer_no:"";
-    if(nx.customer_no)get(tok,"customers?select=name&customer_no=eq."+nx.customer_no).then(function(c){if(c&&c[0])set(1,(nx.start_time||"").slice(0,5),day+" · "+c[0].name+"님")});
-  }).catch(function(){set(1,"—","불러오기 실패")});
-
-  get(tok,"calls?select=at,num&order=at.desc&limit=30").then(function(rs){
-    rs=rs||[];if(!rs.length){set(2,"없음","");Q.r2="";return}
-    var n=rs.filter(function(r){return ymd(new Date(r.at))===today}).length;
-    var last=rs[0],d=String(last.num||"").replace(/\D/g,"");
-    var ph=d.length===11?d.slice(0,3)+"-"+d.slice(3,7)+"-"+d.slice(7):d.length===10?d.slice(0,3)+"-"+d.slice(3,6)+"-"+d.slice(6):d;
-    set(2,hm(last.at),"모르는 번호 · 오늘 "+n+"통");Q.r2="?call="+d;
-    get(tok,"customers?select=customer_no,name&or="+encodeURIComponent("(phone.eq."+ph+",phone2.eq."+ph+")")+"&limit=1").then(function(c){
-      if(c&&c[0]){set(2,hm(last.at),c[0].name+"님 · 오늘 "+n+"통");Q.r2="?c="+c[0].customer_no}
-    });
-  }).catch(function(){set(2,"—","불러오기 실패")});
-
-  var since=new Date(Date.now()-2*86400000).toISOString();
-  Promise.all([
-    get(tok,"reservations?select=naver_booking_no,event_type,customer_name&created_at=gte."+since+"&order=created_at.desc&limit=30"),
-    get(tok,"naver_ack?select=naver_booking_no")
-  ]).then(function(a){
-    var ack={};(a[1]||[]).forEach(function(x){ack[x.naver_booking_no]=1});
-    var open=(a[0]||[]).filter(function(r){return!ack[r.naver_booking_no]});
-    if(!open.length){set(3,"없음","다 처리됨");return}
-    set(3,open.length+"건",(open[0].customer_name||"")+"님 "+(open[0].event_type||""));
-  }).catch(function(){set(3,"—","불러오기 실패")});
-}
-
 /* ---------- 새로 고침 ---------- */
 var last=0;
-function refresh(){last=Date.now();showDate();loadVerse();loadCrm()}
-window.onShow=function(){if(Date.now()-last>60000)refresh();else showDate()};
+function refresh(){last=Date.now();loadVerse()}
+window.onShow=function(){if(Date.now()-last>60000)refresh()};
 refresh();
 setInterval(function(){if(!document.hidden&&Date.now()-last>300000)refresh()},30000);
 </script>

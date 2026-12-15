@@ -125,21 +125,29 @@ public class HomeActivity extends Activity {
                     android.graphics.BitmapFactory.decodeStream(in, null, o);
                 }
                 int s = 1;
-                while (Math.max(o.outWidth, o.outHeight) / s > 2400) s *= 2;
+                while (Math.max(o.outWidth, o.outHeight) / s > 1800) s *= 2;
                 o = new android.graphics.BitmapFactory.Options();
                 o.inSampleSize = s;
                 Bitmap b;
                 try (InputStream in = getContentResolver().openInputStream(src)) {
                     b = android.graphics.BitmapFactory.decodeStream(in, null, o);
                 }
-                if (b == null) return;
+                if (b == null) throw new Exception("사진을 읽지 못했어요");
                 try (FileOutputStream out = new FileOutputStream(new File(getFilesDir(), "bg.jpg"))) {
-                    b.compress(Bitmap.CompressFormat.JPEG, 90, out);
+                    b.compress(Bitmap.CompressFormat.JPEG, 85, out);
                 }
-                runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.setBg&&setBg()", null); });
-            } catch (Exception ignored) {
+                runOnUiThread(() -> {
+                    toast("배경 사진을 바꿨어요");
+                    if (web != null) web.evaluateJavascript("window.setBg&&setBg()", null);
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> toast("배경 사진을 못 넣었어요: " + e.getMessage()));
             }
         }).start();
+    }
+
+    private void toast(String m) {
+        android.widget.Toast.makeText(this, m, android.widget.Toast.LENGTH_SHORT).show();
     }
 
     private boolean start(Intent i) {
@@ -192,7 +200,19 @@ public class HomeActivity extends Activity {
         @JavascriptInterface
         public String bgUrl() {
             File f = new File(getFilesDir(), "bg.jpg");
-            return f.exists() ? ICON + "__bg.jpg?t=" + f.lastModified() : "";
+            if (!f.exists()) return "";
+            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+                byte[] buf = new byte[(int) f.length()];
+                int n = 0;
+                while (n < buf.length) {
+                    int r = in.read(buf, n, buf.length - n);
+                    if (r < 0) break;
+                    n += r;
+                }
+                return "data:image/jpeg;base64," + android.util.Base64.encodeToString(buf, 0, n, android.util.Base64.NO_WRAP);
+            } catch (Exception e) {
+                return "";
+            }
         }
 
         /** 배경 사진 고르기 — 갤러리 열기 */
@@ -222,7 +242,24 @@ public class HomeActivity extends Activity {
 
         @JavascriptInterface
         public void url(String u) {
-            view(u, null);
+            runOnUiThread(() -> view(u, null));
+        }
+
+        /** JW Library 앱에서 오늘의 성구 열기 (ko / zh) */
+        @JavascriptInterface
+        public void jwDaily(String lang) {
+            runOnUiThread(() -> {
+                java.util.Calendar c = java.util.Calendar.getInstance();
+                String d = String.format(java.util.Locale.US, "%04d%02d%02d", c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH));
+                String wt = "zh".equals(lang) ? "CHS" : "KO";
+                String q = "?wtlocale=" + wt + "&alias=daily-text&date=" + d + "&prefer=lang";
+                String jw = "org.jw.jwlibrary.mobile";
+                if (start(new Intent(Intent.ACTION_VIEW, Uri.parse("jwlibrary:///finder" + q)).setPackage(jw))) return;
+                if (start(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.jw.org/finder" + q)).setPackage(jw))) return;
+                Intent i = getPackageManager().getLaunchIntentForPackage(jw);
+                if (i != null && start(i)) return;
+                view("https://www.jw.org/finder" + q, null);
+            });
         }
 
         @JavascriptInterface

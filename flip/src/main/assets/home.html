@@ -11,20 +11,30 @@
 :root{--tx:#F4F1EA;--mu:rgba(244,241,234,.55);--gold:#E9C27A}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#0B0D12;color:var(--tx);font-family:"Pretendard",sans-serif;letter-spacing:-.2px;overflow:hidden;user-select:none}
-body{background:radial-gradient(70% 38% at 92% 4%,rgba(233,170,90,.38),transparent 70%),radial-gradient(65% 35% at 0% 62%,rgba(120,80,220,.26),transparent 70%),radial-gradient(70% 30% at 100% 100%,rgba(70,190,160,.22),transparent 70%),#0B0D12}
-#page{height:100%;display:flex;flex-direction:column;padding:28px 22px 18px}
-.verse{margin-top:6px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09)}
-.vh{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:1.5px;color:var(--gold);font-weight:700}
-#ko{margin-top:8px;font-size:13.5px;line-height:1.55}
-#zh{margin-top:6px;font-size:12.5px;line-height:1.55;color:rgba(244,241,234,.6)}
-.ref{color:var(--gold);font-size:11.5px;margin-left:2px}
+body{background:#0B0D12}
+#bg{position:fixed;inset:-24px;background:no-repeat 50% 12vh/auto 128vh;background-color:#0B0D12;filter:grayscale(1) brightness(.55) contrast(1.05);-webkit-mask-image:linear-gradient(transparent 8vh,#000 30vh);mask-image:linear-gradient(transparent 8vh,#000 30vh);transform:scale(1.06);transition:transform .2s ease-out;will-change:transform}
+#shade{position:fixed;inset:0;background:linear-gradient(180deg,rgba(11,13,18,.82) 0%,rgba(11,13,18,.25) 38%,rgba(11,13,18,.2) 60%,rgba(11,13,18,.88) 100%)}
+#glow{position:fixed;inset:0;pointer-events:none;background:radial-gradient(70% 38% at 92% 4%,rgba(233,170,90,.22),transparent 70%),radial-gradient(65% 35% at 0% 62%,rgba(120,80,220,.16),transparent 70%),radial-gradient(70% 30% at 100% 100%,rgba(70,190,160,.14),transparent 70%)}
+#page{position:relative;height:100%;display:flex;flex-direction:column;padding:28px 22px 18px}
+.vs{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.sp{flex:1}
+.verse{display:flex;flex-direction:column;padding:13px 16px;border-radius:22px;background:rgba(20,22,28,.42);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.vh{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:1px;color:var(--gold);font-weight:600}
+.vs .s{margin-top:8px;font-size:15px;line-height:1.5;font-weight:500}
+.ref{margin-top:3px;color:var(--gold);font-size:12px}
+.vs .b{margin-top:6px;font-size:12.5px;line-height:1.6;color:rgba(244,241,234,.7);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#full{position:fixed;inset:0;background:rgba(11,13,18,.98);transform:translateY(100%);transition:transform .25s ease;overflow-y:auto;padding:30px 22px 40px}
+#full.on{transform:none}
+#full .verse{flex:none;margin-bottom:14px}
+#full .s{margin-top:10px;font-size:20px;line-height:1.5;font-weight:500}
+#full .b{margin-top:12px;font-size:17px;line-height:1.75;color:rgba(244,241,234,.82)}
+#full .lnk{margin-top:12px;font-size:13px;color:#9DB8FF}
 .verse:active,.app:active span.i,.dock>div:active{transform:scale(.96)}
-.grow{flex:1}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);row-gap:20px;justify-items:center}
 .app{display:flex;flex-direction:column;align-items:center;gap:7px}
-.app span.i{width:56px;height:56px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;transition:transform .1s}
-.app span.l{font-size:11px;color:rgba(244,241,234,.75)}
-.dock{margin-top:22px;display:flex;justify-content:space-around;padding:14px 10px;border-radius:26px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09)}
+.app span.i{width:56px;height:56px;border-radius:18px;background:rgba(20,22,28,.45);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:center;transition:transform .1s}
+.app span.l{font-size:11px;color:rgba(244,241,234,.9);text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.dock{margin-top:22px;display:flex;justify-content:space-around;padding:14px 10px;border-radius:26px;background:rgba(20,22,28,.45);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .dock>div{width:44px;height:30px;display:flex;align-items:center;justify-content:center}
 svg{display:block}
 #drawer{position:fixed;inset:0;background:rgba(11,13,18,.97);transform:translateY(100%);transition:transform .25s ease;display:flex;flex-direction:column;padding:26px 14px 10px}
@@ -36,17 +46,22 @@ svg{display:block}
 </style>
 </head>
 <body>
+<div id="bg"></div><div id="shade"></div><div id="glow"></div>
 <div id="page">
-  <div class="verse" onclick="GT.study()">
-    <div class="vh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#E9C27A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/></svg>오늘의 성구</div>
-    <div id="ko">불러오는 중…</div>
-    <div id="zh"></div>
+  <div class="vs" onclick="openFull()">
+    <div class="verse"><div class="vh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#E9C27A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/></svg>일용할 성구</div><div class="s" id="ko_s">불러오는 중…</div><div class="ref" id="ko_r"></div><div class="b" id="ko_b"></div></div>
+    <div class="verse"><div class="vh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#E9C27A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/></svg>每日经文</div><div class="s" id="zh_s">加载中…</div><div class="ref" id="zh_r"></div><div class="b" id="zh_b"></div></div>
   </div>
 
 
-  <div class="grow"></div>
+  <div class="sp" id="sp"></div>
   <div class="grid" id="grid"></div>
   <div class="dock" id="dock"></div>
+</div>
+
+<div id="full" onclick="closeFull()">
+  <div class="verse"><div class="vh">일용할 성구</div><div class="s" id="ko_s2"></div><div class="ref" id="ko_r2"></div><div class="b" id="ko_b2"></div><div class="lnk" onclick="event.stopPropagation();GT.url(wolUrl('ko'))">wol.jw.org에서 보기 ›</div></div>
+  <div class="verse"><div class="vh">每日经文</div><div class="s" id="zh_s2"></div><div class="ref" id="zh_r2"></div><div class="b" id="zh_b2"></div><div class="lnk" onclick="event.stopPropagation();GT.url(wolUrl('zh'))">在 wol.jw.org 查看 ›</div></div>
 </div>
 
 <div id="drawer"><h2>모든 앱</h2><div id="all"></div></div>
@@ -113,35 +128,56 @@ function openDrawer(){
   $("drawer").classList.add("on");
 }
 $("all").onclick=function(e){var a=e.target.closest(".app");if(!a)return;GT.open(a.getAttribute("data-p"));setTimeout(function(){$("drawer").classList.remove("on")},400)};
-window.onHome=function(){$("drawer").classList.remove("on");$("all").scrollTop=0};
+window.onHome=function(){$("drawer").classList.remove("on");$("all").scrollTop=0;closeFull()};
 
 
-/* ---------- 오늘의 성구 (wol.jw.org) ---------- */
+/* ---------- 일용할 성구 (wol.jw.org, 한국어 + 중국어) ---------- */
+var WOL={ko:"https://wol.jw.org/ko/wol/h/r8/lp-ko/",zh:"https://wol.jw.org/cmn-Hans/wol/h/r23/lp-chs/"};
+function wolUrl(l){var d=new Date();return WOL[l]+d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()}
 function verseOf(html,day){
   var doc=new DOMParser().parseFromString(html,"text/html");
   var box=doc.querySelector('[data-date^="'+day+'"]')||doc;
   var th=box.querySelector(".themeScrp");if(!th)return null;
-  var t=th.textContent.replace(/\s+/g," ").trim(),k=t.lastIndexOf("—");
-  if(k<0)return{s:t,r:""};
-  return{s:t.slice(0,k).replace(/[—\s]+$/,"").trim(),r:t.slice(k+1).replace(/[.。\s]+$/,"").trim()};
+  var t=th.textContent.replace(/\s+/g," ").trim(),k=t.lastIndexOf("—"),v={s:t,r:"",b:""};
+  if(k>0){v.s=t.slice(0,k).replace(/[—\s]+$/,"").trim();v.r=t.slice(k+1).replace(/[.。\s]+$/,"").trim()}
+  var n=th.nextElementSibling;while(n&&!(n.textContent||"").trim())n=n.nextElementSibling;
+  if(n)v.b=n.textContent.replace(/\s+/g," ").trim();
+  return v;
 }
 function loadVerse(){
-  var d=new Date(),day=ymd(d),key="verse2_"+day,c=null;
+  var day=ymd(new Date()),key="verse3_"+day,c=null;
   try{c=JSON.parse(L(key)||"null")}catch(e){}
-  if(c&&c.ko){showVerse(c);return}
-  var path=d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate();
-  Promise.all([
-    fetch("https://wol.jw.org/ko/wol/h/r8/lp-ko/"+path).then(function(r){return r.text()}).then(function(h){return verseOf(h,day)}).catch(function(){return null}),
-    fetch("https://wol.jw.org/cmn-Hans/wol/h/r23/lp-chs/"+path).then(function(r){return r.text()}).then(function(h){return verseOf(h,day)}).catch(function(){return null})
-  ]).then(function(a){
+  if(c&&c.ko&&c.zh){showVerse(c);return}
+  Promise.all(["ko","zh"].map(function(l){
+    return fetch(wolUrl(l)).then(function(r){return r.text()}).then(function(h){return verseOf(h,day)}).catch(function(){return null});
+  })).then(function(a){
     var v={ko:a[0],zh:a[1]};showVerse(v);
     if(a[0]&&a[1])L(key,JSON.stringify(v));
   });
 }
 function showVerse(v){
-  $("ko").innerHTML=v.ko?esc(v.ko.s)+' <span class="ref">'+esc(v.ko.r)+'</span>':"오늘 성구를 불러오지 못했어요";
-  $("zh").innerHTML=v.zh?esc(v.zh.s)+' <span class="ref" style="font-size:11px">'+esc(v.zh.r)+'</span>':"";
+  ["ko","zh"].forEach(function(l){
+    var x=v[l]||{s:l==="ko"?"오늘 성구를 불러오지 못했어요":"未能加载今日经文",r:"",b:""};
+    ["","2"].forEach(function(n){$(l+"_s"+n).textContent=x.s;$(l+"_r"+n).textContent=x.r;$(l+"_b"+n).textContent=x.b});
+  });
 }
+function openFull(){$("full").classList.add("on");$("full").scrollTop=0}
+function closeFull(){$("full").classList.remove("on")}
+
+/* ---------- 배경 사진 (흑백 · 기울이면 살짝 움직임) ---------- */
+function setBg(){var u="";try{u=GT.bgUrl()}catch(e){}$("bg").style.backgroundImage=u?'url("'+u+'")':"none"}
+(function(){var t=null,sp=$("sp");
+  sp.addEventListener("touchstart",function(){t=setTimeout(function(){t=null;try{GT.pickBg()}catch(e){}},650)},{passive:true});
+  ["touchend","touchmove","touchcancel"].forEach(function(ev){sp.addEventListener(ev,function(){if(t){clearTimeout(t);t=null}},{passive:true})});
+})();
+var tx=0,ty=0;
+window.addEventListener("deviceorientation",function(e){
+  if(e.gamma==null)return;
+  var x=Math.max(-1,Math.min(1,e.gamma/30)),y=Math.max(-1,Math.min(1,(e.beta-45)/30));
+  tx+=(x*14-tx)*.15;ty+=(y*14-ty)*.15;
+  $("bg").style.transform="scale(1.06) translate("+(-tx).toFixed(1)+"px,"+(-ty).toFixed(1)+"px)";
+});
+setBg();
 
 /* ---------- 새로 고침 ---------- */
 var last=0;

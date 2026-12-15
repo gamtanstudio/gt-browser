@@ -12,8 +12,9 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#0B0D12;color:var(--tx);font-family:"Pretendard",sans-serif;letter-spacing:-.2px;overflow:hidden;user-select:none}
 body{background:#0B0D12}
-#bg{position:fixed;inset:0;background:no-repeat 50% 50%/cover;background-color:#0B0D12;filter:grayscale(1) brightness(.55) contrast(1.05);}
-#fg{position:fixed;inset:0;z-index:2;pointer-events:none;background:no-repeat 50% 50%/cover;filter:grayscale(1) brightness(.44) contrast(1.05) drop-shadow(0 8px 18px rgba(0,0,0,.45))}
+#bg,#fg{position:fixed;top:0;left:0;width:100vw;height:100vh;object-fit:cover;object-position:50% 50%;pointer-events:none;display:none}
+#bg{background:#0B0D12;filter:grayscale(1) brightness(.55) contrast(1.05)}
+#fg{z-index:2;filter:saturate(.95) brightness(.92) contrast(1.05) drop-shadow(0 8px 18px rgba(0,0,0,.5))}
 .vs{position:relative;z-index:1}
 .grid,.dock{position:relative;z-index:3}
 #shade{position:fixed;inset:0;background:linear-gradient(180deg,rgba(11,13,18,.5) 0%,rgba(11,13,18,.15) 18%,rgba(11,13,18,.12) 60%,rgba(11,13,18,.75) 100%)}
@@ -50,7 +51,7 @@ svg{display:block}
 </style>
 </head>
 <body>
-<div id="bg"></div><div id="shade"></div><div id="glow"></div><div id="fg"></div>
+<img id="bg" alt=""><div id="shade"></div><div id="glow"></div><img id="fg" alt="">
 <div id="page">
   <div class="vs" onclick="openFull()">
     <div class="verse"><div class="vh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#E9C27A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/></svg>일용할 성구</div><div class="s" id="ko_s">불러오는 중…</div><div class="ref" id="ko_r"></div><div class="b" id="ko_b"></div></div>
@@ -169,10 +170,14 @@ function openFull(){$("full").classList.add("on");$("full").scrollTop=0}
 function closeFull(){$("full").classList.remove("on")}
 
 /* ---------- 배경 사진 (흑백) ---------- */
+function fit(){var H=Math.max(window.innerHeight,screen.height?Math.round(screen.height):0)+"px",W=window.innerWidth+"px";["bg","fg"].forEach(function(i){$(i).style.height=H;$(i).style.width=W})}
+window.addEventListener("resize",fit);
 function setBg(){
   var u="",f="";try{u=GT.bgUrl();f=GT.fgUrl()}catch(e){}
-  $("bg").style.backgroundImage=u?'url("'+u+'")':"none";
-  $("fg").style.backgroundImage=(u&&f)?'url("'+f+'")':"none";
+  var bg=$("bg"),fg=$("fg");
+  if(u){bg.src=u;bg.style.display="block"}else{bg.removeAttribute("src");bg.style.display="none"}
+  if(u&&f){fg.src=f;fg.style.display="block"}else{fg.removeAttribute("src");fg.style.display="none"}
+  fit();
 }
 (function(){var t=null,x0=0,y0=0,sp=$("sp");
   function stop(){if(t){clearTimeout(t);t=null}}

@@ -12,7 +12,17 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#0B0D12;color:var(--tx);font-family:"Pretendard",sans-serif;letter-spacing:-.2px;overflow:hidden;user-select:none}
 body{background:#0B0D12}
-#bg,#fg{position:fixed;top:0;left:0;width:100vw;height:100vh;object-fit:cover;object-position:50% 50%;pointer-events:none;display:none}
+#bg,#fg{position:fixed;top:0;left:0;width:100vw;height:100vh;max-width:none;max-height:none;object-fit:fill;pointer-events:none;display:none;transform-origin:0 0}
+#fg.off{display:none!important}
+#bgfill{position:fixed;top:-40px;left:-40px;width:calc(100vw + 80px);height:calc(100vh + 80px);object-fit:cover;pointer-events:none;display:none;filter:grayscale(1) brightness(.35) blur(28px)}
+#page{transition:opacity .2s}
+body.editing #page{opacity:.35;pointer-events:none}
+#edit{position:fixed;inset:0;z-index:6;display:none;touch-action:none}
+body.editing #edit{display:block}
+#ebar{position:absolute;left:16px;right:16px;bottom:calc(var(--nb,0px) + 22px);display:flex;gap:10px}
+#ebar div{flex:1;text-align:center;padding:14px 0;border-radius:18px;font-size:15px;font-weight:600;background:rgba(20,22,28,.72);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--tx)}
+#ebar #edone{background:#E9C27A;color:#1A1408;border-color:#E9C27A}
+#ebar #edepth.on{color:#E9C27A;border-color:rgba(233,194,122,.6)}
 #bg{background:#0B0D12;filter:grayscale(1) brightness(.55) contrast(1.05)}
 #fg{z-index:2;filter:saturate(.95) brightness(.92) contrast(1.05) drop-shadow(0 8px 18px rgba(0,0,0,.5))}
 .vs{position:relative;z-index:1}
@@ -51,7 +61,7 @@ svg{display:block}
 </style>
 </head>
 <body>
-<img id="bg" alt=""><div id="shade"></div><div id="glow"></div><img id="fg" alt="">
+<img id="bgfill" alt=""><img id="bg" alt=""><div id="shade"></div><div id="glow"></div><img id="fg" alt="">
 <div id="page">
   <div class="vs" onclick="openFull()">
     <div class="verse"><div class="vh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#E9C27A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/></svg>일용할 성구</div><div class="s" id="ko_s">불러오는 중…</div><div class="ref" id="ko_r"></div><div class="b" id="ko_b"></div></div>
@@ -69,7 +79,9 @@ svg{display:block}
   <div class="verse"><div class="vh">每日经文</div><div class="s" id="zh_s2"></div><div class="ref" id="zh_r2"></div><div class="b" id="zh_b2"></div><div class="lnk" onclick="event.stopPropagation();GT.jwDaily('zh')">在 JW Library 查看 ›</div></div>
 </div>
 
-<div id="drawer"><h2>모든 앱<span id="bgbtn" onclick="GT.pickBg()">배경 사진 바꾸기</span></h2><div id="all"></div></div>
+<div id="edit"><div id="ebar"><div id="epick">다른 사진</div><div id="edepth">입체</div><div id="edone">완료</div></div></div>
+
+<div id="drawer"><h2>모든 앱<span id="bgbtn" onclick="$('drawer').classList.remove('on');editBg()">배경 사진 맞추기</span></h2><div id="all"></div></div>
 
 <script>
 var DOW="일월화수목금토";
@@ -133,7 +145,7 @@ function openDrawer(){
   $("drawer").classList.add("on");
 }
 $("all").onclick=function(e){var a=e.target.closest(".app");if(!a)return;GT.open(a.getAttribute("data-p"));setTimeout(function(){$("drawer").classList.remove("on")},400)};
-window.onHome=function(){$("drawer").classList.remove("on");$("all").scrollTop=0;closeFull()};
+window.onHome=function(){if(document.body.classList.contains("editing"))doneBg();$("drawer").classList.remove("on");$("all").scrollTop=0;closeFull()};
 
 
 /* ---------- 일용할 성구 (wol.jw.org, 한국어 + 중국어) ---------- */
@@ -170,18 +182,76 @@ function openFull(){$("full").classList.add("on");$("full").scrollTop=0}
 function closeFull(){$("full").classList.remove("on")}
 
 /* ---------- 배경 사진 (흑백) ---------- */
-function fit(){var H=Math.max(window.innerHeight,screen.height?Math.round(screen.height):0)+"px",W=window.innerWidth+"px";["bg","fg"].forEach(function(i){$(i).style.height=H;$(i).style.width=W})}
+/* 사진 위치·크기: z=화면 꽉 채움 기준 배율, x·y=가운데에서 옮긴 거리(px). depth: auto·on·off */
+var P={z:1,x:0,y:0,depth:"auto"},FB=null;
+try{var sv=JSON.parse(L("bgpos")||"null");if(sv&&sv.z)P=sv}catch(e){}
+function scr(){return{W:window.innerWidth,H:Math.max(window.innerHeight,screen.height?Math.round(screen.height):0)}}
+function geo(){
+  var bg=$("bg"),nw=bg.naturalWidth,nh=bg.naturalHeight,S=scr();if(!nw||!nh)return null;
+  var cover=Math.max(S.W/nw,S.H/nh),fitz=Math.min(S.W/nw,S.H/nh)/cover;
+  P.z=Math.min(4,Math.max(fitz,P.z));
+  var w=nw*cover*P.z,h=nh*cover*P.z,mx=Math.abs(w-S.W)/2,my=Math.abs(h-S.H)/2;
+  P.x=Math.max(-mx,Math.min(mx,P.x));P.y=Math.max(-my,Math.min(my,P.y));
+  return{w:w,h:h,l:(S.W-w)/2+P.x,t:(S.H-h)/2+P.y,S:S};
+}
+function fit(){
+  var g=geo();if(!g)return;
+  ["bg","fg"].forEach(function(i){var e=$(i);e.style.width=g.w+"px";e.style.height=g.h+"px";e.style.left=g.l+"px";e.style.top=g.t+"px"});
+  var on=depthOn(g);$("fg").classList.toggle("off",!on);$("edepth").classList.toggle("on",on);
+}
+/* 사람이 화면을 너무 크게 차지하면 입체(카드 앞으로) 자동으로 끔 */
+function depthOn(g){
+  if(P.depth==="on")return true;if(P.depth==="off")return false;
+  if(!FB)return true;
+  var ph=FB.h*g.h,pw=FB.w*g.w;
+  return ph<=g.S.H*0.85&&pw<=g.S.W*1.15;
+}
+function measureFg(){
+  FB=null;var f=$("fg");if(!f.naturalWidth)return;
+  try{var c=document.createElement("canvas"),k=160/Math.max(f.naturalWidth,f.naturalHeight),w=Math.max(1,Math.round(f.naturalWidth*k)),h=Math.max(1,Math.round(f.naturalHeight*k));
+    c.width=w;c.height=h;var x=c.getContext("2d");x.drawImage(f,0,0,w,h);var d=x.getImageData(0,0,w,h).data,t=h,b=-1,l=w,r=-1;
+    for(var yy=0;yy<h;yy++)for(var xx=0;xx<w;xx++)if(d[(yy*w+xx)*4+3]>128){if(yy<t)t=yy;if(yy>b)b=yy;if(xx<l)l=xx;if(xx>r)r=xx}
+    if(b>=0)FB={w:(r-l+1)/w,h:(b-t+1)/h};}catch(e){}
+  fit();
+}
 window.addEventListener("resize",fit);
+$("bg").onload=fit;$("fg").onload=measureFg;
 function setBg(){
   var u="",f="";try{u=GT.bgUrl();f=GT.fgUrl()}catch(e){}
   var bg=$("bg"),fg=$("fg");
-  if(u){bg.src=u;bg.style.display="block"}else{bg.removeAttribute("src");bg.style.display="none"}
-  if(u&&f){fg.src=f;fg.style.display="block"}else{fg.removeAttribute("src");fg.style.display="none"}
+  var bf=$("bgfill");
+  if(u){bg.src=u;bg.style.display="block";bf.src=u;bf.style.display="block"}else{bg.removeAttribute("src");bg.style.display="none";bf.removeAttribute("src");bf.style.display="none"}
+  if(u&&f){fg.src=f;fg.style.display="block"}else{FB=null;fg.removeAttribute("src");fg.style.display="none"}
   fit();
 }
+/* 새 사진을 고르면 처음 위치로 */
+function newBg(){P={z:1,x:0,y:0,depth:"auto"};L("bgpos",JSON.stringify(P));setBg();editBg()}
+function editBg(){if(!$("bg").getAttribute("src")){try{GT.pickBg()}catch(e){}return}closeFull();document.body.classList.add("editing");fit()}
+function doneBg(){document.body.classList.remove("editing");L("bgpos",JSON.stringify(P))}
+(function(){
+  var ed=$("edit"),pts={},last=null;
+  function two(){var k=Object.keys(pts);return k.length>=2?[pts[k[0]],pts[k[1]]]:null}
+  function snap(){var t=two();if(t)return{d:Math.hypot(t[0].x-t[1].x,t[0].y-t[1].y),mx:(t[0].x+t[1].x)/2,my:(t[0].y+t[1].y)/2};var k=Object.keys(pts);return k.length?{x:pts[k[0]].x,y:pts[k[0]].y}:null}
+  ed.addEventListener("pointerdown",function(e){if(e.target.closest("#ebar"))return;try{ed.setPointerCapture(e.pointerId)}catch(er){}pts[e.pointerId]={x:e.clientX,y:e.clientY};last=snap()});
+  ed.addEventListener("pointermove",function(e){
+    if(!pts[e.pointerId])return;pts[e.pointerId]={x:e.clientX,y:e.clientY};var n=snap();if(!n||!last){last=n;return}
+    var g=geo();if(!g){last=n;return}
+    if(n.d&&last.d){
+      var k=n.d/last.d,S=g.S,cx=S.W/2+P.x,cy=S.H/2+P.y,z0=P.z;
+      P.z=z0*k;geo();k=P.z/z0;
+      P.x=n.mx+(cx-last.mx)*k-S.W/2;P.y=n.my+(cy-last.my)*k-S.H/2;
+    }else if(n.x!=null&&last.x!=null){P.x+=n.x-last.x;P.y+=n.y-last.y}
+    last=n;fit();
+  });
+  function up(e){delete pts[e.pointerId];last=snap()}
+  ed.addEventListener("pointerup",up);ed.addEventListener("pointercancel",up);
+  $("edone").onclick=doneBg;
+  $("epick").onclick=function(){try{GT.pickBg()}catch(e){}};
+  $("edepth").onclick=function(){var g=geo();P.depth=(g&&depthOn(g))?"off":"on";fit()};
+})();
 (function(){var t=null,x0=0,y0=0,sp=$("sp");
   function stop(){if(t){clearTimeout(t);t=null}}
-  sp.addEventListener("touchstart",function(e){x0=e.touches[0].clientX;y0=e.touches[0].clientY;stop();t=setTimeout(function(){t=null;try{GT.pickBg()}catch(er){}},600)},{passive:true});
+  sp.addEventListener("touchstart",function(e){x0=e.touches[0].clientX;y0=e.touches[0].clientY;stop();t=setTimeout(function(){t=null;editBg()},600)},{passive:true});
   sp.addEventListener("touchmove",function(e){if(Math.abs(e.touches[0].clientX-x0)>14||Math.abs(e.touches[0].clientY-y0)>14)stop()},{passive:true});
   sp.addEventListener("touchend",stop,{passive:true});sp.addEventListener("touchcancel",stop,{passive:true});
   sp.addEventListener("contextmenu",function(e){e.preventDefault()});

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>KL 홈</title>
+<style>
+@font-face{font-family:"Gowun";src:url(fonts/gowun-dodum-korean-400-normal.woff2) format("woff2");unicode-range:U+1100-11FF,U+3000-303F,U+3130-318F,U+AC00-D7AF}
+@font-face{font-family:"Gowun";src:url(fonts/gowun-dodum-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:"Outfit";font-weight:500;src:url(fonts/outfit-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Outfit";font-weight:600;src:url(fonts/outfit-latin-600-normal.woff2) format("woff2")}
+:root{--tx:#F4F1EA;--mu:rgba(244,241,234,.55);--gold:#E9C27A}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0B0D12;color:var(--tx);font-family:"Gowun",sans-serif;overflow:hidden;user-select:none}
+body{background:radial-gradient(70% 38% at 92% 4%,rgba(233,170,90,.38),transparent 70%),radial-gradient(65% 35% at 0% 62%,rgba(120,80,220,.26),transparent 70%),radial-gradient(70% 30% at 100% 100%,rgba(70,190,160,.22),transparent 70%),#0B0D12}
+#page{height:100%;display:flex;flex-direction:column;padding:28px 22px 18px}
+.num{font-family:"Outfit","Gowun",sans-serif}
+#date{font-size:30px;font-weight:600;letter-spacing:-.5px}
+#sub{font-size:14px;color:var(--mu);margin-top:2px}
+.verse{margin-top:22px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09)}
+.vh{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:1.5px;color:var(--gold);font-weight:700}
+#ko{margin-top:8px;font-size:13.5px;line-height:1.55}
+#zh{margin-top:6px;font-size:12.5px;line-height:1.55;color:rgba(244,241,234,.6)}
+.ref{color:var(--gold);font-size:11.5px;margin-left:2px}
+.rows{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.row:active,.app:active span.i,.dock>div:active{transform:scale(.96)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.k{width:64px;font-size:12px;font-weight:600;flex:none}
+.v{font-size:18px;font-weight:600;min-width:52px;flex:none}
+.s{flex:1;text-align:right;font-size:12.5px;color:rgba(244,241,234,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grow{flex:1}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);row-gap:20px;justify-items:center}
+.app{display:flex;flex-direction:column;align-items:center;gap:7px}
+.app span.i{width:56px;height:56px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;transition:transform .1s}
+.app span.l{font-size:11px;color:rgba(244,241,234,.75)}
+.dock{margin-top:22px;display:flex;justify-content:space-around;padding:14px 10px;border-radius:26px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09)}
+.dock>div{width:44px;height:30px;display:flex;align-items:center;justify-content:center}
+svg{display:block}
+#drawer{position:fixed;inset:0;background:rgba(11,13,18,.97);transform:translateY(100%);transition:transform .25s ease;display:flex;flex-direction:column;padding:26px 14px 10px}
+#drawer.on{transform:none}
+#drawer h2{margin:0 8px 16px;font-size:20px;font-weight:600}
+#all{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(4,1fr);row-gap:20px;align-content:start;padding-bottom:30px}
+#all .app img{width:52px;height:52px;border-radius:14px}
+#all .app span.l{max-width:76px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+</head>
+<body>
+<div id="page">
+  <div id="date" class="num"></div>
+  <div id="sub"></div>
+
+  <div class="verse" onclick="GT.open('com.gtman.jwservice')">
+    <div class="vh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#E9C27A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/></svg>오늘의 성구</div>
+    <div id="ko">불러오는 중…</div>
+    <div id="zh"></div>
+  </div>
+
+  <div class="rows">
+    <div class="row" id="r1"><span class="dot" style="background:#7FE0C3;box-shadow:0 0 10px #7FE0C3"></span><span class="k" style="color:#7FE0C3">다음 촬영</span><span class="v num" style="color:#7FE0C3" id="v1">—</span><span class="s" id="s1"></span></div>
+    <div class="row" id="r2"><span class="dot" style="background:#FFA9B8;box-shadow:0 0 10px #FFA9B8"></span><span class="k" style="color:#FFA9B8">방금 전화</span><span class="v num" style="color:#FFA9B8" id="v2">—</span><span class="s" id="s2"></span></div>
+    <div class="row" id="r3"><span class="dot" style="background:#9DB8FF;box-shadow:0 0 10px #9DB8FF"></span><span class="k" style="color:#9DB8FF">새 예약</span><span class="v num" style="color:#9DB8FF" id="v3">—</span><span class="s" id="s3"></span></div>
+  </div>
+
+  <div class="grow"></div>
+  <div class="grid" id="grid"></div>
+  <div class="dock" id="dock"></div>
+</div>
+
+<div id="drawer"><h2>모든 앱</h2><div id="all"></div></div>
+
+<script>
+var CRM_U="https://kpznjpyovlkcstzvqdtb.supabase.co",CRM_K="sb_publishable_vwhSzLw9E0cbEBXvP3s78Q_OokdDj00";
+var DOW="일월화수목금토";
+function $(i){return document.getElementById(i)}
+function pad(n){return(n<10?"0":"")+n}
+function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function plus(n){var d=new Date();d.setDate(d.getDate()+n);return ymd(d)}
+function md(s){var d=new Date(s+"T00:00:00");return(d.getMonth()+1)+"/"+d.getDate()+"("+DOW[d.getDay()]+")"}
+function hm(iso){var d=new Date(iso);return pad(d.getHours())+":"+pad(d.getMinutes())}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function L(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+
+/* ---------- 아이콘 ---------- */
+var I={
+book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/>',
+card:'<rect x="6" y="2.5" width="12" height="19" rx="3"/><rect x="8.5" y="5.5" width="7" height="7" rx="1.5"/><path d="M10 17h4"/>',
+users:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2.8.2 5 2 5 5.4"/>',
+play:'<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9.2v5.6l5-2.8z" fill="currentColor"/>',
+music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+score:'<path d="M3 6h18M3 10h18M3 14h18M3 18h18"/><circle cx="9" cy="14" r="1.8" fill="currentColor"/><path d="M10.8 14V6.5"/>',
+image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.8"/><path d="M21 16l-5-5-9 9"/>',
+grid:'<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
+phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2"/>',
+talk:'<path d="M12 4c5 0 9 3 9 7s-4 7-9 7c-.9 0-1.8-.1-2.6-.3L5 20l1-3.6C4.2 15 3 13.1 3 11c0-4 4-7 9-7z"/>',
+camera:'<path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/>',
+globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.6 5.7 3.6 9s-1.1 6.3-3.6 9c-2.5-2.7-3.6-5.7-3.6-9S9.5 5.7 12 3z"/>'
+};
+function ic(n,sz,col){return'<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="'+col+'" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="color:'+col+'">'+I[n]+'</svg>'}
+
+var APPS=[
+ ["book","JW 봉사","#E9C27A",function(){GT.open("com.gtman.jwservice")}],
+ ["card","커버","#7FE0C3",function(){GT.open("com.gtman.cover")}],
+ ["users","감탄 CRM","#9DB8FF",function(){GT.crm("")}],
+ ["play","튜브","#FF8C8C",function(){GT.gtb("tube")}],
+ ["music","뮤직","#C6A8FF",function(){GT.gtb("music")}],
+ ["score","악보","#FFA9B8",function(){GT.open("com.gtman.score")}],
+ ["image","갤러리","#8DE3A6",function(){GT.open("com.sec.android.gallery3d")||GT.open("com.google.android.apps.photos")}],
+ ["grid","모든 앱","#D6D9E0",function(){openDrawer()}]
+];
+var DOCK=[
+ ["phone",function(){GT.dial()}],
+ ["talk",function(){GT.open("com.kakao.talk")}],
+ ["camera",function(){GT.camera()}],
+ ["globe",function(){GT.open("com.naver.whale")}]
+];
+APPS.forEach(function(a,i){
+  var d=document.createElement("div");d.className="app";
+  d.innerHTML='<span class="i" style="box-shadow:inset 0 0 18px '+a[2]+'22">'+ic(a[0],26,a[2])+'</span><span class="l">'+a[1]+'</span>';
+  d.onclick=a[3];$("grid").appendChild(d);
+});
+DOCK.forEach(function(a){var d=document.createElement("div");d.innerHTML=ic(a[0],24,"#F4F1EA");d.onclick=a[1];$("dock").appendChild(d)});
+
+/* ---------- 모든 앱 ---------- */
+var allBuilt=0;
+function openDrawer(){
+  if(!allBuilt||Date.now()-allBuilt>60000){
+    var list=[];try{list=JSON.parse(GT.apps())}catch(e){}
+    $("all").innerHTML=list.map(function(a){return'<div class="app" data-p="'+esc(a.p)+'"><img loading="lazy" src="https://appicon.local/'+encodeURIComponent(a.p)+'.png"><span class="l">'+esc(a.l)+'</span></div>'}).join("");
+    allBuilt=Date.now();
+  }
+  $("drawer").classList.add("on");
+}
+$("all").onclick=function(e){var a=e.target.closest(".app");if(!a)return;GT.open(a.getAttribute("data-p"));setTimeout(function(){$("drawer").classList.remove("on")},400)};
+window.onHome=function(){$("drawer").classList.remove("on");$("all").scrollTop=0};
+
+/* ---------- 날짜 ---------- */
+function showDate(){
+  var d=new Date();
+  $("date").textContent=(d.getMonth()+1)+"월 "+d.getDate()+"일";
+  $("sub").textContent=DOW[d.getDay()]+"요일"+((d.getDay()===2||d.getDay()===3)?" · 쉬는 날":"");
+}
+
+/* ---------- 오늘의 성구 (wol.jw.org) ---------- */
+function verseOf(html,day){
+  var doc=new DOMParser().parseFromString(html,"text/html");
+  var box=doc.querySelector('[data-date^="'+day+'"]')||doc;
+  var th=box.querySelector(".themeScrp");if(!th)return null;
+  var t=th.textContent.replace(/\s+/g," ").trim(),k=t.lastIndexOf("—");
+  if(k<0)return{s:t,r:""};
+  return{s:t.slice(0,k).replace(/[—\s]+$/,"").trim(),r:t.slice(k+1).replace(/[.。\s]+$/,"").trim()};
+}
+function loadVerse(){
+  var d=new Date(),day=ymd(d),key="verse2_"+day,c=null;
+  try{c=JSON.parse(L(key)||"null")}catch(e){}
+  if(c&&c.ko){showVerse(c);return}
+  var path=d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate();
+  Promise.all([
+    fetch("https://wol.jw.org/ko/wol/h/r8/lp-ko/"+path).then(function(r){return r.text()}).then(function(h){return verseOf(h,day)}).catch(function(){return null}),
+    fetch("https://wol.jw.org/cmn-Hans/wol/h/r23/lp-chs/"+path).then(function(r){return r.text()}).then(function(h){return verseOf(h,day)}).catch(function(){return null})
+  ]).then(function(a){
+    var v={ko:a[0],zh:a[1]};showVerse(v);
+    if(a[0]&&a[1])L(key,JSON.stringify(v));
+  });
+}
+function showVerse(v){
+  $("ko").innerHTML=v.ko?esc(v.ko.s)+' <span class="ref">'+esc(v.ko.r)+'</span>':"오늘 성구를 불러오지 못했어요";
+  $("zh").innerHTML=v.zh?esc(v.zh.s)+' <span class="ref" style="font-size:11px">'+esc(v.zh.r)+'</span>':"";
+}
+
+/* ---------- CRM (KL 커버 로그인을 같이 씀) ---------- */
+function get(tok,path){
+  return fetch(CRM_U+"/rest/v1/"+path,{headers:{apikey:CRM_K,Authorization:"Bearer "+tok}}).then(function(r){if(!r.ok)throw r.status;return r.json()});
+}
+var Q={r1:"",r2:"",r3:""};
+$("r1").onclick=function(){GT.crm(Q.r1)};$("r2").onclick=function(){GT.crm(Q.r2)};$("r3").onclick=function(){GT.crm(Q.r3)};
+function set(n,v,s){$("v"+n).textContent=v;$("s"+n).textContent=s||""}
+function loadCrm(){
+  var tok="";try{tok=GT.crmToken()}catch(e){}
+  if(!tok){set(1,"—","KL 커버에서 로그인");set(2,"—","");set(3,"—","");return}
+  var today=ymd(new Date()),now=pad(new Date().getHours())+":"+pad(new Date().getMinutes());
+  get(tok,"schedules?select=customer_no,kind,date,start_time,state&date=gte."+today+"&date=lte."+plus(10)+"&canceled_at=is.null&order=date,start_time").then(function(rs){
+    var nx=(rs||[]).filter(function(r){
+      if(["취소","연기","완료"].indexOf(r.state)>=0)return false;
+      if((r.kind||"shoot")!=="shoot")return false;
+      return !(r.date===today&&r.start_time&&r.start_time.slice(0,5)<now);
+    })[0];
+    if(!nx){set(1,"없음","10일 안 촬영 없음");Q.r1="";return}
+    var day=nx.date===today?"오늘":nx.date===plus(1)?"내일":md(nx.date);
+    set(1,(nx.start_time||"").slice(0,5)||"—",day);Q.r1=nx.customer_no?"?c="+nx.customer_no:"";
+    if(nx.customer_no)get(tok,"customers?select=name&customer_no=eq."+nx.customer_no).then(function(c){if(c&&c[0])set(1,(nx.start_time||"").slice(0,5),day+" · "+c[0].name+"님")});
+  }).catch(function(){set(1,"—","불러오기 실패")});
+
+  get(tok,"calls?select=at,num&order=at.desc&limit=30").then(function(rs){
+    rs=rs||[];if(!rs.length){set(2,"없음","");Q.r2="";return}
+    var n=rs.filter(function(r){return ymd(new Date(r.at))===today}).length;
+    var last=rs[0],d=String(last.num||"").replace(/\D/g,"");
+    var ph=d.length===11?d.slice(0,3)+"-"+d.slice(3,7)+"-"+d.slice(7):d.length===10?d.slice(0,3)+"-"+d.slice(3,6)+"-"+d.slice(6):d;
+    set(2,hm(last.at),"모르는 번호 · 오늘 "+n+"통");Q.r2="?call="+d;
+    get(tok,"customers?select=customer_no,name&or="+encodeURIComponent("(phone.eq."+ph+",phone2.eq."+ph+")")+"&limit=1").then(function(c){
+      if(c&&c[0]){set(2,hm(last.at),c[0].name+"님 · 오늘 "+n+"통");Q.r2="?c="+c[0].customer_no}
+    });
+  }).catch(function(){set(2,"—","불러오기 실패")});
+
+  var since=new Date(Date.now()-2*86400000).toISOString();
+  Promise.all([
+    get(tok,"reservations?select=naver_booking_no,event_type,customer_name&created_at=gte."+since+"&order=created_at.desc&limit=30"),
+    get(tok,"naver_ack?select=naver_booking_no")
+  ]).then(function(a){
+    var ack={};(a[1]||[]).forEach(function(x){ack[x.naver_booking_no]=1});
+    var open=(a[0]||[]).filter(function(r){return!ack[r.naver_booking_no]});
+    if(!open.length){set(3,"없음","다 처리됨");return}
+    set(3,open.length+"건",(open[0].customer_name||"")+"님 "+(open[0].event_type||""));
+  }).catch(function(){set(3,"—","불러오기 실패")});
+}
+
+/* ---------- 새로 고침 ---------- */
+var last=0;
+function refresh(){last=Date.now();showDate();loadVerse();loadCrm()}
+window.onShow=function(){if(Date.now()-last>60000)refresh();else showDate()};
+refresh();
+setInterval(function(){if(!document.hidden&&Date.now()-last>300000)refresh()},30000);
+</script>
+</body>
+</html>

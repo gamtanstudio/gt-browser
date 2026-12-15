@@ -26,6 +26,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.ByteArrayOutputStream;
 import java.util.List;
 
@@ -67,6 +70,14 @@ public class HomeActivity extends Activity {
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 String u = r.getUrl().toString();
                 if (!u.startsWith(ICON)) return null;
+                if (u.startsWith(ICON + "__bg.jpg")) {
+                    File f = new File(getFilesDir(), "bg.jpg");
+                    try {
+                        return new WebResourceResponse("image/jpeg", null, new java.io.FileInputStream(f));
+                    } catch (Exception e) {
+                        return null;
+                    }
+                }
                 byte[] png = icon(Uri.decode(u.substring(ICON.length()).replace(".png", "")));
                 if (png == null) return null;
                 return new WebResourceResponse("image/png", null, new ByteArrayInputStream(png));
@@ -98,6 +109,37 @@ public class HomeActivity extends Activity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) Updater.check(this);
+    }
+
+    /** 갤러리에서 고른 사진 → 앱 안에만 저장 (bg.jpg) */
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != 7 || res != RESULT_OK || data == null || data.getData() == null) return;
+        Uri src = data.getData();
+        new Thread(() -> {
+            try {
+                android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                o.inJustDecodeBounds = true;
+                try (InputStream in = getContentResolver().openInputStream(src)) {
+                    android.graphics.BitmapFactory.decodeStream(in, null, o);
+                }
+                int s = 1;
+                while (Math.max(o.outWidth, o.outHeight) / s > 2400) s *= 2;
+                o = new android.graphics.BitmapFactory.Options();
+                o.inSampleSize = s;
+                Bitmap b;
+                try (InputStream in = getContentResolver().openInputStream(src)) {
+                    b = android.graphics.BitmapFactory.decodeStream(in, null, o);
+                }
+                if (b == null) return;
+                try (FileOutputStream out = new FileOutputStream(new File(getFilesDir(), "bg.jpg"))) {
+                    b.compress(Bitmap.CompressFormat.JPEG, 90, out);
+                }
+                runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.setBg&&setBg()", null); });
+            } catch (Exception ignored) {
+            }
+        }).start();
     }
 
     private boolean start(Intent i) {
@@ -144,6 +186,24 @@ public class HomeActivity extends Activity {
         public void study() {
             Intent i = getPackageManager().getLaunchIntentForPackage("com.gtman.jwservice");
             if (i != null) start(i.putExtra("kl", "study"));
+        }
+
+        /** 배경 사진 주소 (없으면 "") */
+        @JavascriptInterface
+        public String bgUrl() {
+            File f = new File(getFilesDir(), "bg.jpg");
+            return f.exists() ? ICON + "__bg.jpg?t=" + f.lastModified() : "";
+        }
+
+        /** 배경 사진 고르기 — 갤러리 열기 */
+        @JavascriptInterface
+        public void pickBg() {
+            runOnUiThread(() -> {
+                try {
+                    startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), 7);
+                } catch (Exception ignored) {
+                }
+            });
         }
 
         /** KL 브라우저의 튜브·뮤직 화면 */

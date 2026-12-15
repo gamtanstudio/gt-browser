@@ -151,6 +151,20 @@ public class HomeActivity extends Activity {
                     b = android.graphics.BitmapFactory.decodeStream(in, null, o);
                 }
                 if (b == null) throw new Exception("사진을 읽지 못했어요");
+                // 폰 카메라 사진은 눕혀 저장되고 '돌림 정보'만 붙어 있음 → 똑바로 세우기
+                int deg = 0;
+                try (InputStream in = getContentResolver().openInputStream(src)) {
+                    int ori = new android.media.ExifInterface(in).getAttributeInt(
+                            android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL);
+                    if (ori == android.media.ExifInterface.ORIENTATION_ROTATE_90 || ori == android.media.ExifInterface.ORIENTATION_TRANSPOSE) deg = 90;
+                    else if (ori == android.media.ExifInterface.ORIENTATION_ROTATE_180 || ori == android.media.ExifInterface.ORIENTATION_FLIP_VERTICAL) deg = 180;
+                    else if (ori == android.media.ExifInterface.ORIENTATION_ROTATE_270 || ori == android.media.ExifInterface.ORIENTATION_TRANSVERSE) deg = 270;
+                } catch (Exception ignored) { }
+                if (deg != 0) {
+                    android.graphics.Matrix mx = new android.graphics.Matrix();
+                    mx.postRotate(deg);
+                    b = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), mx, true);
+                }
                 b = trim(b);
                 try (FileOutputStream out = new FileOutputStream(new File(getFilesDir(), "bg.jpg"))) {
                     b.compress(Bitmap.CompressFormat.JPEG, 85, out);

@@ -1,0 +1,203 @@
+package com.gtman.flip;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.provider.MediaStore;
+import android.view.View;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.util.List;
+
+/** KL 홈 — 플립7 홈 화면 (오늘의 성구 · 다음 촬영 · 방금 전화 · 새 예약 · 자주 쓰는 앱) */
+public class HomeActivity extends Activity {
+    private static final String GTB = "com.gtman.browser";
+    private static final String ICON = "https://appicon.local/";
+    private WebView web;
+
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    @Override
+    protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        int bg = Color.parseColor("#0B0D12");
+        getWindow().setStatusBarColor(bg);
+        getWindow().setNavigationBarColor(bg);
+
+        web = new WebView(this);
+        web.setBackgroundColor(bg);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setAllowFileAccessFromFileURLs(true);
+        s.setAllowUniversalAccessFromFileURLs(true);
+        s.setTextZoom(100);
+        web.setVerticalScrollBarEnabled(false);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.addJavascriptInterface(new Bridge(), "GT");
+        web.setWebChromeClient(new WebChromeClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                view(r.getUrl().toString(), null);
+                return true;
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                String u = r.getUrl().toString();
+                if (!u.startsWith(ICON)) return null;
+                byte[] png = icon(Uri.decode(u.substring(ICON.length()).replace(".png", "")));
+                if (png == null) return null;
+                return new WebResourceResponse("image/png", null, new ByteArrayInputStream(png));
+            }
+        });
+        setContentView(web);
+        web.loadUrl("file:///android_asset/home.html");
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) web.evaluateJavascript("window.onShow&&onShow()", null);
+    }
+
+    /** 홈 버튼을 또 누르면 서랍 닫기 */
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (web != null) web.evaluateJavascript("window.onHome&&onHome()", null);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web != null) web.evaluateJavascript("window.onHome&&onHome()", null);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) Updater.check(this);
+    }
+
+    private boolean start(Intent i) {
+        try {
+            startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void view(String url, String pkg) {
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+        if (pkg != null && start(new Intent(i).setPackage(pkg))) return;
+        start(i);
+    }
+
+    private byte[] icon(String pkg) {
+        try {
+            Drawable d = getPackageManager().getApplicationIcon(pkg);
+            int n = 144;
+            Bitmap b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            d.setBounds(0, 0, n, n);
+            d.draw(c);
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            b.compress(Bitmap.CompressFormat.PNG, 100, o);
+            return o.toByteArray();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public class Bridge {
+        /** 앱 열기 (패키지 이름) */
+        @JavascriptInterface
+        public boolean open(String pkg) {
+            Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+            return i != null && start(i);
+        }
+
+        /** KL 브라우저의 튜브·뮤직 화면 */
+        @JavascriptInterface
+        public void gtb(String which) {
+            boolean m = "music".equals(which);
+            if (!start(new Intent(Intent.ACTION_MAIN).setComponent(new ComponentName(GTB, GTB + (m ? ".MusicActivity" : ".TubeActivity")))))
+                open(GTB);
+        }
+
+        /** 감탄 CRM — 로그인된 웨일로 (q: "?c=번호" / "?call=번호" / "") */
+        @JavascriptInterface
+        public void crm(String q) {
+            view("https://gamtanstudio.github.io/gamtan-crm/" + (q == null ? "" : q), "com.naver.whale");
+        }
+
+        @JavascriptInterface
+        public void url(String u) {
+            view(u, null);
+        }
+
+        @JavascriptInterface
+        public void dial() {
+            start(new Intent(Intent.ACTION_DIAL));
+        }
+
+        @JavascriptInterface
+        public void camera() {
+            if (!start(new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)))
+                start(new Intent(MediaStore.ACTION_IMAGE_CAPTURE));
+        }
+
+        /** 깔린 앱 목록 [{p,l}] — 이름순 */
+        @JavascriptInterface
+        public String apps() {
+            JSONArray a = new JSONArray();
+            try {
+                PackageManager pm = getPackageManager();
+                List<ResolveInfo> l = pm.queryIntentActivities(
+                        new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0);
+                l.sort((x, y) -> String.valueOf(x.loadLabel(pm)).compareToIgnoreCase(String.valueOf(y.loadLabel(pm))));
+                java.util.HashSet<String> seen = new java.util.HashSet<>();
+                for (ResolveInfo r : l) {
+                    String p = r.activityInfo.packageName;
+                    if (p.equals(getPackageName()) || !seen.add(p)) continue;
+                    a.put(new JSONObject().put("p", p).put("l", String.valueOf(r.loadLabel(pm))));
+                }
+            } catch (Exception ignored) {
+            }
+            return a.toString();
+        }
+
+        /** CRM 로그인 열쇠 — KL 커버에서 빌려 옴 (없으면 "") */
+        @JavascriptInterface
+        public String crmToken() {
+            try {
+                Bundle b = getContentResolver().call(Uri.parse("content://com.gtman.cover.token"), "crm", null, null);
+                return b == null ? "" : b.getString("tok", "");
+            } catch (Exception e) {
+                return "";
+            }
+        }
+    }
+}

@@ -18,6 +18,7 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private boolean loaded = false;
+    private boolean pendingStudy = false;
     private String pendingShare = null;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -51,11 +52,13 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView v, String url) {
                 loaded = true;
                 flushShare();
+                flushStudy();
             }
         });
         setContentView(web);
         web.loadUrl("file:///android_asset/service.html");
         takeShare(getIntent());
+        takeStudy(getIntent());
     }
 
     @Override
@@ -63,6 +66,21 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         takeShare(intent);
+        takeStudy(intent);
+    }
+
+    /** KL 홈에서 성구를 누르면 → 오늘 개인 연구 원고 */
+    private void takeStudy(Intent in) {
+        if (in == null || !"study".equals(in.getStringExtra("kl"))) return;
+        in.removeExtra("kl");
+        pendingStudy = true;
+        flushStudy();
+    }
+
+    private void flushStudy() {
+        if (!loaded || !pendingStudy || web == null) return;
+        pendingStudy = false;
+        web.evaluateJavascript("window.openTodayStudy&&openTodayStudy()", null);
     }
 
     /** 다른 앱(Claude 등)에서 「공유 → JW 봉사」로 보낸 글 → 원고함 */

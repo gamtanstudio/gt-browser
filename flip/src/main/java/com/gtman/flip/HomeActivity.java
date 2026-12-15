@@ -516,7 +516,9 @@ public class HomeActivity extends Activity {
                 for (ResolveInfo r : l) {
                     String p = r.activityInfo.packageName;
                     if (p.equals(getPackageName()) || !seen.add(p)) continue;
-                    a.put(new JSONObject().put("p", p).put("l", String.valueOf(r.loadLabel(pm))));
+                    long t = 0;
+                    try { t = pm.getPackageInfo(p, 0).firstInstallTime; } catch (Exception ignored) { }
+                    a.put(new JSONObject().put("p", p).put("l", String.valueOf(r.loadLabel(pm))).put("t", t));
                 }
             } catch (Exception ignored) {
             }

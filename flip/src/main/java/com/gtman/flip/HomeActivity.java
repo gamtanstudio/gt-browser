@@ -43,8 +43,11 @@ public class HomeActivity extends Activity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         int bg = Color.parseColor("#0B0D12");
-        getWindow().setStatusBarColor(bg);
-        getWindow().setNavigationBarColor(bg);
+        // 사진이 맨 위(시계·배터리)부터 맨 아래까지 꽉 차게
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
 
         web = new WebView(this);
         web.setBackgroundColor(bg);
@@ -86,7 +89,7 @@ public class HomeActivity extends Activity {
         setContentView(web);
         web.loadUrl("file:///android_asset/home.html");
         // 예전에 고른 배경에 사람 오림이 아직 없으면 만들어 둠
-        if (new File(getFilesDir(), "bg.jpg").exists() && !new File(getFilesDir(), "fg.png").exists()) {
+        if (new File(getFilesDir(), "bg.jpg").exists() && !new File(getFilesDir(), "fg2").exists()) {
             new Thread(() -> {
                 Bitmap b = android.graphics.BitmapFactory.decodeFile(new File(getFilesDir(), "bg.jpg").getPath());
                 if (b != null && makeFg(b)) runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.setBg&&setBg()", null); });
@@ -144,6 +147,7 @@ public class HomeActivity extends Activity {
                     b.compress(Bitmap.CompressFormat.JPEG, 85, out);
                 }
                 new File(getFilesDir(), "fg.png").delete();
+                new File(getFilesDir(), "fg2").delete();
                 makeFg(b);
                 runOnUiThread(() -> {
                     toast("배경 사진을 바꿨어요");
@@ -158,9 +162,17 @@ public class HomeActivity extends Activity {
     /** 사진에서 사람만 오려 fg.png 로 저장 (입체 효과: 글씨 카드 앞에 사람) */
     private boolean makeFg(Bitmap src) {
         try {
-            int max = 900;
+            int max = 1400;
             float k = Math.min(1f, (float) max / Math.max(src.getWidth(), src.getHeight()));
             Bitmap b = k < 1f ? Bitmap.createScaledBitmap(src, Math.round(src.getWidth() * k), Math.round(src.getHeight() * k), true) : src;
+            Bitmap subj = subject(b);
+            if (subj != null) {
+                try (FileOutputStream o = new FileOutputStream(new File(getFilesDir(), "fg.png"))) {
+                    subj.compress(Bitmap.CompressFormat.PNG, 100, o);
+                }
+                new File(getFilesDir(), "fg2").createNewFile();
+                return true;
+            }
             com.google.mlkit.vision.segmentation.Segmenter seg = com.google.mlkit.vision.segmentation.Segmentation.getClient(
                     new com.google.mlkit.vision.segmentation.selfie.SelfieSegmenterOptions.Builder()
                             .setDetectorMode(com.google.mlkit.vision.segmentation.selfie.SelfieSegmenterOptions.SINGLE_IMAGE_MODE)
@@ -189,6 +201,32 @@ public class HomeActivity extends Activity {
             runOnUiThread(() -> toast("사람 오리기 실패: " + e.getMessage()));
             return false;
         }
+    }
+
+    /** 더 깔끔한 오리기 (구글 Play 서비스 사물 오리기) — 처음엔 모델 내려받느라 잠깐 기다림 */
+    private Bitmap subject(Bitmap b) {
+        com.google.mlkit.vision.segmentation.subject.SubjectSegmenter seg =
+                com.google.mlkit.vision.segmentation.subject.SubjectSegmentation.getClient(
+                        new com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions.Builder()
+                                .enableForegroundBitmap().build());
+        try {
+            for (int t = 0; t < 8; t++) {
+                try {
+                    com.google.mlkit.vision.segmentation.subject.SubjectSegmentationResult r = com.google.android.gms.tasks.Tasks.await(
+                            seg.process(com.google.mlkit.vision.common.InputImage.fromBitmap(b, 0)));
+                    Bitmap fg = r.getForegroundBitmap();
+                    if (fg != null) return fg;
+                    return null;
+                } catch (Exception e) {
+                    if (t == 0) runOnUiThread(() -> toast("사람 오리기 준비 중… (처음 한 번만)"));
+                    Thread.sleep(5000);
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            try { seg.close(); } catch (Exception ignored) { }
+        }
+        return null;
     }
 
     private String dataUrl(String name, String mime) {
@@ -270,6 +308,22 @@ public class HomeActivity extends Activity {
             return dataUrl("fg.png", "image/png");
         }
 
+        /** 위(상태바)·아래(내비) 여백, dp — "위,아래" */
+        @JavascriptInterface
+        public String insets() {
+            float d = getResources().getDisplayMetrics().density;
+            int top = 0, bot = 0;
+            try {
+                android.view.WindowInsets w = getWindow().getDecorView().getRootWindowInsets();
+                if (w != null) { top = w.getSystemWindowInsetTop(); bot = w.getSystemWindowInsetBottom(); }
+            } catch (Exception ignored) { }
+            if (top == 0) {
+                int id = getResources().getIdentifier("status_bar_height", "dimen", "android");
+                if (id > 0) top = getResources().getDimensionPixelSize(id);
+            }
+            return Math.round(top / d) + "," + Math.round(bot / d);
+        }
+
         /** 배경 사진 고르기 — 갤러리 열기 */
         @JavascriptInterface
         public void pickBg() {
@@ -304,9 +358,23 @@ public class HomeActivity extends Activity {
         @JavascriptInterface
         public void jwDaily(String lang) {
             runOnUiThread(() -> {
-                Intent i = getPackageManager().getLaunchIntentForPackage("org.jw.jwlibrary.mobile");
-                if (i != null && start(i)) return;
-                toast("JW Library 앱을 찾지 못했어요");
+                PackageManager pm = getPackageManager();
+                Intent q = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+                ResolveInfo hit = null;
+                for (ResolveInfo r : pm.queryIntentActivities(q, 0)) {
+                    String p = r.activityInfo.packageName, l = String.valueOf(r.loadLabel(pm));
+                    if (p.equals("org.jw.jwlibrary.mobile")) { hit = r; break; }
+                    if (hit == null && (p.toLowerCase().contains("jwlibrary") || l.toLowerCase().contains("jw library"))) hit = r;
+                }
+                if (hit == null) { toast("JW Library 앱을 찾지 못했어요"); return; }
+                Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                        .setComponent(new ComponentName(hit.activityInfo.packageName, hit.activityInfo.name))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                try {
+                    startActivity(i);
+                } catch (Exception e) {
+                    toast("JW Library 열기 실패: " + e.getMessage());
+                }
             });
         }
 

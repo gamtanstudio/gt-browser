@@ -89,7 +89,7 @@ public class HomeActivity extends Activity {
         setContentView(web);
         web.loadUrl("file:///android_asset/home.html");
         // 예전에 고른 배경에 사람 오림이 아직 없으면 만들어 둠
-        if (new File(getFilesDir(), "bg.jpg").exists() && !new File(getFilesDir(), "fg3").exists()) {
+        if (new File(getFilesDir(), "bg.jpg").exists() && !new File(getFilesDir(), "fg4").exists()) {
             new Thread(() -> {
                 Bitmap b = android.graphics.BitmapFactory.decodeFile(new File(getFilesDir(), "bg.jpg").getPath());
                 if (b == null) return;
@@ -156,7 +156,7 @@ public class HomeActivity extends Activity {
                     b.compress(Bitmap.CompressFormat.JPEG, 85, out);
                 }
                 new File(getFilesDir(), "fg.png").delete();
-                new File(getFilesDir(), "fg3").delete();
+                new File(getFilesDir(), "fg4").delete();
                 makeFg(b);
                 runOnUiThread(() -> {
                     toast("배경 사진을 바꿨어요");
@@ -177,7 +177,7 @@ public class HomeActivity extends Activity {
             java.nio.FloatBuffer cm = subject(b);
             if (cm != null && cm.capacity() >= b.getWidth() * b.getHeight()) {
                 saveFg(b, b.getWidth(), b.getHeight(), cm);
-                new File(getFilesDir(), "fg3").createNewFile();
+                new File(getFilesDir(), "fg4").createNewFile();
                 return true;
             }
             com.google.mlkit.vision.segmentation.Segmenter seg = com.google.mlkit.vision.segmentation.Segmentation.getClient(
@@ -192,7 +192,7 @@ public class HomeActivity extends Activity {
             buf.rewind();
             Bitmap sb = (w == b.getWidth() && h == b.getHeight()) ? b : Bitmap.createScaledBitmap(b, w, h, true);
             saveFg(sb, w, h, buf.asFloatBuffer());
-            new File(getFilesDir(), "fg3").createNewFile();
+            new File(getFilesDir(), "fg4").createNewFile();
             return true;
         } catch (Exception e) {
             runOnUiThread(() -> toast("사람 오리기 실패: " + e.getMessage()));
@@ -226,23 +226,42 @@ public class HomeActivity extends Activity {
         return null;
     }
 
-    /** 오림 경계를 부드럽게: 확신도 → 부드러운 알파 → 살짝 번지기, 색은 원본 사진에서 */
+    /** 오림 경계: 확신도 → 부드러운 알파(조금 안쪽) → 살짝 번지기, 가장자리 색은 사람 안쪽 색으로 (벽 색 번짐 제거) */
     private void saveFg(Bitmap b, int w, int h, java.nio.FloatBuffer cm) throws Exception {
         cm.rewind();
-        float[] a = new float[w * h];
-        for (int i = 0; i < w * h; i++) {
+        int n = w * h;
+        float[] conf = new float[n], a = new float[n], wt = new float[n];
+        for (int i = 0; i < n; i++) {
             float c = cm.get();
-            float x = (c - 0.4f) / 0.35f;
+            conf[i] = c;
+            float x = (c - 0.5f) / 0.3f;
             x = x < 0 ? 0 : (x > 1 ? 1 : x);
             a[i] = x * x * (3 - 2 * x);
+            wt[i] = c > 0.9f ? 1f : 0f;
         }
-        int r = Math.max(1, Math.round(Math.max(w, h) / 700f));
-        a = blur(blur(a, w, h, r, true), w, h, r, false);
-        int[] px = new int[w * h];
+        a = blur(blur(a, w, h, 1, true), w, h, 1, false);
+        int[] px = new int[n];
         b.getPixels(px, 0, w, 0, 0, w, h);
-        for (int i = 0; i < w * h; i++) {
+        float[] rr = new float[n], gg = new float[n], bb = new float[n];
+        for (int i = 0; i < n; i++) {
+            rr[i] = ((px[i] >> 16) & 255) * wt[i];
+            gg[i] = ((px[i] >> 8) & 255) * wt[i];
+            bb[i] = (px[i] & 255) * wt[i];
+        }
+        int R = 4;
+        float[] dw = blur(blur(wt, w, h, R, true), w, h, R, false);
+        rr = blur(blur(rr, w, h, R, true), w, h, R, false);
+        gg = blur(blur(gg, w, h, R, true), w, h, R, false);
+        bb = blur(blur(bb, w, h, R, true), w, h, R, false);
+        for (int i = 0; i < n; i++) {
             int al = Math.round(a[i] * 255);
-            px[i] = al < 4 ? 0 : (al << 24) | (px[i] & 0x00FFFFFF);
+            if (al < 4) { px[i] = 0; continue; }
+            int c = px[i];
+            if (a[i] < 0.98f && dw[i] > 0.02f) {
+                int r = Math.min(255, Math.round(rr[i] / dw[i])), g = Math.min(255, Math.round(gg[i] / dw[i])), bl = Math.min(255, Math.round(bb[i] / dw[i]));
+                c = (r << 16) | (g << 8) | bl;
+            }
+            px[i] = (al << 24) | (c & 0x00FFFFFF);
         }
         Bitmap out = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
         try (FileOutputStream o = new FileOutputStream(new File(getFilesDir(), "fg.png"))) {
@@ -265,36 +284,50 @@ public class HomeActivity extends Activity {
         return d;
     }
 
-    /** 사진 위아래·양옆의 검은 띠(캡처 화면 등) 잘라내기 */
+    /** 캡처 화면처럼 사진 위아래·양옆에 검은 띠(상태바 글씨 포함)가 있으면 사진 부분만 남김 */
     private static Bitmap trim(Bitmap b) {
         int w = b.getWidth(), h = b.getHeight();
         int[] px = new int[w * h];
         b.getPixels(px, 0, w, 0, 0, w, h);
-        int top = 0, bot = h - 1, left = 0, right = w - 1;
-        while (top < h / 3 && darkRow(px, w, top, 0, w)) top++;
-        while (bot > h * 2 / 3 && darkRow(px, w, bot, 0, w)) bot--;
-        while (left < w / 3 && darkCol(px, w, left, top, bot)) left++;
-        while (right > w * 2 / 3 && darkCol(px, w, right, top, bot)) right--;
+        float[] row = new float[h];
+        for (int y = 0; y < h; y++) row[y] = lit(px, w, 0, y, 2, 0, w / 2);
+        int top = edge(row, false), bot = edge(row, true);
+        if (top < 0 || bot <= top) return b;
+        float[] col = new float[w];
+        for (int x = 0; x < w; x++) col[x] = lit(px, w, x, top, 0, 2, (bot - top) / 2);
+        int left = edge(col, false), right = edge(col, true);
+        if (left < 0 || right <= left) { left = 0; right = w - 1; }
         if (top < 4 && h - 1 - bot < 4 && left < 4 && w - 1 - right < 4) return b;
-        top = Math.min(top + 2, bot); bot = Math.max(bot - 2, top); left = Math.min(left + 2, right); right = Math.max(right - 2, left);
+        top += 2; bot -= 2;
+        if (left >= 4) left += 2;
+        if (w - 1 - right >= 4) right -= 2;
+        if (bot - top < h / 3 || right - left < w / 3) return b;
         return Bitmap.createBitmap(b, left, top, right - left + 1, bot - top + 1);
     }
 
-    private static boolean dark(int c) {
-        int r = (c >> 16) & 255, g = (c >> 8) & 255, bl = c & 255;
-        return r < 26 && g < 26 && bl < 26;
+    /** 한 줄(가로 또는 세로)에서 어둡지 않은 점의 비율 */
+    private static float lit(int[] px, int w, int x, int y, int dx, int dy, int count) {
+        int on = 0;
+        for (int k = 0; k < count; k++) {
+            int c = px[(y + dy * k) * w + (x + dx * k)];
+            if (((c >> 16) & 255) >= 26 || ((c >> 8) & 255) >= 26 || (c & 255) >= 26) on++;
+        }
+        return count == 0 ? 0 : (float) on / count;
     }
 
-    private static boolean darkRow(int[] px, int w, int y, int x0, int x1) {
-        int bad = 0, n = 0;
-        for (int x = x0; x < x1; x += 2) { n++; if (!dark(px[y * w + x])) bad++; }
-        return bad <= n / 50;
-    }
-
-    private static boolean darkCol(int[] px, int w, int x, int y0, int y1) {
-        int bad = 0, n = 0;
-        for (int y = y0; y <= y1; y += 2) { n++; if (!dark(px[y * w + x])) bad++; }
-        return bad <= n / 50;
+    /** 사진이 시작되는 곳: 절반 넘게 밝은 줄이 8줄 이어지는 첫 자리 (가장자리 1/3 안에서만) */
+    private static int edge(float[] f, boolean fromEnd) {
+        int n = f.length;
+        for (int k = 0; k <= n / 3; k++) {
+            int i = fromEnd ? n - 1 - k : k;
+            boolean ok = true;
+            for (int t = 0; t < 8 && ok; t++) {
+                int j = fromEnd ? i - t : i + t;
+                if (j < 0 || j >= n || f[j] <= 0.5f) ok = false;
+            }
+            if (ok) return i;
+        }
+        return fromEnd ? n - 1 : 0;
     }
 
     private String dataUrl(String name, String mime) {

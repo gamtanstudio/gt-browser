@@ -171,11 +171,10 @@ public class HomeActivity extends Activity {
                 }
                 new File(getFilesDir(), "fg.png").delete();
                 new File(getFilesDir(), "fg4").delete();
+                // 바로 '사진 맞추기' 화면 → 사람 오리기는 뒤에서 하고 끝나면 붙임
+                runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.newBg&&newBg()", null); });
                 makeFg(b);
-                runOnUiThread(() -> {
-                    toast("배경 사진을 바꿨어요");
-                    if (web != null) web.evaluateJavascript("window.setBg&&setBg()", null);
-                });
+                runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.setBg&&setBg()", null); });
             } catch (Exception e) {
                 runOnUiThread(() -> toast("배경 사진을 못 넣었어요: " + e.getMessage()));
             }

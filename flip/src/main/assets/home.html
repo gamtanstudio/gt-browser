@@ -13,7 +13,7 @@
 html,body{margin:0;height:100%;background:#0B0D12;color:var(--tx);font-family:"Pretendard",sans-serif;letter-spacing:-.2px;overflow:hidden;user-select:none}
 body{background:#0B0D12}
 #bg,#fg{position:fixed;top:0;left:0;width:100vw;height:100vh;max-width:none;max-height:none;object-fit:fill;pointer-events:none;display:none;transform-origin:0 0}
-#fg.off{display:none!important}
+#fg.off{z-index:0}
 #bgfill{position:fixed;top:-40px;left:-40px;width:calc(100vw + 80px);height:calc(100vh + 80px);object-fit:cover;pointer-events:none;display:none;filter:grayscale(1) brightness(.35) blur(28px)}
 #page{transition:opacity .2s}
 body.editing #page{opacity:.35;pointer-events:none}

@@ -199,6 +199,13 @@ var list=[];
 function openStudy(){sheet.classList.add("on");showHome()}
 function closeStudy(){sheet.classList.remove("on")}
 window.closeStudy=closeStudy;
+window.openTodayStudy=function(){
+  sheet.classList.add("on");
+  if(!S.ref){showHome();return}
+  api("GET","jw_scripts?select=id&kind=eq.study&meet_date=lte."+ymd(new Date())+"&order=meet_date.desc&limit=1",null,function(s,j){
+    if(s===200&&j&&j[0])openScript(j[0].id,showStudy);else showStudy();
+  });
+};
 function top(t,back){$("stTitle").textContent=t;$("stX").textContent=back?"‹":"✕";$("stX").onclick=back||closeStudy}
 function showHome(){
   syncAll();

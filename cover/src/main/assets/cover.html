@@ -175,7 +175,8 @@ input:focus{border-color:rgba(255,255,255,.3)}
 var CRM={u:"https://kpznjpyovlkcstzvqdtb.supabase.co",k:"sb_publishable_vwhSzLw9E0cbEBXvP3s78Q_OokdDj00",p:"crm",dom:"gamtan.studio"};
 var JW={u:"https://ysinqyoymtqvkqvfhlzx.supabase.co",k:"sb_publishable_AfgbAjXv8JCbFdDj0d4E_w_n7_Re0rL",p:"jw"};
 function $(i){return document.getElementById(i)}
-function L(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+function isP(k){return /^(crm|jw)_(tok|ref|exp|who)$/.test(k)}
+function L(k,v){if(isP(k)&&window.GT&&GT.pget){try{if(v===undefined){var x=GT.pget(k);if(x==null||x===""){var o=localStorage.getItem(k);if(o){GT.pset(k,o);return o}return null}return x}GT.pset(k,v===null?"":String(v));localStorage.removeItem(k);return}catch(e){}}try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function tg(id){$(id).classList.toggle("on")}
 function pad(n){return(n<10?"0":"")+n}
@@ -199,7 +200,7 @@ function token(S){
     function(e){if(e&&e.s&&e.s<500){L(S.p+"_ref",null);L(S.p+"_tok",null)}throw "nologin"});
 }
 function get(S,path){return token(S).then(function(t){return req(S,"GET","/rest/v1/"+path,null,t)})}
-function login(S,email,pw){return req(S,"POST","/auth/v1/token?grant_type=password",{email:email,password:pw}).then(function(j){saveTok(S,j);L(S.p+"_who",email)})}
+function login(S,email,pw){return req(S,"POST","/auth/v1/token?grant_type=password",{email:email,password:pw}).then(function(j){saveTok(S,j);L(S.p+"_who",email);try{GT.wpoke()}catch(e){}})}
 function needLogin(el,what){$(el).innerHTML='<div class="empty">'+what+' 로그인이 필요해요</div><span class="btn y" onclick="goCard(\'c-set\')">로그인하러 가기</span>'}
 function fail(el){$(el).innerHTML='<div class="empty">불러오지 못했어요 · 인터넷 확인</div>'}
 

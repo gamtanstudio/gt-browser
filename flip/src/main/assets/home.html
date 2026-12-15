@@ -184,13 +184,13 @@ function closeFull(){$("full").classList.remove("on")}
 /* ---------- 배경 사진 (흑백) ---------- */
 /* 사진 위치·크기: z=화면 꽉 채움 기준 배율, x·y=가운데에서 옮긴 거리(px). depth: auto·on·off */
 var P={z:1,x:0,y:0,depth:"auto"},FB=null;
-try{var sv=JSON.parse(L("bgpos")||"null");if(sv&&sv.z)P=sv}catch(e){}
+try{var sv=JSON.parse(L("bgpos")||"null");if(sv&&sv.z&&sv.v===2)P=sv;else P.auto=true}catch(e){P.auto=true}
 function scr(){return{W:window.innerWidth,H:Math.max(window.innerHeight,screen.height?Math.round(screen.height):0)}}
 function geo(){
   var bg=$("bg"),nw=bg.naturalWidth,nh=bg.naturalHeight,S=scr();if(!nw||!nh)return null;
   var cover=Math.max(S.W/nw,S.H/nh),fitz=Math.min(S.W/nw,S.H/nh)/cover;
   P.z=Math.min(4,Math.max(fitz,P.z));
-  var w=nw*cover*P.z,h=nh*cover*P.z,mx=Math.abs(w-S.W)/2,my=Math.abs(h-S.H)/2;
+  var w=nw*cover*P.z,h=nh*cover*P.z,mx=Math.max(Math.abs(w-S.W)/2,w/2),my=Math.max(Math.abs(h-S.H)/2,h/2);
   P.x=Math.max(-mx,Math.min(mx,P.x));P.y=Math.max(-my,Math.min(my,P.y));
   return{w:w,h:h,l:(S.W-w)/2+P.x,t:(S.H-h)/2+P.y,S:S};
 }
@@ -203,16 +203,29 @@ function fit(){
 function depthOn(g){
   if(P.depth==="on")return true;if(P.depth==="off")return false;
   if(!FB)return true;
-  var ph=FB.h*g.h,pw=FB.w*g.w;
-  return ph<=g.S.H*0.85&&pw<=g.S.W*1.15;
+  return g.t+FB.t*g.h>=cardsBottom()-16;
 }
 function measureFg(){
   FB=null;var f=$("fg");if(!f.naturalWidth)return;
   try{var c=document.createElement("canvas"),k=160/Math.max(f.naturalWidth,f.naturalHeight),w=Math.max(1,Math.round(f.naturalWidth*k)),h=Math.max(1,Math.round(f.naturalHeight*k));
     c.width=w;c.height=h;var x=c.getContext("2d");x.drawImage(f,0,0,w,h);var d=x.getImageData(0,0,w,h).data,t=h,b=-1,l=w,r=-1;
     for(var yy=0;yy<h;yy++)for(var xx=0;xx<w;xx++)if(d[(yy*w+xx)*4+3]>128){if(yy<t)t=yy;if(yy>b)b=yy;if(xx<l)l=xx;if(xx>r)r=xx}
-    if(b>=0)FB={w:(r-l+1)/w,h:(b-t+1)/h};}catch(e){}
+    if(b>=0)FB={l:l/w,t:t/h,w:(r-l+1)/w,h:(b-t+1)/h};}catch(e){}
+  if(P.auto&&FB)autoPlace();
   fit();
+}
+function cardsBottom(){var v=document.querySelector(".vs");return v?v.getBoundingClientRect().bottom:0}
+/* 사람 머리가 성구 카드 바로 아래에 오고, 발 쪽은 화면 아래까지 — 가운데 정렬 */
+function autoPlace(){
+  var bg=$("bg"),nw=bg.naturalWidth,nh=bg.naturalHeight,S=scr();if(!nw||!nh||!FB)return;
+  var cover=Math.max(S.W/nw,S.H/nh),T=cardsBottom()+8;
+  var z=(S.H-T)/(FB.h*nh*cover);
+  z=Math.min(z,(S.W*1.02)/(FB.w*nw*cover));
+  P.z=z;var g0=geo();if(!g0)return;z=P.z;
+  var w=nw*cover*z,h=nh*cover*z;
+  P.x=(S.W/2-(FB.l+FB.w/2)*w)-(S.W-w)/2;
+  P.y=(T-FB.t*h)-(S.H-h)/2;
+  P.auto=false;P.v=2;P.depth="auto";L("bgpos",JSON.stringify(P));
 }
 window.addEventListener("resize",fit);
 $("bg").onload=fit;$("fg").onload=measureFg;
@@ -225,14 +238,14 @@ function setBg(){
   fit();
 }
 /* 새 사진을 고르면 처음 위치로 */
-function newBg(){P={z:1,x:0,y:0,depth:"auto"};L("bgpos",JSON.stringify(P));setBg();editBg()}
+function newBg(){P={z:1,x:0,y:0,depth:"auto",auto:true,v:2};L("bgpos",JSON.stringify(P));document.body.classList.remove("editing");setBg()}
 function editBg(){if(!$("bg").getAttribute("src")){try{GT.pickBg()}catch(e){}return}closeFull();document.body.classList.add("editing");fit()}
-function doneBg(){document.body.classList.remove("editing");L("bgpos",JSON.stringify(P))}
+function doneBg(){document.body.classList.remove("editing");P.v=2;L("bgpos",JSON.stringify(P))}
 (function(){
   var ed=$("edit"),pts={},last=null;
   function two(){var k=Object.keys(pts);return k.length>=2?[pts[k[0]],pts[k[1]]]:null}
   function snap(){var t=two();if(t)return{d:Math.hypot(t[0].x-t[1].x,t[0].y-t[1].y),mx:(t[0].x+t[1].x)/2,my:(t[0].y+t[1].y)/2};var k=Object.keys(pts);return k.length?{x:pts[k[0]].x,y:pts[k[0]].y}:null}
-  ed.addEventListener("pointerdown",function(e){if(e.target.closest("#ebar"))return;try{ed.setPointerCapture(e.pointerId)}catch(er){}pts[e.pointerId]={x:e.clientX,y:e.clientY};last=snap()});
+  ed.addEventListener("pointerdown",function(e){if(e.target.closest("#ebar"))return;try{ed.setPointerCapture(e.pointerId)}catch(er){}pts[e.pointerId]={x:e.clientX,y:e.clientY};last=snap();P.auto=false;P.v=2});
   ed.addEventListener("pointermove",function(e){
     if(!pts[e.pointerId])return;pts[e.pointerId]={x:e.clientX,y:e.clientY};var n=snap();if(!n||!last){last=n;return}
     var g=geo();if(!g){last=n;return}

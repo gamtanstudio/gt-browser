@@ -56,6 +56,12 @@
                 android:resource="@xml/widget_home_info" />
         </receiver>
 
+        <provider
+            android:name=".TokenProvider"
+            android:authorities="com.gtman.cover.token"
+            android:exported="true"
+            android:permission="com.gtman.browser.CONTROL" />
+
         <receiver
             android:name=".Updater$Done"
             android:exported="false" />

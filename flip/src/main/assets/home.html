@@ -39,7 +39,8 @@ body{background:#0B0D12}
 svg{display:block}
 #drawer{position:fixed;inset:0;background:rgba(11,13,18,.97);transform:translateY(100%);transition:transform .25s ease;display:flex;flex-direction:column;padding:26px 14px 10px}
 #drawer.on{transform:none}
-#drawer h2{margin:0 8px 16px;font-size:20px;font-weight:600}
+#drawer h2{margin:0 8px 16px;font-size:20px;font-weight:600;display:flex;align-items:center;justify-content:space-between}
+#bgbtn{font-size:13px;font-weight:500;padding:7px 12px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#E9C27A}
 #all{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(4,1fr);row-gap:20px;align-content:start;padding-bottom:30px}
 #all .app img{width:52px;height:52px;border-radius:14px}
 #all .app span.l{max-width:76px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -64,7 +65,7 @@ svg{display:block}
   <div class="verse"><div class="vh">每日经文</div><div class="s" id="zh_s2"></div><div class="ref" id="zh_r2"></div><div class="b" id="zh_b2"></div><div class="lnk" onclick="event.stopPropagation();GT.url(wolUrl('zh'))">在 wol.jw.org 查看 ›</div></div>
 </div>
 
-<div id="drawer"><h2>모든 앱</h2><div id="all"></div></div>
+<div id="drawer"><h2>모든 앱<span id="bgbtn" onclick="GT.pickBg()">배경 사진 바꾸기</span></h2><div id="all"></div></div>
 
 <script>
 var DOW="일월화수목금토";
@@ -166,9 +167,12 @@ function closeFull(){$("full").classList.remove("on")}
 
 /* ---------- 배경 사진 (흑백 · 기울이면 살짝 움직임) ---------- */
 function setBg(){var u="";try{u=GT.bgUrl()}catch(e){}$("bg").style.backgroundImage=u?'url("'+u+'")':"none"}
-(function(){var t=null,sp=$("sp");
-  sp.addEventListener("touchstart",function(){t=setTimeout(function(){t=null;try{GT.pickBg()}catch(e){}},650)},{passive:true});
-  ["touchend","touchmove","touchcancel"].forEach(function(ev){sp.addEventListener(ev,function(){if(t){clearTimeout(t);t=null}},{passive:true})});
+(function(){var t=null,x0=0,y0=0,sp=$("sp");
+  function stop(){if(t){clearTimeout(t);t=null}}
+  sp.addEventListener("touchstart",function(e){x0=e.touches[0].clientX;y0=e.touches[0].clientY;stop();t=setTimeout(function(){t=null;try{GT.pickBg()}catch(er){}},600)},{passive:true});
+  sp.addEventListener("touchmove",function(e){if(Math.abs(e.touches[0].clientX-x0)>14||Math.abs(e.touches[0].clientY-y0)>14)stop()},{passive:true});
+  sp.addEventListener("touchend",stop,{passive:true});sp.addEventListener("touchcancel",stop,{passive:true});
+  sp.addEventListener("contextmenu",function(e){e.preventDefault()});
 })();
 var tx=0,ty=0;
 window.addEventListener("deviceorientation",function(e){

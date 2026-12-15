@@ -39,9 +39,9 @@ jobs:
       - name: Build
         run: |
           base64 -d keystore.b64 > app/gt.keystore
-          mkdir -p /tmp/fnt/g /tmp/fnt/o flip/src/main/assets/fonts
-          (cd /tmp/fnt && npm pack @fontsource/gowun-dodum@5 @fontsource/outfit@5 >/dev/null && tar xzf fontsource-gowun-dodum-*.tgz -C g && tar xzf fontsource-outfit-*.tgz -C o)
-          cp /tmp/fnt/g/package/files/gowun-dodum-korean-400-normal.woff2 /tmp/fnt/g/package/files/gowun-dodum-latin-400-normal.woff2 /tmp/fnt/o/package/files/outfit-latin-500-normal.woff2 /tmp/fnt/o/package/files/outfit-latin-600-normal.woff2 flip/src/main/assets/fonts/
+          mkdir -p /tmp/fnt/p flip/src/main/assets/fonts
+          (cd /tmp/fnt && npm pack pretendard@1 >/dev/null && tar xzf pretendard-*.tgz -C p)
+          cp /tmp/fnt/p/package/dist/web/static/woff2/Pretendard-Regular.woff2 /tmp/fnt/p/package/dist/web/static/woff2/Pretendard-Medium.woff2 /tmp/fnt/p/package/dist/web/static/woff2/Pretendard-SemiBold.woff2 flip/src/main/assets/fonts/
           gradle assembleDebug --no-daemon --stacktrace
           cp app/build/outputs/apk/debug/app-debug.apk gt-browser.apk
           cp home/build/outputs/apk/debug/home-debug.apk gt-home.apk

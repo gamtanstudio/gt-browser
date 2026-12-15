@@ -39,12 +39,16 @@ jobs:
       - name: Build
         run: |
           base64 -d keystore.b64 > app/gt.keystore
+          mkdir -p /tmp/fnt/g /tmp/fnt/o flip/src/main/assets/fonts
+          (cd /tmp/fnt && npm pack @fontsource/gowun-dodum@5 @fontsource/outfit@5 >/dev/null && tar xzf fontsource-gowun-dodum-*.tgz -C g && tar xzf fontsource-outfit-*.tgz -C o)
+          cp /tmp/fnt/g/package/files/gowun-dodum-korean-400-normal.woff2 /tmp/fnt/g/package/files/gowun-dodum-latin-400-normal.woff2 /tmp/fnt/o/package/files/outfit-latin-500-normal.woff2 /tmp/fnt/o/package/files/outfit-latin-600-normal.woff2 flip/src/main/assets/fonts/
           gradle assembleDebug --no-daemon --stacktrace
           cp app/build/outputs/apk/debug/app-debug.apk gt-browser.apk
           cp home/build/outputs/apk/debug/home-debug.apk gt-home.apk
           cp service/build/outputs/apk/debug/service-debug.apk jw-service.apk
           cp score/build/outputs/apk/debug/score-debug.apk gt-score.apk
           cp cover/build/outputs/apk/debug/cover-debug.apk gt-cover.apk
+          cp flip/build/outputs/apk/debug/flip-debug.apk kl-home.apk
           SC=$(grep -oP 'versionCode \K[0-9]+' service/build.gradle | head -1)
           SN=$(grep -oP 'versionName "\K[^"]+' service/build.gradle | head -1)
           echo "{\"code\":$SC,\"name\":\"$SN\"}" > jw-service.json
@@ -64,13 +68,17 @@ jobs:
           CN=$(grep -oP 'versionName "\K[^"]+' cover/build.gradle | head -1)
           echo "{\"code\":$CC,\"name\":\"$CN\"}" > gt-cover.json
           cat gt-cover.json
+          KC=$(grep -oP 'versionCode \K[0-9]+' flip/build.gradle | head -1)
+          KN=$(grep -oP 'versionName "\K[^"]+' flip/build.gradle | head -1)
+          echo "{\"code\":$KC,\"name\":\"$KN\"}" > kl-home.json
+          cat kl-home.json
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest -y --cleanup-tag || true
-          gh release create latest gt-browser.apk gt-home.apk gt-browser.json jw-service.apk jw-service.json gt-home.json gt-score.apk gt-score.json gt-cover.apk gt-cover.json -t "GT 브라우저" -n "빌드 #${{ github.run_number }}"
+          gh release create latest gt-browser.apk gt-home.apk gt-browser.json jw-service.apk jw-service.json gt-home.json gt-score.apk gt-score.json gt-cover.apk gt-cover.json kl-home.apk kl-home.json -t "GT 브라우저" -n "빌드 #${{ github.run_number }}"
 
   pages:
     runs-on: ubuntu-latest

@@ -14,7 +14,7 @@ html,body{margin:0;height:100%;background:#0B0D12;color:var(--tx);font-family:"P
 body{background:#0B0D12}
 #bg,#fg{position:fixed;top:0;left:0;width:100vw;height:100vh;max-width:none;max-height:none;object-fit:fill;pointer-events:none;display:none;transform-origin:0 0}
 #fg.off{z-index:0}
-#bgfill{position:fixed;top:-40px;left:-40px;width:calc(100vw + 80px);height:calc(100vh + 80px);object-fit:cover;pointer-events:none;display:none;filter:grayscale(1) brightness(.35) blur(28px)}
+#bgfill{position:fixed;top:-40px;left:-40px;width:calc(100vw + 80px);height:calc(100vh + 80px);object-fit:cover;pointer-events:none;display:none;filter:brightness(.55) saturate(1.1) blur(30px)}
 #page{transition:opacity .2s}
 body.editing #page{opacity:.35;pointer-events:none}
 #edit{position:fixed;inset:0;z-index:6;display:none;touch-action:none}
@@ -23,8 +23,8 @@ body.editing #edit{display:block}
 #ebar div{flex:1;text-align:center;padding:14px 0;border-radius:18px;font-size:15px;font-weight:600;background:rgba(20,22,28,.72);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--tx)}
 #ebar #edone{background:#E9C27A;color:#1A1408;border-color:#E9C27A}
 #ebar #edepth.on{color:#E9C27A;border-color:rgba(233,194,122,.6)}
-#bg{background:#0B0D12;filter:grayscale(1) brightness(.55) contrast(1.05)}
-#fg{z-index:2;filter:saturate(.95) brightness(.92) contrast(1.05) drop-shadow(0 8px 18px rgba(0,0,0,.5))}
+#bg{filter:brightness(.88) saturate(1);-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 84%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 84%,transparent 100%)}
+#fg{z-index:2;-webkit-mask-image:linear-gradient(180deg,#000 84%,transparent 100%);mask-image:linear-gradient(180deg,#000 84%,transparent 100%);filter:saturate(.95) brightness(.95) contrast(1.05) drop-shadow(0 8px 18px rgba(0,0,0,.5))}
 .vs{position:relative;z-index:1}
 .grid,.dock{position:relative;z-index:3}
 #shade{position:fixed;inset:0;background:linear-gradient(180deg,rgba(11,13,18,.5) 0%,rgba(11,13,18,.15) 18%,rgba(11,13,18,.12) 60%,rgba(11,13,18,.75) 100%)}

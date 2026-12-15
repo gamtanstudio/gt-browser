@@ -85,6 +85,13 @@ public class HomeActivity extends Activity {
         });
         setContentView(web);
         web.loadUrl("file:///android_asset/home.html");
+        // 예전에 고른 배경에 사람 오림이 아직 없으면 만들어 둠
+        if (new File(getFilesDir(), "bg.jpg").exists() && !new File(getFilesDir(), "fg.png").exists()) {
+            new Thread(() -> {
+                Bitmap b = android.graphics.BitmapFactory.decodeFile(new File(getFilesDir(), "bg.jpg").getPath());
+                if (b != null && makeFg(b)) runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.setBg&&setBg()", null); });
+            }).start();
+        }
     }
 
     @Override
@@ -136,6 +143,8 @@ public class HomeActivity extends Activity {
                 try (FileOutputStream out = new FileOutputStream(new File(getFilesDir(), "bg.jpg"))) {
                     b.compress(Bitmap.CompressFormat.JPEG, 85, out);
                 }
+                new File(getFilesDir(), "fg.png").delete();
+                makeFg(b);
                 runOnUiThread(() -> {
                     toast("배경 사진을 바꿨어요");
                     if (web != null) web.evaluateJavascript("window.setBg&&setBg()", null);
@@ -144,6 +153,59 @@ public class HomeActivity extends Activity {
                 runOnUiThread(() -> toast("배경 사진을 못 넣었어요: " + e.getMessage()));
             }
         }).start();
+    }
+
+    /** 사진에서 사람만 오려 fg.png 로 저장 (입체 효과: 글씨 카드 앞에 사람) */
+    private boolean makeFg(Bitmap src) {
+        try {
+            int max = 900;
+            float k = Math.min(1f, (float) max / Math.max(src.getWidth(), src.getHeight()));
+            Bitmap b = k < 1f ? Bitmap.createScaledBitmap(src, Math.round(src.getWidth() * k), Math.round(src.getHeight() * k), true) : src;
+            com.google.mlkit.vision.segmentation.Segmenter seg = com.google.mlkit.vision.segmentation.Segmentation.getClient(
+                    new com.google.mlkit.vision.segmentation.selfie.SelfieSegmenterOptions.Builder()
+                            .setDetectorMode(com.google.mlkit.vision.segmentation.selfie.SelfieSegmenterOptions.SINGLE_IMAGE_MODE)
+                            .build());
+            com.google.mlkit.vision.segmentation.SegmentationMask m = com.google.android.gms.tasks.Tasks.await(
+                    seg.process(com.google.mlkit.vision.common.InputImage.fromBitmap(b, 0)));
+            seg.close();
+            int w = m.getWidth(), h = m.getHeight();
+            java.nio.ByteBuffer buf = m.getBuffer();
+            buf.rewind();
+            Bitmap sb = (w == b.getWidth() && h == b.getHeight()) ? b : Bitmap.createScaledBitmap(b, w, h, true);
+            int[] px = new int[w * h];
+            sb.getPixels(px, 0, w, 0, 0, w, h);
+            for (int i = 0; i < w * h; i++) {
+                float c = buf.getFloat();
+                float a = (c - 0.35f) / 0.3f;
+                a = a < 0 ? 0 : (a > 1 ? 1 : a);
+                px[i] = ((int) (a * 255) << 24) | (px[i] & 0x00FFFFFF);
+            }
+            Bitmap out = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
+            try (FileOutputStream o = new FileOutputStream(new File(getFilesDir(), "fg.png"))) {
+                out.compress(Bitmap.CompressFormat.PNG, 100, o);
+            }
+            return true;
+        } catch (Exception e) {
+            runOnUiThread(() -> toast("사람 오리기 실패: " + e.getMessage()));
+            return false;
+        }
+    }
+
+    private String dataUrl(String name, String mime) {
+        File f = new File(getFilesDir(), name);
+        if (!f.exists()) return "";
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+            byte[] buf = new byte[(int) f.length()];
+            int n = 0;
+            while (n < buf.length) {
+                int r = in.read(buf, n, buf.length - n);
+                if (r < 0) break;
+                n += r;
+            }
+            return "data:" + mime + ";base64," + android.util.Base64.encodeToString(buf, 0, n, android.util.Base64.NO_WRAP);
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     private void toast(String m) {
@@ -199,20 +261,13 @@ public class HomeActivity extends Activity {
         /** 배경 사진 주소 (없으면 "") */
         @JavascriptInterface
         public String bgUrl() {
-            File f = new File(getFilesDir(), "bg.jpg");
-            if (!f.exists()) return "";
-            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
-                byte[] buf = new byte[(int) f.length()];
-                int n = 0;
-                while (n < buf.length) {
-                    int r = in.read(buf, n, buf.length - n);
-                    if (r < 0) break;
-                    n += r;
-                }
-                return "data:image/jpeg;base64," + android.util.Base64.encodeToString(buf, 0, n, android.util.Base64.NO_WRAP);
-            } catch (Exception e) {
-                return "";
-            }
+            return dataUrl("bg.jpg", "image/jpeg");
+        }
+
+        /** 사람만 오린 사진 (없으면 "") */
+        @JavascriptInterface
+        public String fgUrl() {
+            return dataUrl("fg.png", "image/png");
         }
 
         /** 배경 사진 고르기 — 갤러리 열기 */

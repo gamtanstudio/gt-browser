@@ -1,0 +1,44 @@
+name: Pages (아이패드 JW 봉사)
+
+on:
+  push:
+    paths:
+      - "web/**"
+      - "shared/assets/**"
+      - ".github/verse.py"
+      - ".github/workflows/pages.yml"
+  schedule:
+    - cron: "5 15 * * *"   # 한국 00:05
+    - cron: "35 20 * * *"  # 한국 05:35 (한 번 더)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - name: 아이패드용 JW 봉사 (웹)
+        run: |
+          mkdir -p _site/jw
+          cp web/* _site/jw/
+          cp shared/assets/*.js _site/jw/
+      - name: 일용할 성구 미리 받기 (한국어·중국어)
+        run: |
+          pip install -q beautifulsoup4
+          python .github/verse.py _site/jw/verses.json "https://gamtanstudio.github.io/gt-browser/jw/verses.json" || echo "{}" > _site/jw/verses.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4

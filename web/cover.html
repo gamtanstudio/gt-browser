@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0E1116">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>커버</title>
+<style>
+:root{--tx:#F1F3F5;--sub:#9AA3AE;--acc:#F2B84B;--blu:#7DB3FF}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;color:var(--tx);font-family:"Noto Sans KR","Noto Sans CJK KR",sans-serif}
+body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%) fixed;padding:calc(env(safe-area-inset-top) + 26px) 22px 40px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.back{font-size:15px;color:var(--blu);padding:8px 12px;border-radius:12px;background:rgba(125,179,255,.1);cursor:pointer}
+h2{margin:0;font-size:26px}
+.clk{margin-left:auto;font-size:15px;color:var(--sub)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:700px){.grid{grid-template-columns:1fr}}
+.card{border-radius:22px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);padding:18px 18px 10px;min-width:0}
+.card.full{grid-column:1/-1}
+.ch{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700}
+.ch .up{margin-left:auto;font-size:12px;color:var(--sub);font-weight:400}
+.sec{margin:14px 0 6px;font-size:12.5px;color:var(--acc);font-weight:600}
+.row{display:flex;align-items:center;gap:12px;padding:11px 4px;border-top:1px solid rgba(255,255,255,.06);cursor:pointer}
+.t{width:52px;flex:none;font-size:15px;font-weight:600;color:var(--blu)}
+.x{flex:1;min-width:0}
+.n{font-size:15.5px;font-weight:600}
+.d{font-size:13px;color:var(--sub);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m{color:var(--sub);font-size:13px;font-weight:400}
+.tag{font-size:11px;padding:2px 7px;border-radius:8px;background:rgba(242,184,75,.15);color:var(--acc);margin-left:6px;font-weight:500}
+.tag.g{background:rgba(120,220,150,.15);color:#8FE3A9}
+.tag.r{background:rgba(255,120,120,.15);color:#FF9A9A}
+.empty{color:var(--sub);font-size:14px;padding:8px 4px}
+.login{max-width:420px;margin:60px auto 0;display:flex;flex-direction:column;gap:12px}
+.login input{font-size:17px;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--tx);outline:none}
+.btn{display:inline-block;text-align:center;padding:14px 16px;border-radius:14px;background:var(--acc);color:#1A1408;font-weight:700;font-size:16px;cursor:pointer}
+.msg{color:#FF9A9A;font-size:14px;min-height:20px}
+.foot{margin-top:22px;text-align:center}
+.foot span{font-size:13px;color:var(--sub);cursor:pointer;padding:8px}
+</style>
+</head>
+<body>
+<div class="top">
+  <span class="back" id="back" onclick="goBack()">‹ JW 봉사</span>
+  <h2>커버</h2>
+  <span class="clk" id="clk"></span>
+</div>
+<div id="main"></div>
+
+<script>
+var CRM={u:"https://kpznjpyovlkcstzvqdtb.supabase.co",k:"sb_publishable_vwhSzLw9E0cbEBXvP3s78Q_OokdDj00",p:"crm",dom:"gamtan.studio"};
+var CRM_URL="https://gamtanstudio.github.io/gamtan-crm/";
+function $(i){return document.getElementById(i)}
+function L(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function pad(n){return(n<10?"0":"")+n}
+function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+var DOW="일월화수목금토";
+function md(s){var d=new Date(s+"T00:00:00");return(d.getMonth()+1)+"/"+d.getDate()+"("+DOW[d.getDay()]+")"}
+function hm(iso){var d=new Date(iso);return pad(d.getHours())+":"+pad(d.getMinutes())}
+function ago(iso){var m=Math.round((Date.now()-new Date(iso).getTime())/60000);if(m<1)return"방금";if(m<60)return m+"분 전";var h=Math.floor(m/60);if(h<24)return h+"시간 전";return Math.floor(h/24)+"일 전"}
+function now(){var d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes())}
+function fmtPh(n){n=String(n||"").replace(/\D/g,"");if(n.length===11)return n.slice(0,3)+"-"+n.slice(3,7)+"-"+n.slice(7);if(n.length===10)return n.slice(0,3)+"-"+n.slice(3,6)+"-"+n.slice(6);return n}
+
+/* 뒤로: JW 봉사에서 왔으면 그리로, 아니면(태블릿 등) 이전 화면 */
+function goBack(){if(document.referrer&&document.referrer.indexOf("/jw/")>=0)location.href="index.html";else if(history.length>1)history.back();else location.href="index.html"}
+if(!(document.referrer&&document.referrer.indexOf("/jw/")>=0))$("back").style.display="none";
+
+/* ---------- CRM 로그인 (처음 한 번, 이후 자동 갱신) ---------- */
+function req(method,path,body,tok){
+  return fetch(CRM.u+path,{method:method,headers:{"apikey":CRM.k,"Authorization":"Bearer "+(tok||CRM.k),"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined})
+    .then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw{s:r.status,j:j};return j})});
+}
+function saveTok(j){L("crm_tok",j.access_token);L("crm_ref",j.refresh_token);L("crm_exp",String(Date.now()+(j.expires_in||3600)*1000-60000))}
+function token(){
+  var ref=L("crm_ref");if(!ref)return Promise.reject("nologin");
+  if(+L("crm_exp")>Date.now())return Promise.resolve(L("crm_tok"));
+  return req("POST","/auth/v1/token?grant_type=refresh_token",{refresh_token:ref}).then(function(j){saveTok(j);return j.access_token},
+    function(e){if(e&&e.s&&e.s<500){L("crm_ref",null);L("crm_tok",null)}throw "nologin"});
+}
+function get(path){return token().then(function(t){return req("GET","/rest/v1/"+path,null,t)})}
+function crm(no){window.open(CRM_URL+(no?"?c="+no:""),"_blank")}
+function crmCall(d){window.open(CRM_URL+"?call="+d,"_blank")}
+
+function drawLogin(){
+  $("main").innerHTML='<div class="login"><div class="ch">CRM 로그인</div><input id="lid" type="text" placeholder="아이디" autocomplete="username" autocapitalize="off"><input id="lpw" type="password" placeholder="비밀번호" autocomplete="current-password"><span class="btn" id="lgo">로그인</span><div class="msg" id="lmsg"></div></div>';
+  $("lgo").onclick=function(){
+    var id=$("lid").value.trim().toLowerCase(),pw=$("lpw").value;if(!id||!pw)return;
+    if(id.indexOf("@")<0)id=id+"@"+CRM.dom;
+    $("lmsg").textContent="확인 중…";
+    req("POST","/auth/v1/token?grant_type=password",{email:id,password:pw}).then(function(j){saveTok(j);L("crm_who",id);drawMain()},function(){$("lmsg").textContent="아이디나 비밀번호를 확인해 주세요"});
+  };
+}
+function logout(){["crm_tok","crm_ref","crm_exp","crm_who"].forEach(function(k){L(k,null)});drawLogin()}
+
+function drawMain(){
+  $("main").innerHTML=
+    '<div class="grid">'+
+    '<div class="card"><div class="ch">📷 촬영 일정<span class="up" id="shootUp"></span></div><div id="shoot"><div class="empty">불러오는 중…</div></div></div>'+
+    '<div class="card"><div class="ch">📞 방금 전화<span class="up" id="callUp"></span></div><div id="calls"><div class="empty">불러오는 중…</div></div></div>'+
+    '<div class="card full"><div class="ch">🔔 새 소식<span class="up" id="newsUp"></span></div><div id="news"><div class="empty">불러오는 중…</div></div></div>'+
+    '</div><div class="foot"><span onclick="logout()">로그아웃</span></div>';
+  refresh();
+}
+function nologin(e){if(e==="nologin"){drawLogin();return true}return false}
+function fail(el){$(el).innerHTML='<div class="empty">불러오지 못했어요 · 인터넷 확인</div>'}
+
+/* ---------- 촬영 일정 ---------- */
+var KIND={shoot:"",consult:"상담",monitor:"모니터",supplement:"보충"};
+function names(nos){
+  nos=nos.filter(function(n,i){return n&&nos.indexOf(n)===i});
+  if(!nos.length)return Promise.resolve({});
+  return get("customers?select=customer_no,name&customer_no=in.("+nos.join(",")+")").then(function(rows){var m={};(rows||[]).forEach(function(c){m[c.customer_no]=c.name});return m});
+}
+function loadShoot(){
+  var d=new Date(),t=ymd(d),tm=ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)),wk=ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+10));
+  return get("schedules?select=customer_no,kind,date,start_time,title,memo,state&date=gte."+t+"&date=lte."+wk+"&canceled_at=is.null&order=date,start_time").then(function(rows){
+    rows=(rows||[]).filter(function(r){return r.state!=="취소"&&r.state!=="연기"});
+    return names(rows.map(function(r){return r.customer_no})).then(function(nm){
+      var h="",nx=rows.filter(function(r){return r.date>tm})[0],days=[[t,"오늘"],[tm,"내일"]];
+      if(nx)days.push([nx.date,"다음 촬영"]);
+      rows=rows.filter(function(r){return r.date<=tm||(nx&&r.date===nx.date)});
+      days.forEach(function(p){
+        var day=rows.filter(function(r){return r.date===p[0]});
+        h+='<div class="sec">'+p[1]+' · '+md(p[0])+' · '+day.length+'건</div>';
+        if(!day.length)h+='<div class="empty">일정 없음</div>';
+        day.forEach(function(r){
+          var k=KIND[r.kind];
+          h+='<div class="row" onclick="crm('+(+r.customer_no||0)+')"><div class="t">'+(r.start_time?r.start_time.slice(0,5):"—")+'</div><div class="x"><div class="n">'+esc(nm[r.customer_no]||"")+'님'+(k?'<span class="tag">'+k+'</span>':'')+(r.state==="완료"?'<span class="tag g">완료</span>':'')+'</div><div class="d">'+esc([r.title,r.memo].filter(Boolean).join(" · "))+'</div></div></div>';
+        });
+      });
+      $("shoot").innerHTML=h;$("shootUp").textContent=now();
+    });
+  }).catch(function(e){if(!nologin(e))fail("shoot")});
+}
+
+/* ---------- 새 소식 (네이버 예약·증명 들어온 일) ---------- */
+function loadNews(){
+  var since=new Date(Date.now()-2*86400000).toISOString(),t=ymd(new Date());
+  return Promise.all([
+    get("reservations?select=naver_booking_no,event_type,customer_name,product,use_at,created_at&created_at=gte."+since+"&order=created_at.desc&limit=20"),
+    get("naver_ack?select=naver_booking_no"),
+    get("inbox?select=name,purpose,state,created_at,customer_no&day=eq."+t+"&order=created_at.desc")
+  ]).then(function(a){
+    var rs=a[0]||[],ack={};(a[1]||[]).forEach(function(x){ack[x.naver_booking_no]=1});
+    var ib=(a[2]||[]).filter(function(x){return x.state!=="done"});
+    var h='<div class="sec">네이버 예약 · 최근 2일</div>';
+    if(!rs.length)h+='<div class="empty">새 예약 없음</div>';
+    rs.forEach(function(r){
+      var cx=r.event_type==="취소",done=ack[r.naver_booking_no];
+      var when=r.use_at?md(r.use_at.slice(0,10))+" "+hm(r.use_at):"";
+      h+='<div class="row" onclick="crm(0)"><div class="x"><div class="n">'+esc(r.customer_name||"")+'님<span class="tag'+(cx?' r':'')+'">'+esc(r.event_type||"")+'</span>'+(done?'<span class="tag g">처리됨</span>':'')+'</div><div class="d">'+esc(when)+' · '+esc(r.product||"")+' · '+ago(r.created_at)+'</div></div></div>';
+    });
+    h+='<div class="sec">증명 들어온 일 · 처리 전</div>';
+    if(!ib.length)h+='<div class="empty">없음</div>';
+    ib.forEach(function(x){h+='<div class="row" onclick="crm('+(+x.customer_no||0)+')"><div class="x"><div class="n">'+esc(x.name||"")+'님<span class="tag">'+esc(x.purpose||"")+'</span></div><div class="d">'+hm(x.created_at)+'</div></div></div>'});
+    $("news").innerHTML=h;$("newsUp").textContent=now();
+  }).catch(function(e){if(!nologin(e))fail("news")});
+}
+
+/* ---------- 방금 전화 ---------- */
+function loadCalls(){
+  return get("calls?select=at,num&order=at.desc&limit=8").then(function(rows){
+    rows=rows||[];
+    var phs=rows.map(function(r){return '"'+fmtPh(r.num)+'"'}).filter(function(p,i,a){return a.indexOf(p)===i});
+    var q=phs.length?get("customers?select=customer_no,name,phone,phone2&or=(phone.in.("+phs.join(",")+"),phone2.in.("+phs.join(",")+"))"):Promise.resolve([]);
+    return q.then(function(cs){
+      var m={};(cs||[]).forEach(function(c){[c.phone,c.phone2].forEach(function(p){if(p)m[String(p).replace(/\D/g,"")]=c})});
+      var h="";if(!rows.length)h='<div class="empty">전화 기록 없음</div>';
+      rows.forEach(function(r){
+        var d=String(r.num||"").replace(/\D/g,""),c=m[d];
+        h+='<div class="row" onclick="'+(c?'crm('+c.customer_no+')':'crmCall(\''+d+'\')')+'"><div class="t">'+hm(r.at)+'</div><div class="x"><div class="n">'+(c?esc(c.name)+'님 <span class="m">#'+c.customer_no+'</span>':'<span class="m">모르는 번호</span>')+'</div><div class="d">'+fmtPh(d)+' · '+ago(r.at)+'</div></div></div>';
+      });
+      $("calls").innerHTML=h;$("callUp").textContent=now();
+    });
+  }).catch(function(e){if(!nologin(e))fail("calls")});
+}
+
+/* ---------- 시계 · 새로 고침 ---------- */
+function tick(){var d=new Date();$("clk").textContent=(d.getMonth()+1)+"월 "+d.getDate()+"일 "+DOW[d.getDay()]+"요일 · "+now()}
+var last=0;
+function refresh(){if(!$("shoot"))return;last=Date.now();loadShoot();loadCalls();loadNews()}
+tick();setInterval(tick,20000);
+setInterval(function(){if(!document.hidden&&Date.now()-last>60000)refresh()},15000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()-last>30000)refresh()});
+if(L("crm_ref"))drawMain();else drawLogin();
+</script>
+</body>
+</html>

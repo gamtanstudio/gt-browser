@@ -152,6 +152,23 @@ body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%)}
 .truth .tt{font-size:16px}
 .it .n{font-size:15px}
 @media (min-width:700px){.topics{grid-template-columns:repeat(3,1fr)}.quick{grid-template-columns:repeat(4,1fr)}.vgrid{grid-template-columns:repeat(3,1fr)}}
+
+/* 일용할 성구 (한국어·중국어) — 매일 미리 받아 둔 verses.json */
+.vrow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:2px 0 4px}
+.vc{padding:16px 18px;border-radius:20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);cursor:pointer;min-width:0}
+.vc .vh{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--acc);font-weight:600;letter-spacing:.5px}
+.vc .s{margin-top:8px;font-size:17px;line-height:1.5;font-weight:500}
+.vc .r{margin-top:4px;color:var(--acc);font-size:13px}
+.vc .b{margin-top:6px;font-size:13.5px;line-height:1.6;color:var(--sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.covbtn{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:14px;background:rgba(125,179,255,.14);border:1px solid rgba(125,179,255,.35);color:#BFD7FF;font-size:14px;font-weight:600;margin-left:auto;margin-right:10px;cursor:pointer;white-space:nowrap}
+.vfull{position:fixed;inset:0;z-index:60;background:rgba(14,17,22,.98);overflow-y:auto;padding:40px 26px 60px;display:none}
+.vfull.on{display:block}
+.vfull .vc{cursor:default;margin-bottom:16px}
+.vfull .s{font-size:22px}.vfull .r{font-size:15px}
+.vfull .b{font-size:18px;line-height:1.8;color:#D5DAE0;-webkit-line-clamp:unset;display:block}
+.vfull .lnk{margin-top:12px;font-size:15px;color:var(--blu);cursor:pointer}
+.vfull .x{position:fixed;top:14px;right:18px;font-size:22px;color:var(--sub);padding:8px 12px;cursor:pointer}
+@media (max-width:600px){.vrow{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -159,10 +176,15 @@ body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%)}
   <div class="svc">
     <div class="svh">
       <h2>JW 봉사</h2>
+      <span class="covbtn" onclick="location.href='cover.html'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#BFD7FF" stroke-width="2" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 17h4"/></svg>커버</span>
       <div class="seg" id="seg">
         <div data-l="ko" onclick="setLang('ko')">한국어</div>
         <div data-l="zh" onclick="setLang('zh')">中文</div>
       </div>
+    </div>
+    <div class="vrow" onclick="openVFull()">
+      <div class="vc"><div class="vh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F2B84B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>일용할 성구</div><div class="s" id="vko_s">불러오는 중…</div><div class="r" id="vko_r"></div><div class="b" id="vko_b"></div></div>
+      <div class="vc zh"><div class="vh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F2B84B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>每日经文</div><div class="s" id="vzh_s">加载中…</div><div class="r" id="vzh_r"></div><div class="b" id="vzh_b"></div></div>
     </div>
     <div class="quick" id="quick"></div>
     <div class="scroll">
@@ -172,6 +194,12 @@ body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%)}
       <div class="topics" id="topics"></div>
     </div>
   </div>
+</div>
+
+<div class="vfull" id="vfull" onclick="closeVFull()">
+  <div class="x">✕</div>
+  <div class="vc" onclick="event.stopPropagation();openWol('ko')"><div class="vh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F2B84B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>일용할 성구</div><div class="s" id="vko_s2"></div><div class="r" id="vko_r2"></div><div class="b" id="vko_b2"></div><div class="lnk">wol.jw.org에서 보기 ›</div></div>
+  <div class="vc zh" onclick="event.stopPropagation();openWol('zh')"><div class="vh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F2B84B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>每日经文</div><div class="s" id="vzh_s2"></div><div class="r" id="vzh_r2"></div><div class="b" id="vzh_b2"></div><div class="lnk">在 wol.jw.org 查看 ›</div></div>
 </div>
 
 <div class="sheet" id="tsheet">
@@ -207,6 +235,7 @@ window.GT={
 <script>
 window._stack=[];
 window.onBack=function(){
+  if(document.getElementById("vfull").classList.contains("on")){closeVFull();return "1"}
   if(document.getElementById("player").classList.contains("on")){closePlayer();return "1"}
   if(window.studyBack&&window.studyBack())return "1";
   if(document.getElementById("tsheet").classList.contains("on")){closeTopic();return "1"}
@@ -214,6 +243,21 @@ window.onBack=function(){
 };
 window.onAppPause=function(){var v=document.getElementById("pv");try{v.pause()}catch(e){}};
 renderSvc();lmdLoad("ko");lmdLoad("zh");
+</script>
+<script>
+/* ---------- 일용할 성구: verses.json (매일 새벽 자동으로 받아 둠) ---------- */
+function vday(){var d=new Date(),k=new Date(d.getTime()+(d.getTimezoneOffset()+540)*60000);return k.getFullYear()+"-"+("0"+(k.getMonth()+1)).slice(-2)+"-"+("0"+k.getDate()).slice(-2)}
+function vShow(v){["ko","zh"].forEach(function(l){var x=(v&&v[l])||{s:l==="ko"?"오늘 성구를 아직 못 받았어요":"今日经文暂未获取",r:"",b:""};["","2"].forEach(function(n){document.getElementById("v"+l+"_s"+n).textContent=x.s;document.getElementById("v"+l+"_r"+n).textContent=x.r||"";document.getElementById("v"+l+"_b"+n).textContent=x.b||""})})}
+function vLoad(){
+  var day=vday(),c=null;try{c=JSON.parse(localStorage.getItem("vv_"+day)||"null")}catch(e){}
+  if(c){vShow(c);return}
+  fetch("verses.json?t="+Date.now()).then(function(r){return r.json()}).then(function(all){var v=all&&all[day];vShow(v);if(v&&v.ko&&v.zh)try{localStorage.setItem("vv_"+day,JSON.stringify(v))}catch(e){}}).catch(function(){vShow(null)});
+}
+function openVFull(){document.getElementById("vfull").classList.add("on");document.getElementById("vfull").scrollTop=0}
+function closeVFull(){document.getElementById("vfull").classList.remove("on")}
+function openWol(l){var d=new Date();window.open((l==="ko"?"https://wol.jw.org/ko/wol/h/r8/lp-ko/":"https://wol.jw.org/cmn-Hans/wol/h/r23/lp-chs/")+d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate(),"_blank")}
+vLoad();
+document.addEventListener("visibilitychange",function(){if(!document.hidden)vLoad()});
 </script>
 </body>
 </html>

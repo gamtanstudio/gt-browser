@@ -80,23 +80,3 @@ jobs:
           gh release delete latest -y --cleanup-tag || true
           gh release create latest gt-browser.apk gt-home.apk gt-browser.json jw-service.apk jw-service.json gt-home.json gt-score.apk gt-score.json gt-cover.apk gt-cover.json kl-home.apk kl-home.json -t "GT 브라우저" -n "빌드 #${{ github.run_number }}"
 
-  pages:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-    steps:
-      - uses: actions/checkout@v4
-      - name: 아이패드용 JW 봉사 (웹)
-        run: |
-          mkdir -p _site/jw
-          cp web/* _site/jw/
-          cp shared/assets/*.js _site/jw/
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-      - uses: actions/deploy-pages@v4

@@ -38,6 +38,11 @@ function calc(id,a,k,pet,bd,fs){
 }
 var C=[['성인 5인 심플 + 20R','simple',5,0,0,['20r']],['성인 5인 스토리 + 20R','story',5,0,0,['20r']],['성인 5인 스토리 + 16R','story',5,0,0,['16r']],['4인(성인2·자녀2) 스토리 + 11R','story',2,2,0,['11r']],['4인(성인2·자녀2) 심플 + 8×10','simple',2,2,0,['810']]];
 
+/* ---------- 통화 멘트 · 증명 (price.html과 같은 내용) ---------- */
+var SC=[{"t": "처음 물어볼 것", "p": ["안녕하세요, 감탄사진관입니다~", "몇 분이 찍으세요? 아이들이 있으면 나이도 알려 주시겠어요?", "혹시 할머님·할아버님도 같이 오세요?"], "tip": "부모님 세대까지 → 대가족 · 아이 어리고 매년 → 가족성장 · 나머지 → 심플/스토리 비교"}, {"t": "심플패밀리 — 단체 사진 한 장이 목적", "p": ["가족 단체 사진 위주로 깔끔하게 찍는 상품이에요.", "성인 두 분 기준 10만 원이고, 성인 한 분 추가하면 5만 원, 아이는 3만 원씩 추가돼요.", "5×7 액자 하나 드리고, 원본도 30컷 이상 보내 드려요."], "tip": ""}, {"t": "감탄스토리 — 다양한 모습을 남기고 싶은 분", "p": ["단체 사진만이 아니라 부부 사진, 아이들 사진, 가족끼리 웃고 노는 자연스러운 모습까지 여러 장면으로 담아 드려요.", "성인 두 분 기준 25만 원이고, 성인 추가는 10만 원, 아이는 5만 원이에요.", "8×10 액자 하나에 고화질 원본 100컷 이상 드려요.", "큰 액자를 원하시면 지금 큰 액자는 전부 50% 할인돼요."], "tip": ""}, {"t": "대가족 STORY — 부모님 세대까지 함께", "p": ["네 분 기준 45만 원이고, 한 분 추가될 때마다 5만 원이에요.", "시간은 넉넉히 1시간 반 정도 잡아 드리고, 전체 원본에 액자컷 보정까지 해 드려요.", "액자는 금액에 따라 크기가 올라가요. 인원이 많으면 큰 액자가 자동으로 포함돼요.", "옷은 한 벌 기본이고, 두 벌 가져오시면 같이 상의해서 골라 드려요."], "tip": ""}, {"t": "가족성장 프로젝트 — 아이 크는 모습을 매년", "p": ["3년 동안 매년 한 번씩 찍어서 아이 크는 모습을 남기는 프로젝트예요.", "아이 한 명 기준 매년 15만 원이고, 아이가 한 명 늘 때마다 2만 원씩 더해져요. 백일이나 돌 회차는 10만 원이 추가돼요.", "매년 8×10 액자 하나랑 전체 원본을 드려요.", "엄마, 아빠, 아이들, 직계 가족만 찍는 상품이에요.", "처음 신청은 네이버에서 '감탄삼촌 작가 전용 상품'의 가족성장 옵션으로 하시면 돼요."], "tip": ""}, {"t": "예약 안내 (마무리)", "p": ["네이버 예약에서 예약금 10만 원을 결제하시면 예약이 확정돼요.", "촬영 전날까지 취소하시면 전액 환불돼요.", "대기 공간이 따로 없어서 촬영 5분 전에 맞춰 오시면 돼요. 주차는 건물 지하 1·2층에 하시면 돼요."], "tip": ""}, {"t": "가격 듣고 놀라실 때", "p": ["저희는 찍은 사진을 한 장 한 장 직접 보정하고, 큰 액자는 공방에서 하나하나 만들어요.", "부담되시면 심플로 하시고 액자만 크게 하시는 방법도 있어요."], "tip": ""}];
+var ID=[["여권 · 주민증 · 반명함", "30,000"], ["비자", "35,000"], ["취업 · 프로필 증명", "50,000"], ["종류 추가 (여권+주민증 등)", "+10,000"], ["인터넷 제출용 웹파일", "+5,000"]];
+var NOTE="예약금 10만원(증명 제외) · 택배 로젠 7,000원 · 정기휴무 화·수";
+
 /* ---------- 카드 안 계산기 ---------- */
 var CSS='.pc{--pa:var(--ac,#FF8A7A);--pt:var(--tx,#F1F3F5);--pm:var(--mu,rgba(241,243,245,.6));--pb:rgba(255,255,255,.1);--pg:rgba(255,255,255,.055);color:var(--pt);user-select:none;-webkit-user-select:none}'+
 '.pc .ptot{display:flex;align-items:baseline;gap:8px;padding:2px 2px 10px}'+
@@ -95,5 +100,44 @@ function mount(el){
  });
  draw();
 }
-window.PriceCalc={F:F,P:P,C:C,calc:calc,W:W,mount:mount};
+/* ---------- 카드 안: 통화 멘트 · 액자 · 상품 · 조합 · 증명 ---------- */
+var XCSS='.pcx{--pa:var(--ac,#FF8A7A);--pt:var(--tx,#F1F3F5);--pm:var(--mu,rgba(241,243,245,.6));--pb:rgba(255,255,255,.1);--pg:rgba(255,255,255,.055);color:var(--pt)}'+
+'.pcx .xh{font-size:16px;font-weight:800;margin:22px 2px 8px;padding-top:12px;border-top:2px solid var(--pa)}'+
+'.pcx .xs{font-size:12.5px;color:var(--pm);margin:-4px 2px 8px}'+
+'.pcx .xb{border-radius:14px;background:var(--pg);border:1px solid var(--pb);padding:2px 12px}'+
+'.pcx .xr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--pb);font-size:14.5px}.pcx .xr:last-child{border:0}'+
+'.pcx .xr .xm{font-size:12.5px;color:var(--pm);margin-top:2px}'+
+'.pcx .xr b{color:var(--pa);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}.pcx .xr s{display:block;font-size:12px;color:var(--pm);font-weight:400}'+
+'.pcx .sc{border-bottom:1px solid var(--pb)}.pcx .sc:last-child{border:0}'+
+'.pcx .st2{display:flex;align-items:center;gap:8px;padding:12px 0;font-size:15px;font-weight:700;cursor:pointer;min-height:44px}'+
+'.pcx .st2 i{font-style:normal;margin-left:auto;color:var(--pm);font-size:13px;transition:transform .15s}'+
+'.pcx .sc.on .st2{color:var(--pa)}.pcx .sc.on .st2 i{transform:rotate(180deg)}'+
+'.pcx .sb2{display:none;padding:0 0 12px;font-size:15px;line-height:1.75}.pcx .sc.on .sb2{display:block}.pcx .sb2 p{margin:0 0 6px}.pcx .sb2 .tp{color:var(--pm);font-size:13.5px}'+
+'.pcx .xp{padding:10px 0;border-bottom:1px solid var(--pb)}.pcx .xp:last-child{border:0}'+
+'.pcx .xp .xt{display:flex;justify-content:space-between;gap:10px;font-size:15px;font-weight:700}.pcx .xp .xt b{color:var(--pa);font-weight:700;white-space:nowrap}'+
+'.pcx .xp .xm{font-size:13px;color:var(--pm);margin-top:3px;line-height:1.5}'+
+'.pcx .xn{font-size:12.5px;color:var(--pm);margin:12px 2px 0}';
+function extras(el){
+ if(!document.getElementById('pcx-css')){var st=document.createElement('style');st.id='pcx-css';st.textContent=XCSS;document.head.appendChild(st)}
+ el.classList.add('pcx');
+ var h='',i,j,x;
+ h+='<div class="xh">통화 멘트</div><div class="xb">';
+ for(i=0;i<SC.length;i++){x=SC[i];h+='<div class="sc'+(i===0?' on':'')+'"><div class="st2" data-sc="1">'+x.t+'<i>▾</i></div><div class="sb2">';for(j=0;j<x.p.length;j++)h+='<p>'+x.p[j]+'</p>';if(x.tip)h+='<p class="tp">'+x.tip+'</p>';h+='</div></div>'}
+ h+='</div>';
+ h+='<div class="xh">액자 크기 · 가격</div><div class="xs">큰 액자(11R 이상)는 전 상품 50% 할인 · 손님이 센티로 말하면 센티로 찾기</div><div class="xb">';
+ for(i=1;i<F.length;i++){x=F[i];h+='<div class="xr"><div><div>'+x.n+'</div><div class="xm">'+(x.in!=='—'?x.in+'인치 · ':'')+x.cm+'cm</div></div><b>'+(x.p!==x.d?'<s>'+W(x.p)+'</s>':'')+W(x.d)+'</b></div>'}
+ h+='</div>';
+ h+='<div class="xh">상품 기본 가격</div><div class="xb">';
+ for(i=0;i<P.length;i++){x=P[i];h+='<div class="xp"><div class="xt"><span>'+x.n+'</span><b>'+x.base+'</b></div>'+(x.add!=='—'?'<div class="xm">추가: '+x.add+'</div>':'')+'<div class="xm">포함: '+x.inc+'</div></div>'}
+ h+='</div>';
+ h+='<div class="xh">자주 묻는 조합</div><div class="xb">';
+ for(i=0;i<C.length;i++){x=C[i];h+='<div class="xr"><span>'+x[0]+'</span><b>'+W(calc(x[1],x[2],x[3],x[4],false,x[5]).t)+'원</b></div>'}
+ h+='</div>';
+ h+='<div class="xh">증명 · 여권 (1인당)</div><div class="xb">';
+ for(i=0;i<ID.length;i++)h+='<div class="xr"><span>'+ID[i][0]+'</span><b>'+ID[i][1]+'</b></div>';
+ h+='</div><div class="xn">'+NOTE+'</div>';
+ el.innerHTML=h;
+ el.addEventListener('click',function(e){var t=e.target.closest?e.target.closest('[data-sc]'):null;if(t)t.parentNode.classList.toggle('on')});
+}
+window.PriceCalc={F:F,P:P,C:C,SC:SC,ID:ID,NOTE:NOTE,calc:calc,W:W,mount:mount,extras:extras};
 })();

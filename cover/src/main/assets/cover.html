@@ -165,8 +165,7 @@ input:focus{border-color:rgba(255,255,255,.3)}
     <div class="hd"><div class="ico"><svg><use href="#i-won"/></svg></div><h2>가격</h2><span class="sub">큰 액자 50% 할인가</span></div>
     <div class="body">
       <div id="pcalc"></div>
-      <div class="sec">액자 크기</div>
-      <div class="glass" style="padding:4px 2px" id="pfr"></div>
+      <div id="pext"></div>
     </div>
   </section>
 
@@ -388,7 +387,7 @@ setInterval(function(){if(!document.hidden)loadNow()},5000);
 function drawPrice(){
   if(!window.PriceCalc){$("pcalc").innerHTML='<div class="empty">계산기를 불러오지 못했어요</div>';return}
   PriceCalc.mount($("pcalc"));
-  $("pfr").innerHTML=PriceCalc.F.slice(1).map(function(x){return '<div class="pr"><span>'+x.n+' <span class="m">'+x.cm+'cm</span></span><b>'+(x.p!==x.d?'<s class="m" style="font-weight:400;margin-right:6px">'+(x.p/10000)+'만</s>':'')+(x.d/10000)+'만</b></div>'}).join("");
+  PriceCalc.extras($("pext"));
 }
 drawPrice();
 drawLogin();

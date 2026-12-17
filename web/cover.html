@@ -51,7 +51,7 @@ h2{margin:0;font-size:26px}
 <div id="main"></div>
 <div class="grid" id="price" style="margin-top:14px;--ac:#FF8A7A;--mu:var(--sub)">
   <div class="card"><div class="ch">₩ 가격 계산<span class="up">큰 액자 50% 할인가</span></div><div id="pcalc" style="margin-top:10px"></div></div>
-  <div class="card"><div class="ch">🖼 액자 크기 · 가격</div><div id="pfr"></div><div class="sec">자주 묻는 조합</div><div id="pco"></div></div>
+  <div class="card"><div id="pext" style="margin-top:-18px"></div></div>
 </div>
 
 <script src="pricecalc.js"></script>
@@ -196,8 +196,7 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden&&Dat
   if(!window.PriceCalc){$("price").style.display="none";return}
   var P=PriceCalc,W=P.W;
   P.mount($("pcalc"));
-  $("pfr").innerHTML=P.F.slice(1).map(function(x){return '<div class="row" style="cursor:default"><div class="x"><div class="n">'+x.n+'</div><div class="d">'+(x.in!=='—'?x.in+'인치 · ':'')+x.cm+'cm</div></div><div style="text-align:right;font-variant-numeric:tabular-nums">'+(x.p!==x.d?'<div class="m" style="text-decoration:line-through">'+W(x.p)+'</div>':'')+'<b style="color:#FF8A7A">'+W(x.d)+'</b></div></div>'}).join("");
-  $("pco").innerHTML=P.C.map(function(c){return '<div class="row" style="cursor:default"><div class="x"><div class="n" style="font-weight:500">'+c[0]+'</div></div><b style="color:#FF8A7A;font-variant-numeric:tabular-nums">'+W(P.calc(c[1],c[2],c[3],c[4],false,c[5]).t)+'원</b></div>'}).join("");
+  P.extras($("pext"));
 })();
 if(L("crm_ref"))drawMain();else drawLogin();
 </script>

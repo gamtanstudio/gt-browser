@@ -10,6 +10,7 @@
 <style>
 :root{--tx:#F1F3F5;--sub:#9AA3AE;--acc:#F2B84B;--blu:#7DB3FF}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#0E1116}
 html,body{margin:0;min-height:100%;color:var(--tx);font-family:"Noto Sans KR","Noto Sans CJK KR",sans-serif}
 body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%) fixed;padding:calc(env(safe-area-inset-top) + 26px) 22px 40px}
 .top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
@@ -48,7 +49,12 @@ h2{margin:0;font-size:26px}
   <span class="clk" id="clk"></span>
 </div>
 <div id="main"></div>
+<div class="grid" id="price" style="margin-top:14px;--ac:#FF8A7A;--mu:var(--sub)">
+  <div class="card"><div class="ch">₩ 가격 계산<span class="up">큰 액자 50% 할인가</span></div><div id="pcalc" style="margin-top:10px"></div></div>
+  <div class="card"><div class="ch">🖼 액자 크기 · 가격</div><div id="pfr"></div><div class="sec">자주 묻는 조합</div><div id="pco"></div></div>
+</div>
 
+<script src="pricecalc.js"></script>
 <script>
 var CRM={u:"https://kpznjpyovlkcstzvqdtb.supabase.co",k:"sb_publishable_vwhSzLw9E0cbEBXvP3s78Q_OokdDj00",p:"crm",dom:"gamtan.studio"};
 var CRM_URL="https://gamtanstudio.github.io/gamtan-crm/";
@@ -185,6 +191,14 @@ function refresh(){if(!$("shoot"))return;last=Date.now();loadShoot();loadCalls()
 tick();setInterval(tick,20000);
 setInterval(function(){if(!document.hidden&&Date.now()-last>60000)refresh()},15000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()-last>30000)refresh()});
+/* ---------- 가격 (로그인 없이) ---------- */
+(function(){
+  if(!window.PriceCalc){$("price").style.display="none";return}
+  var P=PriceCalc,W=P.W;
+  P.mount($("pcalc"));
+  $("pfr").innerHTML=P.F.slice(1).map(function(x){return '<div class="row" style="cursor:default"><div class="x"><div class="n">'+x.n+'</div><div class="d">'+(x.in!=='—'?x.in+'인치 · ':'')+x.cm+'cm</div></div><div style="text-align:right;font-variant-numeric:tabular-nums">'+(x.p!==x.d?'<div class="m" style="text-decoration:line-through">'+W(x.p)+'</div>':'')+'<b style="color:#FF8A7A">'+W(x.d)+'</b></div></div>'}).join("");
+  $("pco").innerHTML=P.C.map(function(c){return '<div class="row" style="cursor:default"><div class="x"><div class="n" style="font-weight:500">'+c[0]+'</div></div><b style="color:#FF8A7A;font-variant-numeric:tabular-nums">'+W(P.calc(c[1],c[2],c[3],c[4],false,c[5]).t)+'원</b></div>'}).join("");
+})();
 if(L("crm_ref"))drawMain();else drawLogin();
 </script>
 </body>

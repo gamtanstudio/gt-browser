@@ -92,28 +92,11 @@ details[open] summary{color:var(--red)}.sc{padding:0 4px 14px;font-size:16px;lin
 </tbody></table>
 <p class="note">예약금 10만원(증명 제외) · 택배 로젠 7,000원 · 정기휴무 화·수</p>
 </main>
+<script src="pricecalc.js"></script>
 <script>
 {
 const W=n=>n.toLocaleString('ko-KR');
-const F=[
-{id:'',n:'없음',p:0,d:0},
-{id:'57',n:'5×7 (5알)',in:'5×7',cm:'13×18',p:30000,d:30000},
-{id:'810',n:'8×10 (8알)',in:'8×10',cm:'20×25',p:50000,d:50000},
-{id:'11r',n:'11R (11알)',in:'11×14',cm:'28×36',p:500000,d:250000},
-{id:'16r',n:'16R (16알)',in:'16×20',cm:'41×51',p:700000,d:350000},
-{id:'20r',n:'20R (20알)',in:'20×24',cm:'51×61',p:800000,d:400000},
-{id:'20s',n:'20R 슬림',in:'20×24',cm:'51×61',p:800000,d:400000},
-{id:'cv',n:'100×70 캔버스',in:'—',cm:'100×70',p:1200000,d:600000},
-{id:'al',n:'8×11 앨범',in:'8×11',cm:'20×28',p:3000000,d:3000000}];
-const P=[
-{id:'simple',n:'감탄 심플패밀리',base:'100,000 (성인2)',add:'성인 +50,000 · 자녀 +30,000 · 반려 +30,000',inc:'5×7 액자, 원본 30컷+'},
-{id:'story',n:'감탄스토리',base:'250,000 (성인2)',add:'성인 +100,000 · 자녀 +50,000 · 반려 +50,000',inc:'8×10 액자, 원본 100컷+ (촬영+원본 80만 상한)'},
-{id:'big',n:'대가족 STORY',base:'450,000 (4인)',add:'1인 +50,000 · 반려 +50,000',inc:'전체 원본 + 금액별 액자 (60만↓ 8×10 / 60만 11×14 / 80만 16×20 / 100만 20×24 / 120만 캔버스)'},
-{id:'grow',n:'가족성장 (1년분)',base:'150,000 (자녀1)',add:'자녀 1명 +20,000 · 백일·돌 +100,000',inc:'8×10 액자, 전체 원본'},
-{id:'kids',n:'베이비&키즈 프로필',base:'150,000 (1인)',add:'—',inc:'5×7 액자, 원본 50컷+'},
-{id:'prof',n:'감탄 프로필',base:'200,000 (1인)',add:'—',inc:'보정 2컷, 액자 없음'},
-{id:'jang',n:'부모님 장수 프로필',base:'200,000 (1인)',add:'—',inc:'11×14 액자 (파일 없음)'},
-{id:'fr',n:'우정 촬영',base:'100,000 + 1인 60,000',add:'—',inc:'1인당 5×7 액자, 전체 원본'}];
+const F=PriceCalc.F,P=PriceCalc.P;
 const $=i=>document.getElementById(i);
 $('p').innerHTML=P.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');
 const fo=F.map(x=>`<option value="${x.id}">${x.n}${x.p?' — '+W(x.d)+'원':''}</option>`).join('');
@@ -121,20 +104,7 @@ $('f1').innerHTML=fo;$('f2').innerHTML=fo;
 $('ft').innerHTML=F.slice(1).map(x=>`<tr><td>${x.n}</td><td>${x.in}</td><td>${x.cm}</td><td class="n">${x.p!==x.d?'<s>'+W(x.p)+'</s>':W(x.p)}</td><td class="n ${x.p!==x.d?'red':''}">${W(x.d)}</td></tr>`).join('');
 $('pt').innerHTML=P.map(x=>`<tr><td>${x.n}</td><td>${x.base}</td><td>${x.add}</td><td>${x.inc}</td></tr>`).join('');
 const N=i=>Math.max(0,parseInt($(i).value)||0);
-function calc(id,a,k,pet,bd,fs){
- const L=[];let note='';
- if(id==='simple'){L.push(['심플패밀리 기본 (성인2)',100000]);if(a>2)L.push([`성인 ${a-2}인 추가`,(a-2)*50000]);if(k)L.push([`자녀 ${k}인 추가`,k*30000]);if(pet)L.push([`반려동물 ${pet}`,pet*30000]);}
- if(id==='story'){let s=250000;L.push(['감탄스토리 기본 (성인2)',250000]);if(a>2){L.push([`성인 ${a-2}인 추가`,(a-2)*100000]);s+=(a-2)*100000}if(k){L.push([`자녀 ${k}인 추가`,k*50000]);s+=k*50000}if(pet){L.push([`반려동물 ${pet}`,pet*50000]);s+=pet*50000}if(s>800000)L.push(['80만원 상한 적용',800000-s]);}
- if(id==='big'){const t=a+k;L.push(['대가족 STORY 4인 기본',450000]);if(t>4)L.push([`${t-4}인 추가`,(t-4)*50000]);if(pet)L.push([`반려동물 ${pet}`,pet*50000]);const s=L.reduce((m,x)=>m+x[1],0);note='포함 액자: '+(s>=1200000?'대형 캔버스':s>=1000000?'20×24':s>=800000?'16×20':s>=600000?'11×14':'8×10');}
- if(id==='grow'){const c=Math.max(1,k);L.push([`가족성장 ${2+c}인 (자녀 ${c}명) · 1년분`,150000+(c-1)*20000]);if(bd)L.push(['백일·돌 회차',100000]);note='성인 2인 + 자녀 수로 계산';}
- if(id==='kids'){L.push(['베이비&키즈 프로필 (1인)',150000]);}
- if(id==='prof'){L.push(['감탄 프로필 (1인)',200000]);}
- if(id==='jang'){L.push(['부모님 장수 프로필',200000]);}
- if(id==='fr'){const t=a+k;L.push(['우정 기본',100000]);if(t)L.push([`${t}인 × 60,000`,t*60000]);}
- for(const f of fs){const x=F.find(y=>y.id===f);if(x&&x.p)L.push([`${x.n} 추가`,x.d]);}
- if(id==='big'&&fs.some(f=>f))note+=' · 대가족에 액자 추가는 실장님 확인';
- return {L,t:L.reduce((m,x)=>m+x[1],0),note};
-}
+const calc=PriceCalc.calc;
 let last='';
 function draw(){
  const id=$('p').value;$('bdl').style.display=id==='grow'?'flex':'none';
@@ -146,7 +116,7 @@ function draw(){
 }
 document.addEventListener('input',draw);document.addEventListener('change',draw);
 $('cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(last);$('cpm').textContent='복사됨'}catch(e){$('cpm').textContent='복사 안 됨 — 직접 선택해 주세요'}});
-const C=[['성인 5인 심플 + 20R','simple',5,0,0,['20r']],['성인 5인 스토리 + 20R','story',5,0,0,['20r']],['성인 5인 스토리 + 16R','story',5,0,0,['16r']],['4인(성인2·자녀2) 스토리 + 11R','story',2,2,0,['11r']],['4인(성인2·자녀2) 심플 + 8×10','simple',2,2,0,['810']]];
+const C=PriceCalc.C;
 $('ct').innerHTML=C.map(c=>`<tr><td>${c[0]}</td><td class="n red">${W(calc(c[1],c[2],c[3],c[4],false,c[5]).t)}원</td></tr>`).join('');
 draw();
 }

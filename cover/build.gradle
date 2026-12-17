@@ -10,8 +10,8 @@ android {
         applicationId "com.gtman.cover"
         minSdk 28
         targetSdk 34
-        versionCode 7
-        versionName "1.6"
+        versionCode 8
+        versionName "1.7"
     }
 
     signingConfigs {
@@ -26,6 +26,12 @@ android {
     buildTypes {
         debug {
             signingConfig signingConfigs.gt
+        }
+    }
+
+    sourceSets {
+        main {
+            assets.srcDirs += ['../shared/assets']
         }
     }
 

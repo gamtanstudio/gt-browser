@@ -164,10 +164,9 @@ input:focus{border-color:rgba(255,255,255,.3)}
   <section class="card" id="c-price">
     <div class="hd"><div class="ico"><svg><use href="#i-won"/></svg></div><h2>가격</h2><span class="sub">큰 액자 50% 할인가</span></div>
     <div class="body">
-      <div class="glass" style="padding:4px 2px"><div class="pr"><span>5×7 (5알) <span class="m">13×18cm</span></span><b>3만</b></div><div class="pr"><span>8×10 (8알) <span class="m">20×25cm</span></span><b>5만</b></div><div class="pr"><span>11R <span class="m">28×36cm</span></span><b>25만</b></div><div class="pr"><span>16R <span class="m">41×51cm</span></span><b>35만</b></div><div class="pr"><span>20R · 20R 슬림 <span class="m">51×61cm</span></span><b>40만</b></div><div class="pr"><span>캔버스 <span class="m">100×70cm</span></span><b>60만</b></div></div>
-      <div class="sec">자주 묻는 조합</div>
-      <div class="glass" style="padding:4px 2px"><div class="pr"><span>성인 5인 심플 + 20R</span><b>65만</b></div><div class="pr"><span>성인 5인 스토리 + 20R</span><b>95만</b></div><div class="pr"><span>성인 5인 스토리</span><b>55만</b></div><div class="pr"><span>성인 5인 심플</span><b>25만</b></div></div>
-      <div class="btns"><span class="btn y" onclick="GT.url('https://gamtanstudio.github.io/gt-browser/jw/price.html')">계산기 열기</span></div>
+      <div id="pcalc"></div>
+      <div class="sec">액자 크기</div>
+      <div class="glass" style="padding:4px 2px" id="pfr"></div>
     </div>
   </section>
 
@@ -183,6 +182,7 @@ input:focus{border-color:rgba(255,255,255,.3)}
 </div>
 <div id="dots"></div>
 
+<script src="pricecalc.js"></script>
 <script>
 /* ---------- 공통 ---------- */
 var CRM={u:"https://kpznjpyovlkcstzvqdtb.supabase.co",k:"sb_publishable_vwhSzLw9E0cbEBXvP3s78Q_OokdDj00",p:"crm",dom:"gamtan.studio"};
@@ -384,6 +384,13 @@ window.onShow=function(){if(Date.now()-last>30000)refresh();else loadNow()};
 setInterval(function(){if(!document.hidden)refresh()},60000);
 setInterval(function(){if(!document.hidden)loadNow()},5000);
 
+/* ---------- 가격 (카드 안 계산기) ---------- */
+function drawPrice(){
+  if(!window.PriceCalc){$("pcalc").innerHTML='<div class="empty">계산기를 불러오지 못했어요</div>';return}
+  PriceCalc.mount($("pcalc"));
+  $("pfr").innerHTML=PriceCalc.F.slice(1).map(function(x){return '<div class="pr"><span>'+x.n+' <span class="m">'+x.cm+'cm</span></span><b>'+(x.p!==x.d?'<s class="m" style="font-weight:400;margin-right:6px">'+(x.p/10000)+'만</s>':'')+(x.d/10000)+'만</b></div>'}).join("");
+}
+drawPrice();
 drawLogin();
 setTimeout(function(){deck.scrollLeft=(+L("card")||0)*deck.clientWidth;dots()},50);
 refresh();

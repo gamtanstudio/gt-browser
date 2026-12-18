@@ -36,6 +36,15 @@ var css=`
 .st-prog{font-size:14px;color:#F2B84B;margin:2px 2px 10px}
 .st-msg{font-size:14px;color:#9AA3AE;margin:8px 2px}
 .st-msg.err{color:#FF9A9A}
+.st-lb{font-size:13px;color:#9AA3AE;margin:14px 2px 6px}
+.st-met{padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);margin-bottom:10px}
+.st-met:active{background:rgba(255,255,255,.12)}
+.st-met .h{display:flex;align-items:center;gap:8px}
+.st-met .h b{flex:1;font-size:17px;word-break:break-word}
+.st-met .due{font-size:12px;padding:3px 9px;border-radius:10px;background:rgba(242,184,75,.18);color:#F2B84B;font-weight:700;white-space:nowrap}
+.st-met .w{font-size:13px;color:#9AA3AE;margin-top:4px}
+.st-met .t{font-size:15px;line-height:1.55;margin-top:8px;white-space:pre-wrap;word-break:break-word}
+.st-met .n{font-size:14px;color:#F2B84B;margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,.08);word-break:break-word}
 /* 프롬프터 */
 .pr{position:fixed;inset:0;background:#000;z-index:9;display:none;flex-direction:column;color:#f5f5f5}
 .pr.on{display:flex}
@@ -208,7 +217,7 @@ window.openTodayStudy=function(){
 };
 function top(t,back){$("stTitle").textContent=t;$("stX").textContent=back?"‹":"✕";$("stX").onclick=back||closeStudy}
 function showHome(){
-  syncAll();
+  afterLogin=null;syncAll();
   top("연구·집회");var b=$("stBody");b.innerHTML="";
   var r0=E("div","st-row");
   var s1=E("div","st-btn y","📖 개인 연구");
@@ -237,11 +246,11 @@ function showHome(){
   var cp=E("div","st-btn b","📋 복사한 원고 저장");cp.onclick=saveFromClip;
   r3.appendChild(nw);r3.appendChild(cp);box.appendChild(r3);
   var lst=E("div");box.appendChild(lst);lst.appendChild(E("div","st-msg","불러오는 중…"));
-  api("GET","jw_scripts?select=id,kind,title,meet_date,updated_at&kind=not.in.(study,card)&order=updated_at.desc&limit=200",null,function(s,j){
+  api("GET","jw_scripts?select=id,kind,title,tag,meet_date,updated_at&kind=not.in.(study,card)&order=updated_at.desc&limit=200",null,function(s,j){
     lst.innerHTML="";
     if(s===401){logout();showHome();return}
     if(s!==200||!j){lst.appendChild(E("div","st-msg err","인터넷 연결을 확인해 주세요"));return}
-    list=j;if(!j.length)lst.appendChild(E("div","st-msg","아직 저장한 원고가 없어요"));
+    j=j.filter(function(it){return it.tag!==MET});list=j;if(!j.length)lst.appendChild(E("div","st-msg","아직 저장한 원고가 없어요"));
     j.forEach(function(it){
       var e=E("div","st-item");e.appendChild(E("div","k",kname(it.kind)));e.appendChild(E("div","t",it.title||"(제목 없음)"));
       e.appendChild(E("div","d",it.meet_date?it.meet_date.slice(5).replace("-","/"):""));
@@ -261,14 +270,14 @@ function loginBox(box){
   li.onclick=function(){
     msg.className="st-msg";msg.textContent="로그인 중…";
     req("POST","/auth/v1/token?grant_type=password",{email:em.value.trim(),password:pw.value},false,function(s,j){
-      if(s===200&&j&&j.access_token){saveTok(j);S.email=em.value.trim();L("jw_email",S.email);if(!flushPending())showHome()}
+      if(s===200&&j&&j.access_token){saveTok(j);S.email=em.value.trim();L("jw_email",S.email);if(!flushPending())(afterLogin||showHome)()}
       else{msg.className="st-msg err";msg.textContent=(j&&(j.error_description||j.msg))||"로그인이 안 됐어요"}
     });
   };
   su.onclick=function(){
     msg.className="st-msg";msg.textContent="가입 중…";
     req("POST","/auth/v1/signup",{email:em.value.trim(),password:pw.value},false,function(s,j){
-      if(j&&j.access_token){saveTok(j);S.email=em.value.trim();L("jw_email",S.email);showHome();return}
+      if(j&&j.access_token){saveTok(j);S.email=em.value.trim();L("jw_email",S.email);(afterLogin||showHome)();return}
       if(s===200){msg.textContent="메일함에서 확인 메일의 링크를 한 번 누른 뒤, 여기서 로그인해 주세요."}
       else{msg.className="st-msg err";msg.textContent=(j&&(j.msg||j.error_description))||"가입이 안 됐어요"}
     });
@@ -344,6 +353,86 @@ function showStudy(){
     });
   });
 }
+/* ---------- 만난 분 메모 (봉사에서 만난 분) — jw_scripts: kind=note, tag=met, 로그인한 본인만 ---------- */
+var MET="met",afterLogin=null,metF=null;
+function metData(it){var o=null;try{o=JSON.parse(it.body||"")}catch(e){}if(!o||typeof o!=="object")o={t:it.body||""};return {p:o.p||"",t:o.t||"",n:o.n||""}}
+function addDays(n){var d=new Date();d.setDate(d.getDate()+n);return ymd(d)}
+function metDue(it){return !!it.meet_date&&it.meet_date<=addDays(6)}
+function metBadge(it){if(!it.meet_date)return "";if(it.meet_date<=ymd(new Date()))return "갈 차례";if(it.meet_date<=addDays(6))return "이번 주";return it.meet_date.slice(5).replace("-","/")}
+function metDay(it){var d=new Date(it.created_at||it.updated_at||Date.now());return (d.getMonth()+1)+"월 "+d.getDate()+"일"}
+function openMet(){sheet.classList.add("on");showMet()}
+function showMet(){
+  afterLogin=null;top("만난 분");var b=$("stBody");b.innerHTML="";
+  if(!S.ref){afterLogin=showMet;loginBox(b);return}
+  var r=E("div","st-row");r.style.marginBottom="12px";
+  var nw=E("div","st-btn y","＋ 새 메모");nw.onclick=function(){editMet(null)};
+  var f1=E("div","st-btn","다시 갈 차례"),f2=E("div","st-btn","전체");
+  r.appendChild(nw);r.appendChild(f1);r.appendChild(f2);b.appendChild(r);
+  var lst=E("div");b.appendChild(lst);lst.appendChild(E("div","st-msg","불러오는 중…"));
+  api("GET","jw_scripts?select=*&kind=eq.note&tag=eq."+MET+"&order=updated_at.desc&limit=500",null,function(s,j){
+    if(s===401){logout();showMet();return}
+    lst.innerHTML="";
+    if(s!==200||!j){lst.appendChild(E("div","st-msg err","인터넷 연결을 확인해 주세요"));return}
+    j=j.filter(function(it){return it.kind==="note"&&it.tag===MET});
+    j.sort(function(a,c){var x=a.meet_date||"9999",y=c.meet_date||"9999";return x===y?(c.updated_at||"").localeCompare(a.updated_at||""):x.localeCompare(y)});
+    if(metF===null)metF=j.some(metDue)?"due":"all";
+    function draw(){
+      f1.className="st-btn"+(metF==="due"?" b":"");f2.className="st-btn"+(metF==="all"?" b":"");
+      lst.innerHTML="";var rows=metF==="due"?j.filter(metDue):j;
+      if(!rows.length)lst.appendChild(E("div","st-msg",j.length?"다시 갈 차례인 분이 없어요":"아직 적은 메모가 없어요"));
+      rows.forEach(function(it){
+        var d=metData(it),e=E("div","st-met"),h=E("div","h");
+        h.appendChild(E("b",null,it.title||"(이름 없음)"));var bd=metBadge(it);if(bd)h.appendChild(E("span","due",bd));e.appendChild(h);
+        e.appendChild(E("div","w",(d.p?d.p+" · ":"")+metDay(it)));
+        if(d.t)e.appendChild(E("div","t",d.t));
+        if(d.n)e.appendChild(E("div","n","다음에: "+d.n));
+        e.onclick=function(){editMet(it)};lst.appendChild(e);
+      });
+    }
+    f1.onclick=function(){metF="due";draw()};f2.onclick=function(){metF="all";draw()};
+    draw();
+  });
+}
+function editMet(it){
+  top(it?"메모 고치기":"새 메모",showMet);var b=$("stBody");b.innerHTML="";var d=it?metData(it):{p:"",t:"",n:""};
+  function fld(lb,el){b.appendChild(E("div","st-lb",lb));b.appendChild(el);return el}
+  var pl=fld("어디서",E("input","st-in"));pl.value=d.p;
+  var who=fld("누구",E("input","st-in"));who.value=it?(it.title||""):"";
+  var tk=fld("나눈 이야기",E("textarea","st-in"));tk.style.minHeight="96px";tk.style.lineHeight="1.6";tk.value=d.t;
+  var nx=fld("다음에 보여 줄 것",E("input","st-in"));nx.value=d.n;
+  b.appendChild(E("div","st-lb","다시 갈 때"));
+  var when=it?(it.meet_date||null):addDays(7);
+  var opts=[["1주 뒤",addDays(7)],["2주 뒤",addDays(14)],["한 달 뒤",addDays(30)],["안 정함",null]];
+  if(it&&it.meet_date&&!opts.some(function(o){return o[1]===it.meet_date}))opts.unshift([it.meet_date.slice(5).replace("-","/")+" 그대로",it.meet_date]);
+  var rw=E("div","st-row"),btns=opts.map(function(o){var x=E("div","st-btn",o[0]);x.onclick=function(){when=o[1];mark()};rw.appendChild(x);return x});
+  function mark(){btns.forEach(function(x,i){x.className="st-btn"+(opts[i][1]===when?" y":"")})}
+  mark();b.appendChild(rw);
+  var msg=E("div","st-msg"),r2=E("div","st-row");r2.style.marginTop="18px";
+  var sv=E("div","st-btn y","저장");r2.appendChild(sv);
+  if(it){var dl=E("div","st-btn r","삭제");r2.appendChild(dl);
+    dl.onclick=function(){if(!confirm("이 메모를 지울까요? 되돌릴 수 없어요."))return;
+      api("DELETE","jw_scripts?id=eq."+it.id,null,function(s){if(s>=200&&s<300)showMet();else{msg.className="st-msg err";msg.textContent="지우지 못했어요"}})}}
+  b.appendChild(r2);b.appendChild(msg);
+  sv.onclick=function(){
+    var p=pl.value.trim(),w=who.value.trim(),t=tk.value.trim(),n=nx.value.trim();
+    if(!p&&!w&&!t&&!n){msg.className="st-msg err";msg.textContent="적은 내용이 없어요";return}
+    var body={title:w||p||"(이름 없음)",kind:"note",tag:MET,meet_date:when,body:JSON.stringify({p:p,t:t,n:n}),updated_at:new Date().toISOString()};
+    msg.className="st-msg";msg.textContent="저장 중…";
+    var cb=function(s,j){if(s>=200&&s<300){metF="all";showMet()}else{msg.className="st-msg err";msg.textContent=s===0?"인터넷 연결을 확인해 주세요 (글은 그대로 있어요)":"저장이 안 됐어요"}};
+    if(it)api("PATCH","jw_scripts?id=eq."+it.id,body,cb);else api("POST","jw_scripts",body,cb);
+  };
+}
+/* 첫 화면 「사람별」 제목 줄 오른쪽에 버튼 */
+function addMetEntry(){
+  var h=$("hPeople");if(!h||$("metEntry"))return;
+  h.style.display="flex";h.style.alignItems="center";
+  var x=E("span",null,"만난 분");x.id="metEntry";
+  x.style.cssText="margin-left:auto;letter-spacing:0;font-size:14px;padding:7px 14px;border-radius:18px;background:rgba(242,184,75,.14);border:1px solid rgba(242,184,75,.35);color:#F2B84B;cursor:pointer";
+  x.onclick=function(ev){ev.stopPropagation();openMet()};h.appendChild(x);
+}
+(function(){var rs=window.renderSvc;if(typeof rs==="function")window.renderSvc=function(){var v=rs.apply(this,arguments);addMetEntry();return v}})();
+addMetEntry();
+window.openMet=openMet;
 var DRAWERS={meet:["🗂 이야기 서랍","회중"],svc:["🚪 봉사 서랍","봉사"],shep:["💛 양치는 방문","양치"]};
 function cardCat(it){var t=it.tag||"";return t==="봉사"?"svc":t==="양치"?"shep":"meet"}
 function drawerBtns(back){return ["meet","svc","shep"].map(function(c){var x=E("div","st-btn",DRAWERS[c][0]);x.onclick=function(){if(!S.ref){toast("로그인이 필요해요");return}showCards(back,c)};return x})}

@@ -73,7 +73,7 @@ public final class Updater {
         try {
             new AlertDialog.Builder(a)
                     .setTitle("새 버전이 있어요")
-                    .setMessage("GT 커버 " + (ver.isEmpty() ? "" : ver + " ") + "업데이트할까요?")
+                    .setMessage("감탄커버 " + (ver.isEmpty() ? "" : ver + " ") + "업데이트할까요?")
                     .setPositiveButton("업데이트", (d, w) -> install(a))
                     .setNegativeButton("나중에", (d, w) ->
                             prefs(a).edit().putLong("snooze", System.currentTimeMillis() + LATER).apply())

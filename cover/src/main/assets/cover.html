@@ -101,23 +101,6 @@ input:focus{border-color:rgba(255,255,255,.3)}
 </svg>
 <div id="deck">
 
-  <section class="card" id="c-jw">
-    <div class="clock"><b id="clk"></b><span id="jwDate"></span></div>
-    <div class="body">
-      <div class="vbox" onclick="tg('vMore')">
-        <div class="verse" id="vS">불러오는 중…</div>
-        <div class="ref" id="vR"></div>
-        <div class="more" id="vMore"></div>
-      </div>
-      <div class="sec">오늘의 개인 연구</div>
-      <div id="study" class="glass"><div class="empty">불러오는 중…</div></div>
-      <div class="btns">
-        <span class="btn" onclick="GT.jw()">JW 봉사</span>
-        <span class="btn" onclick="GT.url(verseUrl(new Date()))">wol.jw.org</span>
-      </div>
-    </div>
-  </section>
-
   <section class="card" id="c-shoot">
     <div class="hd"><div class="ico"><svg><use href="#i-cam"/></svg></div><h2>촬영 일정</h2><span class="sub" id="shootUp"></span></div>
     <div class="body" id="shoot"><div class="empty">불러오는 중…</div></div>
@@ -133,34 +116,6 @@ input:focus{border-color:rgba(255,255,255,.3)}
     <div class="body" id="calls"><div class="empty">불러오는 중…</div></div>
   </section>
 
-  <section class="card" id="c-tube">
-    <div class="hd"><div class="ico"><svg><use href="#i-tube"/></svg></div><h2>GT 튜브</h2></div>
-    <div class="player">
-      <div class="art" id="tubeArt" onclick="GT.open('tube')"><svg><use href="#i-tube"/></svg></div>
-      <div class="ptitle" id="tubeT" onclick="GT.open('tube')">재생 중인 영상 없음</div>
-      <div class="partist" id="tubeA"></div>
-      <div class="ctrl">
-        <div class="cb" onclick="cmd('tube','prev')"><svg><use href="#i-prev"/></svg></div>
-        <div class="cb big" id="tubeP" onclick="toggle('tube')"><svg><use href="#i-play"/></svg></div>
-        <div class="cb" onclick="cmd('tube','next')"><svg><use href="#i-next"/></svg></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="card" id="c-music">
-    <div class="hd"><div class="ico"><svg><use href="#i-music"/></svg></div><h2>GT 뮤직</h2></div>
-    <div class="player">
-      <div class="art" id="musicArt" onclick="GT.open('music')"><svg><use href="#i-music"/></svg></div>
-      <div class="ptitle" id="musicT" onclick="GT.open('music')">재생 중인 곡 없음</div>
-      <div class="partist" id="musicA"></div>
-      <div class="ctrl">
-        <div class="cb" onclick="cmd('music','prev')"><svg><use href="#i-prev"/></svg></div>
-        <div class="cb big" id="musicP" onclick="toggle('music')"><svg><use href="#i-play"/></svg></div>
-        <div class="cb" onclick="cmd('music','next')"><svg><use href="#i-next"/></svg></div>
-      </div>
-    </div>
-  </section>
-
   <section class="card" id="c-price">
     <div class="hd"><div class="ico"><svg><use href="#i-won"/></svg></div><h2>가격</h2><span class="sub">큰 액자 50% 할인가</span></div>
     <div class="body">
@@ -174,8 +129,6 @@ input:focus{border-color:rgba(255,255,255,.3)}
     <div class="body">
       <div class="sec" style="margin-top:4px">감탄 CRM</div>
       <div id="crmBox"></div>
-      <div class="sec">GT 뮤직 서버</div>
-      <div id="jwBox"></div>
     </div>
   </section>
 </div>
@@ -330,6 +283,7 @@ function loadCalls(){
 var PLAY={tube:false,music:false};
 window.loadNow=loadNow;
 function loadNow(){
+  if(!$("tubeT"))return;
   ["tube","music"].forEach(function(w){
     var o=null;try{o=JSON.parse(GT.now(w)||"null")}catch(e){}
     var empty=w==="tube"?"재생 중인 영상 없음":"재생 중인 곡 없음";
@@ -349,7 +303,7 @@ function toggle(w){
 
 /* ---------- 로그인 화면 ---------- */
 function drawLogin(){
-  [[CRM,"crmBox","아이디","text"],[JW,"jwBox","이메일","email"]].forEach(function(x){
+  [[CRM,"crmBox","아이디","text"]].forEach(function(x){
     var S=x[0],box=$(x[1]),who=L(S.p+"_who");
     if(L(S.p+"_ref")){
       box.innerHTML='<div class="row"><div class="x"><div class="n g">로그인됨</div><div class="d">'+esc(S===CRM?String(who||"").replace("@"+CRM.dom,""):who)+'</div></div><span class="btn" id="'+S.p+'Out">로그아웃</span></div>';
@@ -376,12 +330,10 @@ function goCard(id){var el=$(id);deck.scrollTo({left:el.offsetLeft,behavior:"smo
 window.addEventListener("resize",function(){deck.scrollLeft=(+L("card")||0)*deck.clientWidth});
 
 function tick(){var d=new Date();$("clk").textContent=pad(d.getHours())+":"+pad(d.getMinutes());$("jwDate").textContent=(d.getMonth()+1)+"월 "+d.getDate()+"일 "+DOW[d.getDay()]+"요일"}
-tick();setInterval(tick,10000);
 var last=0;
-function refresh(){last=Date.now();loadVerse();loadStudy();loadShoot();loadNews();loadCalls();loadNow()}
-window.onShow=function(){if(Date.now()-last>30000)refresh();else loadNow()};
+function refresh(){last=Date.now();loadShoot();loadNews();loadCalls()}
+window.onShow=function(){if(Date.now()-last>30000)refresh()};
 setInterval(function(){if(!document.hidden)refresh()},60000);
-setInterval(function(){if(!document.hidden)loadNow()},5000);
 
 /* ---------- 가격 (카드 안 계산기) ---------- */
 function drawPrice(){

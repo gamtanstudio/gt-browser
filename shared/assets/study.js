@@ -441,6 +441,7 @@ function showAsg(){
   afterLogin=null;top("임명");var b=$("stBody");b.innerHTML="";
   if(!S.ref){afterLogin=showAsg;loginBox(b);return}
   var r=E("div","st-row");r.style.marginBottom="12px";
+  var nw=E("div","st-btn y","＋ 새 임명");nw.onclick=function(){editAsg(null)};r.appendChild(nw);
   var fs=[["all","전체"],["시영","시영"],["주연","주연"]].map(function(f){var x=E("div","st-btn",f[1]);x.onclick=function(){asgF=f[0];draw()};r.appendChild(x);return x});
   b.appendChild(r);
   var lst=E("div");b.appendChild(lst);lst.appendChild(E("div","st-msg","불러오는 중…"));
@@ -460,8 +461,7 @@ function showAsg(){
         by[d].forEach(function(it){
           var a=asgData(it),rw=E("div","r"),j=E("div","j1",it.title||"");
           rw.appendChild(E("span","w"+(a.w==="주연"?" j":""),a.w||"?"));if(a.s)j.appendChild(E("div","j2",a.s));rw.appendChild(j);
-          rw.onclick=function(){if(!confirm(asgDate(d)+" · "+(a.w||"")+" · "+(it.title||"")+"\n이 임명을 지울까요?"))return;
-            api("DELETE","jw_scripts?id=eq."+it.id,null,function(s){if(s>=200&&s<300)showAsg();else toast("지우지 못했어요")})};
+          rw.onclick=function(){editAsg(it)};
           c.appendChild(rw);
         });
         lst.appendChild(c);
@@ -477,6 +477,33 @@ function showAsg(){
     rows.sort(function(a,c){return a.meet_date.localeCompare(c.meet_date)||(a.created_at||"").localeCompare(c.created_at||"")});
     draw();
   });
+}
+function editAsg(it){
+  top(it?"임명 고치기":"새 임명",showAsg);var b=$("stBody");b.innerHTML="";var a=it?asgData(it):{w:asgF==="주연"?"주연":"시영",m:"",s:""};
+  function fld(lb,el){b.appendChild(E("div","st-lb",lb));b.appendChild(el);return el}
+  function pick(lb,opts,cur,on){b.appendChild(E("div","st-lb",lb));var rw=E("div","st-row"),bs=opts.map(function(o){var x=E("div","st-btn",o);x.onclick=function(){cur=o;mk();on&&on(o)};rw.appendChild(x);return x});
+    function mk(){bs.forEach(function(x,i){x.className="st-btn"+(opts[i]===cur?" y":"")})}mk();b.appendChild(rw);return {get:function(){return cur},set:function(v){cur=v;mk()}}}
+  function mOf(d){var p=d.split("-"),g=new Date(+p[0],+p[1]-1,+p[2]).getDay();return g===0||g===6?"주말 집회":"주중 집회"}
+  var dt=fld("날짜",E("input","st-in"));dt.type="date";dt.value=it?it.meet_date:ymd(new Date());
+  var who=pick("누구",["시영","주연"],a.w||"시영");
+  var touched=!!(it&&a.m),mk=pick("집회",["주중 집회","주말 집회"],a.m||mOf(dt.value),function(){touched=true});
+  dt.onchange=function(){if(!touched&&dt.value)mk.set(mOf(dt.value))};
+  var job=fld("맡은 일",E("input","st-in"));job.value=it?(it.title||""):"";
+  var sub=fld("보조",E("input","st-in"));sub.value=(a.s||"").replace(/^보조:\s*/,"");
+  var msg=E("div","st-msg"),r2=E("div","st-row");r2.style.marginTop="18px";
+  var sv=E("div","st-btn y","저장");r2.appendChild(sv);
+  if(it){var dl=E("div","st-btn r","삭제");r2.appendChild(dl);
+    dl.onclick=function(){if(!confirm("이 임명을 지울까요? 되돌릴 수 없어요."))return;
+      api("DELETE","jw_scripts?id=eq."+it.id,null,function(s){if(s>=200&&s<300)showAsg();else{msg.className="st-msg err";msg.textContent="지우지 못했어요"}})}}
+  b.appendChild(r2);b.appendChild(msg);
+  sv.onclick=function(){
+    var t=job.value.trim(),sb=sub.value.trim();
+    if(!dt.value||!t){msg.className="st-msg err";msg.textContent="날짜와 맡은 일을 적어 주세요";return}
+    var body={title:t,kind:"note",tag:ASG,meet_date:dt.value,body:JSON.stringify({w:who.get(),m:mk.get(),s:sb?"보조: "+sb:""}),updated_at:new Date().toISOString()};
+    msg.className="st-msg";msg.textContent="저장 중…";
+    var cb=function(s){if(s>=200&&s<300){asgF="all";showAsg()}else{msg.className="st-msg err";msg.textContent=s===0?"인터넷 연결을 확인해 주세요 (글은 그대로 있어요)":"저장이 안 됐어요"}};
+    if(it)api("PATCH","jw_scripts?id=eq."+it.id,body,cb);else api("POST","jw_scripts",body,cb);
+  };
 }
 /* Claude가 임명을 넣을 때: jwAsgSave([{d:"2026-12-23",w:"시영",m:"주중 집회",t:"성경 낭독",s:"보조: …"}],cb) — 같은 날·사람·과제는 건너뜀 */
 window.jwAsgSave=function(list,cb){

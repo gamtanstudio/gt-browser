@@ -45,6 +45,18 @@ var css=`
 .st-met .w{font-size:13px;color:#9AA3AE;margin-top:4px}
 .st-met .t{font-size:15px;line-height:1.55;margin-top:8px;white-space:pre-wrap;word-break:break-word}
 .st-met .n{font-size:14px;color:#F2B84B;margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,.08);word-break:break-word}
+.st-fld{padding:14px 16px 4px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);margin-bottom:14px}
+.st-fld .h{display:flex;align-items:center;gap:8px;padding-bottom:12px}
+.st-fld .h b{font-size:15px;color:#F2B84B}
+.st-fld .h .wk{font-size:12px;padding:3px 9px;border-radius:10px;background:rgba(255,255,255,.1);font-weight:700}
+.st-fld .h .ed{margin-left:auto;font-size:14px;padding:8px 14px;border-radius:18px;border:1px solid rgba(255,255,255,.14);color:#C9D0D9}
+.st-fld .r{display:flex;gap:14px;padding:14px 0;border-top:1px solid rgba(255,255,255,.08)}
+.st-fld .k{width:44px;font-size:13px;color:#9AA3AE;padding-top:5px}
+.st-fld .v{flex:1;min-width:0;font-size:20px;font-weight:700;line-height:1.35;word-break:break-word}
+.st-fld .s{font-size:14px;color:#9AA3AE;font-weight:400;margin-top:3px}
+.st-big{min-height:58px;display:flex;align-items:center;justify-content:center;border-radius:16px;font-size:17px;font-weight:700;margin-bottom:12px}
+.st-big.z{background:#7DB3FF;color:#0B1626}
+.st-big.f{background:rgba(242,184,75,.14);border:1px solid rgba(242,184,75,.4);color:#F2B84B}
 .st-asg{padding:14px 16px 4px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);margin-bottom:10px}
 .st-asg .h{display:flex;align-items:center;gap:8px;padding-bottom:10px}
 .st-asg .h b{display:block;font-size:17px}
@@ -260,7 +272,7 @@ function showHome(){
     lst.innerHTML="";
     if(s===401){logout();showHome();return}
     if(s!==200||!j){lst.appendChild(E("div","st-msg err","인터넷 연결을 확인해 주세요"));return}
-    j=j.filter(function(it){return it.tag!==MET&&it.tag!==ASG});list=j;if(!j.length)lst.appendChild(E("div","st-msg","아직 저장한 원고가 없어요"));
+    j=j.filter(function(it){return it.tag!==MET&&it.tag!==ASG&&it.tag!==FLD});list=j;if(!j.length)lst.appendChild(E("div","st-msg","아직 저장한 원고가 없어요"));
     j.forEach(function(it){
       var e=E("div","st-item");e.appendChild(E("div","k",kname(it.kind)));e.appendChild(E("div","t",it.title||"(제목 없음)"));
       e.appendChild(E("div","d",it.meet_date?it.meet_date.slice(5).replace("-","/"):""));
@@ -364,7 +376,7 @@ function showStudy(){
   });
 }
 /* ---------- 만난 분 메모 (봉사에서 만난 분) — jw_scripts: kind=note, tag=met, 로그인한 본인만 ---------- */
-var MET="met",ASG="asg",afterLogin=null,metF=null;
+var MET="met",ASG="asg",FLD="fld",afterLogin=null,metF=null;
 function metData(it){var o=null;try{o=JSON.parse(it.body||"")}catch(e){}if(!o||typeof o!=="object")o={t:it.body||""};return {p:o.p||"",t:o.t||"",n:o.n||""}}
 function addDays(n){var d=new Date();d.setDate(d.getDate()+n);return ymd(d)}
 function metDue(it){return !!it.meet_date&&it.meet_date<=addDays(6)}
@@ -516,21 +528,91 @@ window.jwAsgSave=function(list,cb){
     api("POST","jw_scripts",add,function(s2,j2){cb&&cb({ok:s2>=200&&s2<300,status:s2,added:(j2&&j2.length)||0,skipped:list.length-add.length})});
   });
 };
-/* 첫 화면 「사람별」 제목 줄 오른쪽에 버튼 (임명 · 만난 분) */
+/* ---------- 필드 (봉사 나가기 전 요약) — jw_scripts: kind=note, tag=fld; 날짜 있는 줄=그날 내용, 날짜 없는 줄=줌 기본 링크 ---------- */
+function fldData(it){var o=null;try{o=JSON.parse(it.body||"")}catch(e){}if(!o||typeof o!=="object")o={};return {t:o.t||"",l:o.l||"",p:o.p||"",a:o.a||"",z:o.z||""}}
+function fldGo(u){u=(u||"").trim();if(!/^https?:\/\//i.test(u)){toast("링크를 확인해 주세요");return}if(window.GT&&GT.openExt)GT.openExt(u);else if(window.GT&&GT.open)GT.open(u);else window.open(u,"_blank")}
+function fldLoad(cb){
+  api("GET","jw_scripts?select=*&kind=eq.note&tag=eq."+FLD+"&order=meet_date.asc&limit=300",null,function(s,j){
+    if(s===401){cb(401);return}
+    if(s!==200||!j){cb(s||0);return}
+    j=j.filter(function(it){return it.kind==="note"&&it.tag===FLD});
+    cb(200,j.filter(function(it){return it.meet_date}).sort(function(a,c){return a.meet_date.localeCompare(c.meet_date)}),j.filter(function(it){return !it.meet_date})[0]||null);
+  });
+}
+function openFld(){sheet.classList.add("on");showFld()}
+function showFld(){
+  afterLogin=null;top("필드");var b=$("stBody");b.innerHTML="";
+  if(!S.ref){afterLogin=showFld;loginBox(b);return}
+  b.appendChild(E("div","st-msg","불러오는 중…"));
+  fldLoad(function(s,days,zrow){
+    if(s===401){logout();showFld();return}
+    b.innerHTML="";
+    if(s!==200){b.appendChild(E("div","st-msg err","인터넷 연결을 확인해 주세요"));return}
+    var today=ymd(new Date()),it=days.filter(function(x){return x.meet_date===today})[0]||null;
+    var nx=it?null:days.filter(function(x){return x.meet_date>today})[0]||null,d=it?fldData(it):null;
+    var zoom=(d&&d.z)||(zrow?fldData(zrow).z:"");
+    var c=E("div","st-fld"),h=E("div","h");h.appendChild(E("b",null,asgDate(today)));h.appendChild(E("span","wk","오늘"));
+    var ed=E("span","ed","고치기");ed.onclick=function(){editFld(it,today,zrow)};h.appendChild(ed);c.appendChild(h);
+    function row(k,v,sub){var r=E("div","r");r.appendChild(E("div","k",k));var x=E("div","v",v||"–");if(sub)x.appendChild(E("div","s",sub));r.appendChild(x);c.appendChild(r)}
+    if(d){row("시간",d.t,d.l?"인도자 "+d.l:"");row("짝",d.p);row("구역",d.a)}
+    else c.appendChild(E("div","st-msg","오늘 내용은 아직 없어요"));
+    b.appendChild(c);
+    var z=E("div","st-big z",zoom?"줌 참여":"줌 링크 넣기");z.onclick=function(){if(zoom)fldGo(zoom);else editFld(it,today,zrow)};b.appendChild(z);
+    var f=E("div","st-big f","Field Map 열기");f.onclick=function(){fldGo("https://chinese-territory-app.vercel.app/")};b.appendChild(f);
+    if(nx){var n=fldData(nx),m=E("div","st-msg","다음: "+asgDate(nx.meet_date)+(n.t?" · "+n.t:"")+(n.p?" · "+n.p:"")+(n.a?" · "+n.a:""));m.style.cssText="margin-top:16px;line-height:1.5";m.onclick=function(){editFld(nx,nx.meet_date,zrow)};b.appendChild(m)}
+  });
+}
+function editFld(it,date,zrow){
+  top("필드 고치기",showFld);var b=$("stBody");b.innerHTML="";
+  var zdef=zrow?fldData(zrow).z:"",all=null;
+  function fld(lb,id){b.appendChild(E("div","st-lb",lb));var el=E("input","st-in");el.id=id;el.setAttribute("aria-label",lb);b.appendChild(el);return el}
+  var dt=fld("날짜","fldDate");dt.type="date";dt.value=date;
+  var tm=fld("시간","fldTime"),ld=fld("인도자","fldLeader"),pt=fld("짝","fldPartner"),ar=fld("구역","fldArea"),zm=fld("줌 링크","fldZoom");zm.inputMode="url";
+  b.appendChild(E("div","st-lb","이 줌 링크는"));
+  var only=false,zr=E("div","st-row"),zb=["계속 쓰기","이 날만"].map(function(o,i){var x=E("div","st-btn",o);x.onclick=function(){only=!!i;mk()};zr.appendChild(x);return x});
+  function mk(){zb.forEach(function(x,i){x.className="st-btn"+((i===1)===only?" y":"")})}b.appendChild(zr);
+  function fill(row){it=row||null;var a=row?fldData(row):{t:"",l:"",p:"",a:"",z:""};tm.value=a.t;ld.value=a.l;pt.value=a.p;ar.value=a.a;zm.value=a.z||zdef;only=!!a.z;mk()}
+  fill(it);
+  dt.onchange=function(){if(!dt.value)return;var go=function(){var r=all.filter(function(x){return x.meet_date===dt.value})[0]||null;if(r)fill(r);else{it=null;zm.value=zdef;only=false;mk()}};
+    if(all)go();else fldLoad(function(s,days){if(s===200){all=days;go()}})};
+  var msg=E("div","st-msg"),r2=E("div","st-row");r2.style.marginTop="18px";
+  var sv=E("div","st-btn y","저장");sv.id="fldSave";r2.appendChild(sv);
+  var dl=E("div","st-btn r","삭제");r2.appendChild(dl);
+  dl.onclick=function(){if(!it){showFld();return}if(!confirm("이 날 내용을 지울까요? 되돌릴 수 없어요."))return;
+    api("DELETE","jw_scripts?id=eq."+it.id,null,function(s){if(s>=200&&s<300)showFld();else{msg.className="st-msg err";msg.textContent="지우지 못했어요"}})};
+  b.appendChild(r2);b.appendChild(msg);
+  sv.onclick=function(){
+    var z=zm.value.trim(),now=new Date().toISOString();
+    if(!dt.value){msg.className="st-msg err";msg.textContent="날짜를 골라 주세요";return}
+    if(z&&!/^https?:\/\//i.test(z)){msg.className="st-msg err";msg.textContent="줌 링크는 https:// 로 시작해야 해요";return}
+    var body={title:"필드",kind:"note",tag:FLD,meet_date:dt.value,body:JSON.stringify({t:tm.value.trim(),l:ld.value.trim(),p:pt.value.trim(),a:ar.value.trim(),z:only&&z!==zdef?z:""}),updated_at:now};
+    msg.className="st-msg";msg.textContent="저장 중…";
+    var bad=function(s){msg.className="st-msg err";msg.textContent=s===0?"인터넷 연결을 확인해 주세요 (글은 그대로 있어요)":"저장이 안 됐어요"};
+    var day=function(){var cb=function(s){if(s>=200&&s<300)showFld();else bad(s)};
+      if(it)api("PATCH","jw_scripts?id=eq."+it.id,body,cb);
+      else fldLoad(function(s,days){var ex=s===200?days.filter(function(x){return x.meet_date===dt.value})[0]:null;
+        if(s!==200)bad(s===401?401:0);else if(ex)api("PATCH","jw_scripts?id=eq."+ex.id,body,cb);else api("POST","jw_scripts",body,cb)})};
+    if(!only&&z!==zdef){var zb2={title:"줌 기본 링크",kind:"note",tag:FLD,meet_date:null,body:JSON.stringify({z:z}),updated_at:now};
+      var zc=function(s){if(s>=200&&s<300)day();else bad(s)};
+      if(zrow)api("PATCH","jw_scripts?id=eq."+zrow.id,zb2,zc);else api("POST","jw_scripts",zb2,zc);
+    }else day();
+  };
+}
+/* 첫 화면 「사람별」 제목 줄 오른쪽에 버튼 (필드 · 임명 · 만난 분) */
 function addMetEntry(){
   var h=$("hPeople");if(!h||$("metEntry"))return;
   h.style.display="flex";h.style.alignItems="center";
-  var box=E("span");box.id="metEntry";box.style.cssText="margin-left:auto;display:flex;gap:8px;letter-spacing:0";
-  [["임명",openAsg],["만난 분",openMet]].forEach(function(p){
+  var box=E("span");box.id="metEntry";box.style.cssText="margin-left:auto;display:flex;gap:6px;letter-spacing:0";
+  [["필드",openFld],["임명",openAsg],["만난 분",openMet]].forEach(function(p){
     var x=E("span",null,p[0]);
-    x.style.cssText="font-size:14px;padding:7px 14px;border-radius:18px;background:rgba(242,184,75,.14);border:1px solid rgba(242,184,75,.35);color:#F2B84B;cursor:pointer;white-space:nowrap";
+    x.style.cssText="font-size:14px;padding:7px 12px;border-radius:18px;background:rgba(242,184,75,.14);border:1px solid rgba(242,184,75,.35);color:#F2B84B;cursor:pointer;white-space:nowrap";
     x.onclick=function(ev){ev.stopPropagation();p[1]()};box.appendChild(x);
   });
   h.appendChild(box);
 }
 (function(){var rs=window.renderSvc;if(typeof rs==="function")window.renderSvc=function(){var v=rs.apply(this,arguments);addMetEntry();return v}})();
 addMetEntry();
-window.openMet=openMet;window.openAsg=openAsg;
+window.openMet=openMet;window.openAsg=openAsg;window.openFld=openFld;
 var DRAWERS={meet:["🗂 이야기 서랍","회중"],svc:["🚪 봉사 서랍","봉사"],shep:["💛 양치는 방문","양치"]};
 function cardCat(it){var t=it.tag||"";return t==="봉사"?"svc":t==="양치"?"shep":"meet"}
 function drawerBtns(back){return ["meet","svc","shep"].map(function(c){var x=E("div","st-btn",DRAWERS[c][0]);x.onclick=function(){if(!S.ref){toast("로그인이 필요해요");return}showCards(back,c)};return x})}

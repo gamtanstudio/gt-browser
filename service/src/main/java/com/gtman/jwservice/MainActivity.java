@@ -190,6 +190,82 @@ public class MainActivity extends Activity {
     }
 
     public class Bridge {
+        /* ---------- 서재 카톡: 고른 한 사람의 카카오톡 알림만 보여 주고 답장 ---------- */
+        @JavascriptInterface
+        public boolean kkOn() {
+            try {
+                String s = android.provider.Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+                return s != null && s.contains(getPackageName() + "/");
+            } catch (Throwable e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void kkAsk() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+                } catch (Throwable ignored) {
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String kkName() {
+            return KakaoListener.name(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void kkSetName(String n) {
+            String v = n == null ? "" : n.trim();
+            if (!v.equals(KakaoListener.name(MainActivity.this))) KakaoListener.clear(MainActivity.this);
+            KakaoListener.sp(MainActivity.this).edit().putString("name", v).apply();
+        }
+
+        @JavascriptInterface
+        public String kkNames() {
+            org.json.JSONArray a = new org.json.JSONArray();
+            synchronized (KakaoListener.recentNames) {
+                for (String n : KakaoListener.recentNames) a.put(n);
+            }
+            return a.toString();
+        }
+
+        @JavascriptInterface
+        public String kkList() {
+            return KakaoListener.list(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public boolean kkCanReply() {
+            return KakaoListener.replyAction != null;
+        }
+
+        @JavascriptInterface
+        public boolean kkSend(String text) {
+            if (text == null || text.trim().length() == 0) return false;
+            return KakaoListener.send(MainActivity.this, text);
+        }
+
+        @JavascriptInterface
+        public void kkOpen() {
+            runOnUiThread(() -> {
+                try {
+                    if (KakaoListener.openIntent != null) {
+                        KakaoListener.openIntent.send();
+                        return;
+                    }
+                } catch (Throwable ignored) {
+                }
+                try {
+                    Intent i = getPackageManager().getLaunchIntentForPackage("com.kakao.talk");
+                    if (i != null) startActivity(i);
+                } catch (Throwable ignored) {
+                }
+            });
+        }
+
         /** 서재 창밖 날씨용: 지금 있는 곳 "위도,경도" (허락 전이거나 모르면 빈 글자) */
         @JavascriptInterface
         public String loc() {

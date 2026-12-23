@@ -12,6 +12,9 @@
 html,body{margin:0;height:100%;background:#1a1109;color:var(--tx);font-family:"Noto Sans KR",sans-serif;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 #kl{height:100%;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;background:#1a1109}
+#kl{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+#stp{position:fixed;left:0;top:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none}
+#stbar{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--wt,#14283f);z-index:2;pointer-events:none}
 .blk{flex:none;width:calc(var(--u)*95);margin:0 auto}
 .scene{position:relative;width:100%;height:calc(var(--u)*88.5);overflow:hidden;font-family:"Jua","Noto Sans KR",sans-serif}
 .scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -103,6 +106,10 @@ body.wide .cd{min-height:52vh}
 @keyframes pulse{from{opacity:.7}to{opacity:1}}
 @keyframes snow{from{transform:translate(0,0)}to{transform:translate(3px,46px)}}
 @keyframes rain{from{transform:translate(0,0)}to{transform:translate(-9px,46px)}}
+.au{animation:au 9s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+.au2{animation-duration:12s;animation-delay:-4s}.au3{animation-duration:15s;animation-delay:-7s}
+@keyframes au{0%{opacity:.25;transform:translateX(-1.6px) scaleY(.85) skewX(-6deg)}50%{opacity:.85}100%{opacity:.4;transform:translateX(1.8px) scaleY(1.12) skewX(7deg)}}
+.tw2{animation:tw2 1.7s ease-in-out infinite}@keyframes tw2{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.25)}}
 @keyframes tw{0%,100%{opacity:1}50%{opacity:.25}}
 @keyframes steam{from{transform:translateY(0);opacity:.7}to{transform:translateY(-4px);opacity:0}}
 @keyframes drift{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
@@ -125,7 +132,7 @@ body.wide .cd{min-height:52vh}
 .blk{position:relative}
 .detail{padding-top:18px}
 .dh{color:#f3d9a6;font-size:13.5px;margin:0 20px 10px}
-.cd{background:#fbf6ea;border:0;color:#33241a;box-shadow:0 10px 24px rgba(0,0,0,.4),inset 0 0 0 1px #e4d6b8;border-radius:6px;padding:20px 20px 16px;position:relative;min-height:calc(100vh - var(--u)*110 - 80px)}
+.cd{background:#fbf6ea;border:0;color:#33241a;box-shadow:0 10px 24px rgba(0,0,0,.4),inset 0 0 0 1px #e4d6b8;border-radius:6px;padding:20px 20px 16px;position:relative;min-height:calc(100vh - var(--st,0px) - var(--u)*110 - 80px)}
 .cd:before{content:"";position:absolute;left:50%;top:-8px;width:74px;height:18px;margin-left:-37px;background:rgba(255,226,150,.85);transform:rotate(-2deg);box-shadow:0 1px 2px rgba(0,0,0,.2)}
 .cd .t{color:#33241a;font-size:17.5px}.cd .r{color:#a8742c;font-size:13px}.cd .b{color:#4a3828;font-size:14.5px;line-height:1.75;-webkit-line-clamp:12}.cd .q{color:#7a6248;border-top-color:#e4d6b8;font-size:13px}
 .cd .h{font-size:12px}.cd .st{color:#b9a17c}.cd .st.on{color:#d98a1e}
@@ -166,6 +173,7 @@ body.compact .bar{height:calc(var(--u)*16.5)}
 </style>
 </head>
 <body>
+<div id="stp"></div><div id="stbar"></div>
 <div id="kl">
   <div class="blk">
     <div class="scene">
@@ -242,7 +250,9 @@ function bridge(){try{if(window.GT&&GT.openJW)return GT}catch(e){}try{if(parent!
 
 /* ---------- 화면 크기에 맞추기 ---------- */
 function layout(){
-  var W=innerWidth,H=innerHeight,b=document.body,wide=W>=820&&W>H*1.15,w;
+  var st=0;try{st=document.getElementById("stp").offsetHeight||0}catch(e){}
+  var W=innerWidth,H=innerHeight-st,b=document.body,wide=W>=820&&W>H*1.15,w;
+  document.documentElement.style.setProperty("--st",st+"px");
   if(wide){w=Math.min(H*95/109.5,W*0.52)}else{w=Math.min(W,H*95/105)}
   var compact=!wide&&(H-w*109.5/95)<170;
   document.documentElement.style.setProperty("--u",(w/95)+"px");
@@ -278,8 +288,13 @@ var painted="";
 function paint(){
   var t=tod(),w=wx(),se=season(),key=t+w+se;if(key===painted)return;painted=key;
   var dull=w!=="clear",S=SKY[t],h="",i,night=t==="night";
-  stops("sky",dull&&w!=="cloud"?S.dull:w==="cloud"?[S.dull[0],S.clear[1],S.clear[2]]:S.clear);stops("klwall",S.wall);
+  stops("sky",dull&&w!=="cloud"?S.dull:w==="cloud"?[S.dull[0],S.clear[1],S.clear[2]]:S.clear);stops("klwall",S.wall);try{document.documentElement.style.setProperty("--wt",S.wall[0])}catch(e){}
   if(night&&(w==="clear"||w==="cloud"))for(i=0;i<9;i++)h+='<circle cx="'+rnd(12,48).toFixed(1)+'" cy="'+rnd(16,32).toFixed(1)+'" r="'+rnd(.3,.5).toFixed(2)+'" fill="#eaf1ff" class="tw" style="animation-delay:-'+rnd(0,3).toFixed(1)+'s"/>';
+  if(night&&w!=="fog"){
+    h+='<defs><linearGradient id="aug1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#3dffb0" stop-opacity="0"/><stop offset=".35" stop-color="#3dffb0" stop-opacity=".9"/><stop offset="1" stop-color="#4de3ff" stop-opacity="0"/></linearGradient><linearGradient id="aug2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7dffd9" stop-opacity="0"/><stop offset=".4" stop-color="#58e6ff" stop-opacity=".8"/><stop offset="1" stop-color="#b07bff" stop-opacity="0"/></linearGradient><filter id="aub" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.1"/></filter></defs>';
+    h+='<g filter="url(#aub)" opacity="'+(w==="clear"?1:.6)+'"><path class="au" d="M8,36 Q16,20 24,27 T40,19 T54,24 V38 Q46,30 38,34 T22,38 T8,44 Z" fill="url(#aug1)"/><path class="au au2" d="M8,30 Q18,14 28,21 T46,14 T54,18 V30 Q44,24 36,28 T20,30 T8,36 Z" fill="url(#aug2)"/><path class="au au3" d="M14,40 Q24,28 32,33 T52,27 V40 Q40,35 30,40 T14,46 Z" fill="url(#aug1)" opacity=".7"/></g>';
+    for(i=0;i<7;i++)h+='<circle cx="'+rnd(12,48).toFixed(1)+'" cy="'+rnd(15,36).toFixed(1)+'" r="'+rnd(.28,.5).toFixed(2)+'" fill="#fff" class="tw2" style="transform-box:fill-box;transform-origin:center;animation-delay:-'+rnd(0,2).toFixed(1)+'s;animation-duration:'+rnd(1.2,2.4).toFixed(1)+'s"/>';
+  }
   if(w==="clear"||w==="cloud"){
     if(night)h+='<circle cx="42" cy="20" r="6" fill="url(#moonglow)"/><circle cx="42" cy="20" r="2.8" fill="#fff3c4"/><circle cx="43" cy="19.2" r="2.3" fill="#fff9de"/>';
     else if(t==="evening")h+='<circle cx="40" cy="42" r="9" fill="#ffd27a" opacity=".5" class="pulse"/><circle cx="40" cy="42" r="3.6" fill="#ffcf6b"/>';

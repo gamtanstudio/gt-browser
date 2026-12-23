@@ -168,7 +168,15 @@ body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%)}
 .vfull .b{font-size:18px;line-height:1.8;color:#D5DAE0;-webkit-line-clamp:unset;display:block}
 .vfull .lnk{margin-top:12px;font-size:15px;color:var(--blu);cursor:pointer}
 .vfull .x{position:fixed;top:14px;right:18px;font-size:22px;color:var(--sub);padding:8px 12px;cursor:pointer}
-@media (max-width:600px){.vrow{grid-template-columns:1fr}}
+@media (max-width:600px){
+.vrow{grid-template-columns:1fr 1fr;gap:8px;margin:0 0 2px}
+.vrow .vc{padding:9px 11px;border-radius:14px}
+.vrow .vc .vh{font-size:10.5px;gap:5px;letter-spacing:0}
+.vrow .vc .vh svg{width:11px;height:11px}
+.vrow .vc .s{margin-top:4px;font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vrow .vc .r{margin-top:2px;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vrow .vc .b{display:none}
+}
 </style>
 </head>
 <body>
@@ -176,7 +184,6 @@ body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%)}
   <div class="svc">
     <div class="svh">
       <h2>JW 봉사</h2>
-      <span class="covbtn" onclick="location.href='cover.html'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#BFD7FF" stroke-width="2" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 17h4"/></svg>커버</span>
       <div class="seg" id="seg">
         <div data-l="ko" onclick="setLang('ko')">한국어</div>
         <div data-l="zh" onclick="setLang('zh')">中文</div>
@@ -257,6 +264,10 @@ function openVFull(){document.getElementById("vfull").classList.add("on");docume
 function closeVFull(){document.getElementById("vfull").classList.remove("on")}
 function openWol(l){var d=new Date();window.open((l==="ko"?"https://wol.jw.org/ko/wol/h/r8/lp-ko/":"https://wol.jw.org/cmn-Hans/wol/h/r23/lp-chs/")+d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate(),"_blank")}
 vLoad();
+/* GT·KL 화면에서 바로 들어오기: index.html#study / #field */
+(function(){var h=location.hash;if(h!=="#study"&&h!=="#field")return;
+try{history.replaceState(null,"",location.pathname)}catch(e){}
+setTimeout(function(){try{if(h==="#study"&&window.openStudy)openStudy();if(h==="#field"&&window.openFld)openFld()}catch(e){}},150)})();
 document.addEventListener("visibilitychange",function(){if(!document.hidden)vLoad()});
 </script>
 </body>

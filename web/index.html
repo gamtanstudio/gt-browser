@@ -299,7 +299,8 @@ body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%)}
   <div class="vc zh" onclick="event.stopPropagation();openWol('zh')"><div class="vh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F2B84B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>每日经文</div><div class="s" id="vzh_s2"></div><div class="r" id="vzh_r2"></div><div class="b" id="vzh_b2"></div><div class="lnk">在 wol.jw.org 查看 ›</div></div>
 </div>
 
-<iframe id="room" src="kl.html" title="KL 서재"></iframe>
+<iframe id="room" title="KL 서재"></iframe>
+<script>/* 새로 고친 서재가 바로 보이게: 10분마다 주소 꼬리를 바꿔 옛 저장본을 안 씀 */document.getElementById("room").src="kl.html?_="+Math.floor(Date.now()/600000);</script>
 
 <div class="sheet" id="tsheet">
   <div class="close" onclick="closeTopic()">✕</div>

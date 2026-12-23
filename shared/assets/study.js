@@ -607,14 +607,18 @@ addMetEntry();
 /* KL 서재 「오늘 읽을 것」 카드 — 오늘 개인 연구의 요점과 그 안의 이야기 카드 */
 function klLine(t,re){var m=re.exec(t);return m?m[1].trim():""}
 function klSum(it){
-  var t=it.body||"",today=ymd(new Date());
+  var t=it.body||"",today=ymd(new Date()),lab="핵심 성구";
   var ref=klLine(t,/^[ \t>*#-]*핵심\s*성구\s*[:：·]\s*(.+)$/m),pt=klLine(t,/^[ \t>*#-]*(?:오늘의\s*)?요점\s*[:：·]\s*(.+)$/m),q=klLine(t,/^[ \t>*#-]*생각해\s*볼\s*점\s*[:：·]\s*(.+)$/m);
+  if(!ref){var rd=klLine(t,/^[ \t>*#-]*읽을\s*구절\s*[:：·]\s*([^(（\n]+)/m);if(rd){ref=rd;lab="읽을 구절"}}
   if(!ref){var m=/[가-힣]{2,}(?: [가-힣]{1,3}서)? \d{1,3}:\d{1,3}(?:[-–]\d{1,3})?/.exec(t);if(m)ref=m[0]}
+  if(!q)q=klLine(t,/^[ \t>*#-]*찾아볼\s*질문\s*[:：·]\s*(.+)$/m);
   if(!pt){var ls=t.split(/\n+/);for(var i=0;i<ls.length;i++){var x=ls[i].replace(/^[\s>*#\-·•]+/,"").trim();
-    if(x.length>=28&&x!==it.title&&!/^(🗂|🚪|💛|Q\d|\d+[.)]|먼저 떠올리기|퀴즈|출처|http)/.test(x)&&!/[?？]$/.test(x)){pt=x;break}}}
+    if(x.length>=40&&x!==it.title&&!/^([①-⑳]|🗂|🚪|💛|📌|Q\d|\d+[.)]|먼저 떠올리기|읽을 구절|찾아볼 질문|답을 보지|퀴즈|출처|http)/.test(x)&&!/[?？]$/.test(x)&&!/분\)$/.test(x)){pt=x;break}}}
   if(pt.length>150)pt=pt.slice(0,148)+"…";
-  return {k:"s"+it.id,tag:it.meet_date===today?"오늘 개인 연구":"개인 연구 · "+(it.meet_date||"").slice(5).replace("-","/"),col:"#6C8CFF",t:it.title||"(제목 없음)",r:ref?"핵심 성구 · "+ref:"",b:pt,q:q?"생각해 볼 점 · "+q:"",id:it.id};
+  return {k:"s"+it.id,tag:it.meet_date===today?"오늘 개인 연구":"개인 연구 · "+(it.meet_date||"").slice(5).replace("-","/"),col:"#6C8CFF",t:it.title||"(제목 없음)",r:ref?lab+" · "+ref:"",b:pt,q:q?"생각해 볼 점 · "+q:"",id:it.id};
 }
+var KLTAG={"봉사":["봉사 카드","#8FE3A9"],"양치":["양치는 방문","#FFD27A"]};
+function klCard(c){var g=KLTAG[c.tag]||["이야기 카드","#FF8AE2"],b=(c.body||"").replace(/^📌\s*/,"");return {k:"c"+c.id,tag:g[0],col:g[1],t:c.title||"",r:"",b:b.length>220?b.slice(0,218)+"…":b,q:"",id:c.id}}
 window.klToday=function(cb){
   if(!S.ref){cb([],"login");return}
   api("GET","jw_scripts?select=*&kind=eq.study&meet_date=lte."+ymd(new Date())+"&order=meet_date.desc&limit=1",null,function(s,j){
@@ -622,8 +626,12 @@ window.klToday=function(cb){
     if(s!==200||!j){cb([],"off");return}
     var it=j[0];if(!it){cb([],"none");return}
     var out=[klSum(it)];
-    try{extractCards(it.body||"").slice(0,4).forEach(function(c,i){out.push({k:"c"+it.id+"_"+i,tag:"이야기 카드",col:"#FF8AE2",t:c.title,r:"",b:c.body.length>260?c.body.slice(0,258)+"…":c.body,q:"",id:it.id})})}catch(e){}
-    cb(out,"");
+    try{extractCards(it.body||"").slice(0,4).forEach(function(c,i){out.push({k:"c"+it.id+"_"+i,tag:"이야기 카드",col:"#FF8AE2",t:c.title,r:"",b:c.body.length>220?c.body.slice(0,218)+"…":c.body,q:"",id:it.id})})}catch(e){}
+    if(!it.meet_date){cb(out,"");return}
+    api("GET","jw_scripts?select=*&kind=eq.card&meet_date=eq."+it.meet_date+"&order=created_at.desc&limit=8",null,function(s2,c){
+      if(s2===200&&c)c.filter(function(x){return x.kind==="card"&&x.meet_date===it.meet_date}).slice(0,6).forEach(function(x){out.push(klCard(x))});
+      cb(out,"");
+    });
   });
 };
 window.klOpen=function(id){

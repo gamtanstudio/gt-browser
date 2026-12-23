@@ -177,6 +177,13 @@ public class MainActivity extends Activity {
 
     /** GT 브라우저가 있으면 거기서, 없으면 기본 브라우저로 */
     private void openUrl(String url) {
+        if (!url.startsWith("http")) {   // ntfy:// 같은 다른 앱 주소는 그 앱으로
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            } catch (Exception ignored) {
+            }
+            return;
+        }
         try {
             Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
             i.setClassName("com.gtman.browser", "com.gtman.browser.MainActivity");

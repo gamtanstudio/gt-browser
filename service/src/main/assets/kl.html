@@ -162,7 +162,7 @@ function layout(){
   b.classList.toggle("wide",wide);b.classList.toggle("compact",compact);
   if(!compact)closeCard();
 }
-addEventListener("resize",layout);layout();
+addEventListener("resize",layout);layout();addEventListener("load",layout);setTimeout(layout,300);setTimeout(layout,1200);
 
 /* ---------- GT ↔ KL 넘기기 ---------- */
 var deck=$("deck"),sw=$("sw").children;

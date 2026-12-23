@@ -198,6 +198,9 @@ function isoWeek(d){var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDa
 function md(d){return (d.getMonth()+1)+"/"+d.getDate()}
 function weekLabel(){var a=weekStart(wkOff),b=new Date(a);b.setDate(a.getDate()+6);return md(a)+"~"+md(b)}
 function jwlMeet(zh){var d=weekStart(wkOff);return "jwlibrary:///finder?wtlocale="+(zh?"CHS":"KO")+"&alias=meetings&date="+d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2)}
+var IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+/* 아이폰·아이패드: jwlibrary:// 의 집회 주소가 안 열려서 jw.org 주소로 (JW Library가 받거나, 그 주 집회 웹 화면이 열림) */
+function openMeet(zh){if(IOS&&window.WEB){window.open(jwlMeet(zh).replace("jwlibrary:///finder","https://www.jw.org/finder"),"_blank");return}GT.openJW(jwlMeet(zh),wolMeet(zh))}
 function wolMeet(zh){var w=isoWeek(weekStart(wkOff));return zh?"https://wol.jw.org/cmn-Hans/wol/meetings/r23/lp-chs/"+w[0]+"/"+w[1]:"https://wol.jw.org/ko/wol/meetings/r8/lp-ko/"+w[0]+"/"+w[1]}
 
 /* ---------- Claude에게 부탁 ---------- */
@@ -252,8 +255,8 @@ function showHome(){
   p.onclick=function(){wkOff--;showHome()};n.onclick=function(){wkOff++;showHome()};
   wk.appendChild(p);wk.appendChild(lb);wk.appendChild(n);b.appendChild(wk);
   var r=E("div","st-row");r.style.marginTop="8px";
-  var a1=E("div","st-btn b","집회 교재 (한국어)");a1.onclick=function(){GT.openJW(jwlMeet(false),wolMeet(false))};
-  var a2=E("div","st-btn b","聚会资料 (中文)");a2.onclick=function(){GT.openJW(jwlMeet(true),wolMeet(true))};
+  var a1=E("div","st-btn b","집회 교재 (한국어)");a1.onclick=function(){openMeet(false)};
+  var a2=E("div","st-btn b","聚会资料 (中文)");a2.onclick=function(){openMeet(true)};
   var a3=E("div","st-btn","JW Library 열기");a3.onclick=function(){GT.openJW("jwlibrary:///",wolMeet(false))};
   r.appendChild(a1);r.appendChild(a2);r.appendChild(a3);b.appendChild(r);
 

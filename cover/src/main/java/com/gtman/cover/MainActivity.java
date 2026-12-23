@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -22,7 +23,9 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     private static final String GTB = "com.gtman.browser";
     private static MainActivity live;
+    private static final int PICK = 7;
     private WebView web;
+    private ValueCallback<Uri[]> fileCb;
 
     /** 재생 소식이 오면 화면 바로 고침 */
     static void ping() {
@@ -52,16 +55,54 @@ public class MainActivity extends Activity {
         web.setHorizontalScrollBarEnabled(false);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.addJavascriptInterface(new Bridge(), "GT");
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            /** 액자 사진 고르기 */
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                try {
+                    startActivityForResult(p.createIntent(), PICK);
+                } catch (Exception e) {
+                    fileCb = null;
+                    return false;
+                }
+                return true;
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                openUrl(r.getUrl().toString());
+                String u = r.getUrl().toString();
+                if (u.startsWith("file:///android_asset/")) return false;   // 앱 안 화면끼리는 그대로 이동
+                openUrl(u);
                 return true;
             }
         });
         setContentView(web);
-        web.loadUrl("file:///android_asset/cover.html");
+        web.loadUrl("file:///android_asset/home.html");
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != PICK || fileCb == null) return;
+        fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+        fileCb = null;
+    }
+
+    /** 뒤로: 열린 목록 닫기 → 앞 화면 → 앱 나가기 */
+    @Override
+    public void onBackPressed() {
+        if (web == null) {
+            super.onBackPressed();
+            return;
+        }
+        web.evaluateJavascript("window.onBack?window.onBack():''", v -> {
+            if ("\"1\"".equals(v)) return;
+            if (web.canGoBack()) web.goBack();
+            else moveTaskToBack(true);
+        });
     }
 
     @Override
@@ -156,6 +197,20 @@ public class MainActivity extends Activity {
                 try {
                     Intent i = getPackageManager().getLaunchIntentForPackage("com.gtman.jwservice");
                     if (i != null) startActivity(i);
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        /** JW 봉사 앱의 정해진 화면 열기 — what: "study"(오늘 개인 연구) / "field"(필드) / ""(첫 화면) */
+        @JavascriptInterface
+        public void jwGo(String what) {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = getPackageManager().getLaunchIntentForPackage("com.gtman.jwservice");
+                    if (i == null) return;
+                    if (what != null && !what.isEmpty()) i.putExtra("kl", what);
+                    startActivity(i);
                 } catch (Exception ignored) {
                 }
             });

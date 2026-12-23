@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#0E1116">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
-<title>JW 봉사</title>
+<title>KL</title>
 <link rel="manifest" href="manifest.json">
 <style>
 :root{
@@ -177,13 +177,19 @@ body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%)}
 .vrow .vc .r{margin-top:2px;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vrow .vc .b{display:none}
 }
+#room{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:40;background:#1a1109}
+#room.off{display:none}
+.svh h2{white-space:nowrap;font-size:18px !important}
+.rmbtn{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:22px;color:var(--sub);cursor:pointer;flex:none}
+.vrow{display:none !important}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="svc">
     <div class="svh">
-      <h2>JW 봉사</h2>
+      <div class="rmbtn" onclick="showRoom()" aria-label="서재로">‹</div>
+      <h2>봉사 도구</h2>
       <div class="seg" id="seg">
         <div data-l="ko" onclick="setLang('ko')">한국어</div>
         <div data-l="zh" onclick="setLang('zh')">中文</div>
@@ -208,6 +214,8 @@ body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%)}
   <div class="vc" onclick="event.stopPropagation();openWol('ko')"><div class="vh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F2B84B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>일용할 성구</div><div class="s" id="vko_s2"></div><div class="r" id="vko_r2"></div><div class="b" id="vko_b2"></div><div class="lnk">wol.jw.org에서 보기 ›</div></div>
   <div class="vc zh" onclick="event.stopPropagation();openWol('zh')"><div class="vh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F2B84B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>每日经文</div><div class="s" id="vzh_s2"></div><div class="r" id="vzh_r2"></div><div class="b" id="vzh_b2"></div><div class="lnk">在 wol.jw.org 查看 ›</div></div>
 </div>
+
+<iframe id="room" src="kl.html" title="KL 서재"></iframe>
 
 <div class="sheet" id="tsheet">
   <div class="close" onclick="closeTopic()">✕</div>
@@ -241,12 +249,23 @@ window.GT={
 <script src="study.js"></script>
 <script>
 window._stack=[];
+/* ---------- KL 서재(첫 화면) ↔ 봉사 도구 ---------- */
+function roomEl(){return document.getElementById("room")}
+function showRoom(){window._kl=0;roomEl().classList.remove("off");try{var w=roomEl().contentWindow;w.onShow&&w.onShow()}catch(e){}}
+window.klGo=function(w){
+  roomEl().classList.add("off");window._kl=(w==="study"||w==="field")?1:0;
+  try{if(w==="study"){if(window.openTodayStudy)openTodayStudy();else openStudy()}else if(w==="field")openFld()}catch(e){window._kl=0}
+};
+window.klBack=function(){if(window._kl)showRoom()};
 window.onBack=function(){
+  var rm=roomEl();
+  if(!rm.classList.contains("off")){try{if(rm.contentWindow.onBack&&rm.contentWindow.onBack()==="1")return "1"}catch(e){}return ""}
   if(document.getElementById("vfull").classList.contains("on")){closeVFull();return "1"}
   if(document.getElementById("player").classList.contains("on")){closePlayer();return "1"}
+  if(window._kl&&!document.getElementById("prView").classList.contains("on")&&document.getElementById("stSheet").classList.contains("on")){closeStudy();return "1"}
   if(window.studyBack&&window.studyBack())return "1";
   if(document.getElementById("tsheet").classList.contains("on")){closeTopic();return "1"}
-  return "";
+  showRoom();return "1";
 };
 window.onAppPause=function(){var v=document.getElementById("pv");try{v.pause()}catch(e){}};
 renderSvc();lmdLoad("ko");lmdLoad("zh");
@@ -267,7 +286,7 @@ vLoad();
 /* GT·KL 화면에서 바로 들어오기: index.html#study / #field */
 (function(){var h=location.hash;if(h!=="#study"&&h!=="#field")return;
 try{history.replaceState(null,"",location.pathname)}catch(e){}
-setTimeout(function(){try{if(h==="#study"&&window.openStudy)openStudy();if(h==="#field"&&window.openFld)openFld()}catch(e){}},150)})();
+setTimeout(function(){try{klGo(h.slice(1))}catch(e){}},150)})();
 document.addEventListener("visibilitychange",function(){if(!document.hidden)vLoad()});
 </script>
 </body>

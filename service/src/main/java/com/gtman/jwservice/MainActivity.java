@@ -20,6 +20,7 @@ public class MainActivity extends Activity {
     private boolean loaded = false;
     private boolean pendingStudy = false;
     private boolean pendingField = false;
+    private boolean fromKl = false;   // KL 서재에서 바로 들어온 화면 — 뒤로 한 번에 서재로
     private String pendingShare = null;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -74,7 +75,11 @@ public class MainActivity extends Activity {
     private void takeStudy(Intent in) {
         if (in == null) return;
         String k = in.getStringExtra("kl");
-        if (!"study".equals(k) && !"field".equals(k)) return;
+        if (!"study".equals(k) && !"field".equals(k)) {
+            fromKl = false;
+            return;
+        }
+        fromKl = true;
         in.removeExtra("kl");
         if ("field".equals(k)) pendingField = true;
         else pendingStudy = true;
@@ -126,6 +131,12 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (web == null) {
             super.onBackPressed();
+            return;
+        }
+        if (fromKl) {
+            fromKl = false;
+            web.evaluateJavascript("try{window.closeStudy&&closeStudy()}catch(e){}", null);
+            moveTaskToBack(true);
             return;
         }
         web.evaluateJavascript("window.onBack?window.onBack():''", v -> {

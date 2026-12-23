@@ -196,6 +196,7 @@ function weekStart(off){
 function isoWeek(d){var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var dn=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-dn);var y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return [t.getUTCFullYear(),Math.ceil(((t-y)/864e5+1)/7)]}
 function md(d){return (d.getMonth()+1)+"/"+d.getDate()}
 function weekLabel(){var a=weekStart(wkOff),b=new Date(a);b.setDate(a.getDate()+6);return md(a)+"~"+md(b)}
+function jwlMeet(zh){var d=weekStart(wkOff);return "jwlibrary:///finder?wtlocale="+(zh?"CHS":"KO")+"&alias=meetings&date="+d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2)}
 function wolMeet(zh){var w=isoWeek(weekStart(wkOff));return zh?"https://wol.jw.org/cmn-Hans/wol/meetings/r23/lp-chs/"+w[0]+"/"+w[1]:"https://wol.jw.org/ko/wol/meetings/r8/lp-ko/"+w[0]+"/"+w[1]}
 
 /* ---------- Claude에게 부탁 ---------- */
@@ -250,8 +251,8 @@ function showHome(){
   p.onclick=function(){wkOff--;showHome()};n.onclick=function(){wkOff++;showHome()};
   wk.appendChild(p);wk.appendChild(lb);wk.appendChild(n);b.appendChild(wk);
   var r=E("div","st-row");r.style.marginTop="8px";
-  var a1=E("div","st-btn b","집회 교재 (한국어)");a1.onclick=function(){GT.open(wolMeet(false))};
-  var a2=E("div","st-btn b","聚会资料 (中文)");a2.onclick=function(){GT.open(wolMeet(true))};
+  var a1=E("div","st-btn b","집회 교재 (한국어)");a1.onclick=function(){GT.openJW(jwlMeet(false),wolMeet(false))};
+  var a2=E("div","st-btn b","聚会资料 (中文)");a2.onclick=function(){GT.openJW(jwlMeet(true),wolMeet(true))};
   var a3=E("div","st-btn","JW Library 열기");a3.onclick=function(){GT.openJW("jwlibrary:///",wolMeet(false))};
   r.appendChild(a1);r.appendChild(a2);r.appendChild(a3);b.appendChild(r);
 

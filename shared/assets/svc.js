@@ -66,8 +66,10 @@ var TOPICS = [
 var QUICK = [
  {k:["동영상 보여 주기","播放视频"], n:["전도할 때 사용해 보세요","与传道有关的影片"], go:function(){openVideos()}},
  {k:["새 전도지","新传单"], n:["9가지 전도지 모아 보기","9份传单"], go:function(){openTracts()}},
- {k:["성경 공부","圣经课程"], n:["「행복한 삶」 1과","《永远享受美好的生命》第1课"], go:function(){openItem({d:"1102021201"})}},
- {k:["집회 초대","聚会邀请"], n:["회중 집회 초대장","聚会邀请函"], go:function(){GT.open(LANG==="zh"?"https://www.jw.org/finder?wtlocale=CHS&docid=1011200":"https://www.jw.org/ko/%EB%9D%BC%EC%9D%B4%EB%B8%8C%EB%9F%AC%EB%A6%AC/%EC%A0%84%EB%8F%84%EC%A7%80/%ED%9A%8C%EC%A4%91-%EC%A7%91%ED%9A%8C-%EC%B4%88%EB%8C%80%EC%9E%A5/")}}
+ {k:["성경 공부","圣经课程"], n:["「행복한 삶」 1과","《永远享受美好的生命》第1课"], go:function(){openItemJWL({d:"1102021201"})}},
+ {k:["새로 나온 동영상","最新视频"], n:["jw.org 최신 동영상","jw.org 最新影片"], go:function(){openVideos("LatestVideos")}},
+ {k:["성경 · 한국어","圣经 · 韩语"], n:["JW Library에서 한국어 성경","用 JW Library 打开韩语圣经"], go:function(){openBibleApp("ko")}},
+ {k:["圣经 · 中文","圣经 · 中文"], n:["JW Library에서 중국어 성경","用 JW Library 打开中文圣经"], go:function(){openBibleApp("zh")}}
 ];
 
 function docUrl(d){return "https://www.jw.org/finder?wtlocale="+WT[LANG]+"&docid="+d+"&srcid=share"}
@@ -86,7 +88,9 @@ function openBible(x){
 }
 /* jw.org 웹 기사(50…·70…)는 JW Library에 없음 → 출판물만 JW Library 버튼 */
 function inJWL(it){return it.d&&!/^(50|70)/.test(it.d)}
-function openItem(it){GT.open(it.lank?lankUrl(it.lank):docUrl(it.d))}
+function openItem(it){if(inJWL(it)||it.lank)openItemJWL(it);else GT.open(docUrl(it.d))}
+/* 성경을 그 언어로 바로 (JW Library) */
+function openBibleApp(l){var w=WT[l]||"KO";GT.openJW("jwlibrary:///finder?wtlocale="+w+"&pub=nwtsty","https://www.jw.org/finder?wtlocale="+w+"&pub=nwtsty&srcid=share")}
 function openItemJWL(it){
   var jwl=it.lank?"jwlibrary:///finder?wtlocale="+WT[LANG]+"&lank="+it.lank
                  :"jwlibrary:///finder?wtlocale="+WT[LANG]+"&docid="+it.d;
@@ -161,14 +165,15 @@ function vidCard(v){
   e.onclick=function(){playVideo(v)};
   return e;
 }
-function openVideos(){
-  var L=li();
-  openSheet((L?"与传道有关的影片":"전도할 때 사용해 보세요"), L?"中文 · 点一下就播放":"누르면 바로 크게 재생돼요");
+function openVideos(cat){
+  var L=li(),nw=cat==="LatestVideos";cat=cat||"VODMinistryTools";
+  window._re=function(){openVideos(cat)};
+  openSheet(nw?(L?"最新视频":"새로 나온 동영상"):(L?"与传道有关的影片":"전도할 때 사용해 보세요"), L?"中文 · 点一下就播放":"누르면 바로 크게 재생돼요");
   var b=document.getElementById("tb"),g=el("div","vgrid");b.appendChild(g);
   g.appendChild(el("div","hint",L?"加载中…":"불러오는 중…"));
-  getJSON(MED+"categories/"+WT[LANG]+"/VODMinistryTools?detailed=1&clientType=www","vod_"+LANG,function(j){
+  getJSON(MED+"categories/"+WT[LANG]+"/"+cat+"?detailed=1&clientType=www",(nw?"vodnew_":"vod_")+LANG,function(j){
     g.innerHTML="";
-    if(!j||!j.category){g.appendChild(el("div","hint",L?"请检查网络连接":"인터넷 연결을 확인해 주세요"));return}
+    if(!j||!j.category||!j.category.media){g.appendChild(el("div","hint",L?"请检查网络连接":"인터넷 연결을 확인해 주세요"));return}
     j.category.media.forEach(function(m){g.appendChild(vidCard(vidInfo(m)))});
   });
 }
@@ -232,11 +237,6 @@ function itemRow(it){
   e.appendChild(el("div","tg "+it.t,TG[it.t][L]));
   e.appendChild(el("div","n"+(it.zh?" zhf":""),it.k));
   e.onclick=function(){openItem(it)};
-  if(inJWL(it)||it.lank){
-    var j=el("div","jl","JW Library");
-    j.onclick=function(ev){ev.stopPropagation();openItemJWL(it)};
-    e.appendChild(j);
-  }
   return e;
 }
 function trRow(tp){return itemRow({t:"t",k:tp.tr.k[li()],d:tp.tr.d,zh:LANG==="zh"})}
@@ -270,7 +270,7 @@ function showTopic(tp){
 }
 function openTracts(){
   window._re=openTracts;var L=li();
-  var b=openSheet(L?"传单":"새 전도지",L?"中文 · 点一下打开":"누르면 jw.org에서, 「JW Library」는 앱에서 열려요");
+  var b=openSheet(L?"传单":"새 전도지",L?"中文 · 用 JW Library 打开":"누르면 JW Library에서 열려요");
   TOPICS.forEach(function(tp){b.appendChild(trRow(tp))});
 }
 function openOther(){

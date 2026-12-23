@@ -203,13 +203,13 @@ function setLang(l){LANG=l;ls("svcLang",l);renderSvc();lmdLoad(l);if(window._re)
 function renderSvc(){
   var L=li();
   Array.prototype.forEach.call(document.querySelectorAll(".seg div"),function(e){e.classList.toggle("on",e.getAttribute("data-l")===LANG)});
-  var q=document.getElementById("quick");q.innerHTML="";
+  var q=document.getElementById("quick");if(q){q.innerHTML="";
   QUICK.forEach(function(it){
     var e=el("div","qk");
     e.appendChild(el("div","k",it.k[L]+" ▶"));
     e.appendChild(el("div","n"+(L?" zhf":""),it.n[L]));
     e.onclick=it.go;q.appendChild(e);
-  });
+  });}
   var g=document.getElementById("topics");g.innerHTML="";
   TOPICS.forEach(function(tp){
     var e=el("div","tp");
@@ -224,6 +224,27 @@ function renderSvc(){
   if(typeof renderPeople==="function")renderPeople();
   var h1=document.getElementById("hPeople"),h2=document.getElementById("hTopics");
   if(h1)h1.textContent=L?"按人 · 사람별":"사람별";if(h2)h2.textContent=L?"按主题 · 주제별":"주제별";
+  tabDraw();
+}
+/* ---------- 첫 화면: 대화 찾기(사람별 · 주제별 · 중국어 대화) ---------- */
+var TAB=ls("svcTab")==="t"?"t":"p";
+function tabDraw(){
+  var t=document.getElementById("tabs");if(!t)return;var L=li();
+  var lab={p:L?"按人":"사람별",t:L?"按主题":"주제별",z:L?"中文对话":"중국어 대화"};
+  Array.prototype.forEach.call(t.children,function(e){var k=e.getAttribute("data-t");e.textContent=lab[k];e.classList.toggle("on",k===TAB)});
+  var p=document.getElementById("people"),g=document.getElementById("topics");
+  if(p)p.style.display=TAB==="p"?"":"none";if(g)g.style.display=TAB==="t"?"":"none";
+}
+function setTab(k){
+  if(k==="z"){var z=PEOPLE.filter(function(p){return p.zh})[0];if(!z)return;
+    if(LANG!=="zh"){LANG="zh";ls("svcLang","zh");renderSvc();lmdLoad("zh")}showPerson(z);return}
+  TAB=k;ls("svcTab",k);tabDraw();var sc=document.getElementById("finder");if(sc)sc.scrollTop=0;
+}
+function openShow(){
+  var L=li(),b=openSheet(L?"给人看":"보여 주기","");window._re=openShow;
+  var g=el("div","topics2");
+  QUICK.slice(0,4).forEach(function(it){var e=el("div","tp");e.appendChild(el("div","n"+(L?" zhf":""),it.k[L]));e.appendChild(el("div","q"+(L?" zhf":""),it.n[L]));e.onclick=it.go;g.appendChild(e)});
+  b.appendChild(g);
 }
 function openSheet(title,hint){
   document.getElementById("tt").textContent=title;
@@ -374,6 +395,7 @@ var PEOPLE = [
 function renderPeople(){
   var g=document.getElementById("people");if(!g)return;var L=li();g.innerHTML="";
   PEOPLE.forEach(function(p){
+    if(p.zh&&document.getElementById("tabs"))return;   /* 중국어 대화는 위 탭으로 */
     var e=el("div","pp"+(p.zh?" zhp":""));
     e.appendChild(el("div","n",p.n[L]));
     if(p.zh&&!L)e.appendChild(el("div","q zhf",p.n[1]));

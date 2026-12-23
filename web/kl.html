@@ -528,22 +528,34 @@ function wcSmall(){
   }
   $("wnN").style.display=n?"flex":"none";$("wnN").textContent=n>9?"9+":n;
 }
+function wcRow(m,me){
+  var mine=m.sender===me,r=document.createElement("div");r.className="m "+(mine?"b":"a");r.setAttribute("data-id",m.id);
+  var i;if(emoOnly(m.body)){i=emoEl(m.body)}else{i=document.createElement("i");i.textContent=m.body}r.appendChild(i);
+  var s=document.createElement("small");if(mine&&!m.read_at){var b=document.createElement("b");b.textContent="1";s.appendChild(b)}
+  s.appendChild(document.createTextNode(wcTime(m.created_at)));r.appendChild(s);return r;
+}
 function wcBig(){
   if(wcBellOn)return;
-  var L2=$("wbL"),me=WC?WC.me():"",last="",stick=L2.scrollHeight-L2.scrollTop-L2.clientHeight<80;
-  L2.innerHTML="";
+  var L2=$("wbL"),me=WC?WC.me():"",stick=L2.scrollHeight-L2.scrollTop-L2.clientHeight<80;
   if(wcState==="login"){L2.innerHTML='<div class="info">로그인하면 창문에 글을 쓸 수 있어요.<button onclick="wcLogin()">로그인하러 가기</button></div>';$("wbBar").style.display="none";$("sg").classList.remove("on");return}
-  if(wcState==="off"){L2.innerHTML='<div class="info">인터넷 연결을 확인해 주세요.</div>'}
   $("wbBar").style.display="";
-  if(!wcRows.length&&wcState!=="off"){L2.innerHTML='<div class="info">아직 쓴 글이 없어요.<br>아래 칸에 쓰면 두 사람 창문에 바로 떠요.</div>'}
+  if(wcState==="off"&&!wcRows.length){L2.innerHTML='<div class="info">인터넷 연결을 확인해 주세요.</div>';return}
+  if(!wcRows.length){L2.innerHTML='<div class="info">아직 쓴 글이 없어요.<br>아래 칸에 쓰면 두 사람 창문에 바로 떠요.</div>';return}
+  /* 바뀐 것만 고쳐 그리기 (통째로 다시 그리면 움직이는 이모지가 깜빡임) */
+  var old=[].slice.call(L2.querySelectorAll(".m[data-id]")),have={},ids={},lastId=0,ok=old.length>0&&!L2.querySelector(".info");
+  wcRows.forEach(function(m){ids[m.id]=m});
+  if(ok){
+    old.forEach(function(e){var id=+e.getAttribute("data-id");if(!ids[id]){L2.removeChild(e);return}have[id]=e;if(id>lastId)lastId=id;
+      var m=ids[id],b=e.querySelector("small b");if(m.sender===me){if(m.read_at&&b)b.parentNode.removeChild(b);else if(!m.read_at&&!b){var s=e.querySelector("small"),nb=document.createElement("b");nb.textContent="1";s.insertBefore(nb,s.firstChild)}}});
+    wcRows.forEach(function(m){if(!have[m.id]&&m.id<lastId)ok=false});
+  }
+  if(!ok){L2.innerHTML="";have={};lastId=0;L2._day=""}
   wcRows.forEach(function(m){
-    var dy=wcDay(m.created_at);if(dy!==last){last=dy;var d=document.createElement("div");d.className="d";d.textContent=dy;L2.appendChild(d)}
-    var mine=m.sender===me,r=document.createElement("div");r.className="m "+(mine?"b":"a");
-    var i;if(emoOnly(m.body)){i=emoEl(m.body)}else{i=document.createElement("i");i.textContent=m.body}r.appendChild(i);
-    var s=document.createElement("small");if(mine&&!m.read_at){var b=document.createElement("b");b.textContent="1";s.appendChild(b)}
-    s.appendChild(document.createTextNode(wcTime(m.created_at)));r.appendChild(s);L2.appendChild(r);
+    if(have[m.id])return;
+    var dy=wcDay(m.created_at);if(dy!==L2._day){L2._day=dy;var d=document.createElement("div");d.className="d";d.textContent=dy;L2.appendChild(d)}
+    L2.appendChild(wcRow(m,me));
   });
-  if(stick)L2.scrollTop=L2.scrollHeight;
+  if(stick||!ok)L2.scrollTop=L2.scrollHeight;
 }
 function wcLoad(force){
   WC=wc();if(!WC){$("wn").classList.remove("on");return}
@@ -556,8 +568,9 @@ function wcLoad(force){
       if(s===401){wcState="login";$("wn").classList.add("on");wcSmall();if(wbOn())wcBig();return}
       if(s!==200||!rows){if(force&&wbOn()){wcState="off";wcBig()}return}
       wcState="";$("wn").classList.add("on");
-      var me=WC.me(),un=0,key=rows.map(function(m){if(m.sender!==me&&!m.read_at)un++;return m.id+(m.read_at?"r":"")}).join(",");
-      if(wbOn()&&un&&!document.hidden){WC.read();rows.forEach(function(m){if(m.sender!==me&&!m.read_at)m.read_at="1"});key=""}
+      var me=WC.me(),un=0;rows.forEach(function(m){if(m.sender!==me&&!m.read_at)un++});
+      if(wbOn()&&un&&!document.hidden){WC.read();rows.forEach(function(m){if(m.sender!==me&&!m.read_at)m.read_at="1"})}
+      var key=rows.map(function(m){return m.id+(m.read_at?"r":"")}).join(",");
       if(key&&key===wcKey&&!force)return;
       wcKey=key;wcRows=rows;wcSmall();if(wbOn())wcBig();
     });
@@ -595,7 +608,7 @@ function sgDraw(){
   var key=list.join("");if(key===sgKey)return;sgKey=key;var g=$("sg");g.innerHTML="";
   list.forEach(function(e){var b=document.createElement("button");b.type="button";var im=new Image();im.alt=e;im.onerror=function(){b.textContent=e};im.src=EMO+emoCp(e)+"/512.webp";b.appendChild(im);b.onclick=function(){wbSendText(e,true)};g.appendChild(b)});
 }
-var wcBellOn=false;
+var wcBellOn=false,wcSending=false;
 function wcBell(){
   if(wcBellOn){wcBellOn=false;wcBig();$("wbL").scrollTop=$("wbL").scrollHeight;return}
   if(!WC||wcState==="login")return;
@@ -611,17 +624,17 @@ function wcCopy(){var t=$("wcTp").textContent,ok=false;try{navigator.clipboard.w
   var b=event&&event.target;if(b)b.textContent=ok?"복사했어요":"길게 눌러 복사해 주세요"}
 setInterval(function(){if(wbOn()&&!document.hidden)wbScene()},5*60000+3000);
 function wcTick(){clearInterval(wcTimer);wcTimer=setInterval(function(){if(!document.hidden)wcLoad(false)},wbOn()?3000:6000)}
-function wbFit(){var v=window.visualViewport,w=$("wb");if(!v){return}w.style.height=v.height+"px";w.style.top=v.offsetTop+"px";var l=$("wbL");l.scrollTop=l.scrollHeight}
+function wbFit(){var v=window.visualViewport,w=$("wb");if(!v){return}var hh=v.height+"px",tt=v.offsetTop+"px";if(w.style.height===hh&&w.style.top===tt)return;w.style.height=hh;w.style.top=tt;var l=$("wbL");l.scrollTop=l.scrollHeight}
 function openWb(){wcBellOn=false;$("wb").classList.add("on");wbFit();$("sg").classList.add("on");sgKey="";sgDraw();wbScene();wcBig();$("wbL").scrollTop=$("wbL").scrollHeight;wcKey="";wcLoad(true);wcTick()}
 function closeWb(){wcBellOn=false;try{$("wbIn").blur()}catch(e){}$("wb").classList.remove("on");wcKey="";wcLoad(true);wcTick()}
 function wcLogin(){closeWb();var h=host();if(h)h.klGo("study")}
 function wbSend(){wbSendText($("wbIn").value.trim(),false)}
 function wbSendText(t,keep){
-  var el=$("wbIn");if(!t||!WC||el.disabled)return;if(t.length>2000)t=t.slice(0,2000);
-  el.disabled=true;
+  var el=$("wbIn");if(!t||!WC||wcSending)return;if(t.length>2000)t=t.slice(0,2000);
+  wcSending=true;if(!keep){el.value="";el.style.height="";sgDraw()}
   WC.send(t,function(ok){
-    el.disabled=false;
-    if(ok){if(!keep){el.value="";el.style.height="";sgDraw()}wcKey="";wcLoad(true);var l=$("wbL");setTimeout(function(){l.scrollTop=l.scrollHeight},400)}
+    wcSending=false;if(!ok&&!keep&&!el.value)el.value=t;
+    if(ok){wcKey="";wcLoad(true);var l=$("wbL");setTimeout(function(){l.scrollTop=l.scrollHeight},400)}
     else{var d=document.createElement("div");d.className="d";d.textContent="보내지 못했어요. 쓴 글은 그대로 있어요.";$("wbL").appendChild(d);$("wbL").scrollTop=$("wbL").scrollHeight}
     if(!keep){try{el.focus()}catch(e){}}
   });

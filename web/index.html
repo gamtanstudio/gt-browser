@@ -262,7 +262,7 @@ function vLoad(){
 }
 function openVFull(){document.getElementById("vfull").classList.add("on");document.getElementById("vfull").scrollTop=0}
 function closeVFull(){document.getElementById("vfull").classList.remove("on")}
-function openWol(l){var d=new Date();window.open((l==="ko"?"https://wol.jw.org/ko/wol/h/r8/lp-ko/":"https://wol.jw.org/cmn-Hans/wol/h/r23/lp-chs/")+d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate(),"_blank")}
+function openWol(l){var d=new Date(),q="wtlocale="+(l==="ko"?"KO":"CHS")+"&alias=daily-text&date="+d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2);GT.openJW("jwlibrary:///finder?"+q,"https://www.jw.org/finder?"+q)}
 vLoad();
 /* GT·KL 화면에서 바로 들어오기: index.html#study / #field */
 (function(){var h=location.hash;if(h!=="#study"&&h!=="#field")return;

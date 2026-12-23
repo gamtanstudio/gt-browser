@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>JW 봉사</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#0E1116; --card:rgba(255,255,255,.06); --card2:rgba(255,255,255,.12);
@@ -140,11 +141,44 @@ body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%)}
 #room.off{display:none}
 .svh h2{white-space:nowrap;font-size:18px !important}
 .rmbtn{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:22px;color:var(--sub);cursor:pointer;flex:none}
+
+/* ---- 봉사 도구 첫 화면: 해 질 녘 거리 그림 (그림 속 물건이 버튼) ---- */
+.wrap{padding:0 !important;gap:0 !important;background:#2b1b10}
+.svc{gap:0}
+.tscw{position:relative;flex:none;background:linear-gradient(#1b1b4a 0%,#6b3f7a 35%,#f0a35e 61%,#3a2414 61%);font-family:"Jua","Noto Sans KR",sans-serif}
+.tsc{position:relative;width:min(100%,calc(50vh * 95 / 62));margin:0 auto;aspect-ratio:95/62;overflow:hidden;--tu:calc(min(100vw,50vh * 95 / 62) / 95)}
+.tsc svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tscw .svh{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 0;z-index:2}
+.tscw .svh h2{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6);font-weight:400;font-size:18px !important}
+.tscw .rmbtn{background:rgba(0,0,0,.28);border-color:rgba(255,255,255,.18);color:#fff}
+.tscw .seg{background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.16)}
+.tscw .seg div{white-space:nowrap;color:#e9e3f3;font-family:"Noto Sans KR",sans-serif}
+.tl{position:absolute;text-align:center;font-size:calc(var(--tu)*3.6);line-height:1.1;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.8);pointer-events:none;white-space:nowrap}
+.th{position:absolute;border-radius:calc(var(--tu)*3);cursor:pointer}
+.th:active{background:rgba(255,255,255,.12)}
+.finder{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 14px 0}
+.tabs{display:flex;gap:6px;flex:none;margin-bottom:10px}
+.tabs div{flex:1;text-align:center;padding:10px 0;border-radius:12px;background:rgba(255,255,255,.08);color:#F3F1FA;font-size:14.5px;cursor:pointer;white-space:nowrap}
+.tabs div.on{background:#FFD27A;color:#3a2414;font-weight:700}
+.tabs div[data-t="z"]{background:rgba(255,110,110,.16);color:#FFC9C9}
+#finder{flex:1;min-height:0;overflow-y:auto;padding-bottom:8px}
+#finder .people{margin-bottom:0}
+#finder .pp{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
+#finder .tp{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
+.mini{flex:none;display:flex;gap:8px;padding:8px 14px calc(env(safe-area-inset-bottom) + 10px)}
+.mini span{font-size:13.5px;padding:8px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.16);color:#C9C3DA;cursor:pointer}
+@media (max-width:400px){.tscw .svh h2{display:none}.tscw .svh{gap:6px;padding-left:6px;padding-right:6px;justify-content:space-between}.tscw .seg div{padding:6px 9px}}
+@keyframes tpulse{from{opacity:.65}to{opacity:1}}
+@keyframes ttw{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes tbob{from{transform:translateY(0)}to{transform:translateY(-1.2px)}}
+.tpu{animation:tpulse 2.4s ease-in-out infinite alternate}.ttw{animation:ttw 3s ease-in-out infinite}.tbo{animation:tbob 2.6s ease-in-out infinite alternate}
+@media (prefers-reduced-motion:reduce){.tpu,.ttw,.tbo{animation:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="svc">
+    <div class="tscw">
     <div class="svh">
       <div class="rmbtn" onclick="showRoom()" aria-label="서재로">‹</div>
       <h2>봉사 도구</h2>
@@ -153,13 +187,43 @@ body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%)}
         <div data-l="zh" onclick="setLang('zh')">中文</div>
       </div>
     </div>
-    <div class="quick" id="quick"></div>
-    <div class="scroll">
-      <div class="sh" id="hPeople">사람별</div>
-      <div class="people" id="people"></div>
-      <div class="sh" id="hTopics">주제별</div>
-      <div class="topics" id="topics"></div>
+    <div class="tsc">
+<svg viewBox="0 0 95 62" preserveAspectRatio="xMidYMid slice" role="img" aria-label="해 질 녘 거리 그림"><defs>
+<linearGradient id="tsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1b4a"/><stop offset=".55" stop-color="#6b3f7a"/><stop offset="1" stop-color="#f0a35e"/></linearGradient>
+<linearGradient id="ttb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6238"/><stop offset="1" stop-color="#6e4324"/></linearGradient>
+<radialGradient id="tlg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe7a3" stop-opacity=".75"/><stop offset="1" stop-color="#ffe7a3" stop-opacity="0"/></radialGradient></defs>
+<rect width="95" height="40" fill="url(#tsky)"/>
+<circle cx="8" cy="12" r=".5" fill="#fff" class="ttw"/><circle cx="52" cy="9" r=".4" fill="#fff"/><circle cx="66" cy="13" r=".5" fill="#fff" class="ttw" style="animation-delay:-1.2s"/><circle cx="74" cy="8" r=".4" fill="#fff"/><circle cx="60" cy="18" r=".35" fill="#fff" class="ttw" style="animation-delay:-2s"/>
+<path d="M0 40V28h7v-5h8v8h6V20h10v11h5V25h9v6h6V18h9v13h6V24h8v7h6V27h9v13z" fill="#2a1f4d"/>
+<g fill="#ffd27a" opacity=".85"><rect x="9" y="26" width="1.6" height="2"/><rect x="24" y="23" width="1.6" height="2"/><rect x="27" y="27" width="1.6" height="2"/><rect x="45" y="28" width="1.6" height="2"/><rect x="60" y="21" width="1.6" height="2"/><rect x="63" y="26" width="1.6" height="2"/><rect x="76" y="27" width="1.6" height="2"/><rect x="88" y="30" width="1.6" height="2"/></g>
+<rect x="88" y="15" width="1.4" height="25" fill="#1a1433"/><path d="M84 15h9.4l-1.7-4h-6z" fill="#1a1433"/><circle cx="88.7" cy="17" r="8" fill="url(#tlg)" class="tpu"/><rect x="85.6" y="15" width="6.2" height="2" rx="1" fill="#ffe7a3"/>
+<rect y="38" width="95" height="24" fill="#3a2414"/>
+<rect x="3" y="37" width="89" height="25" rx="2.5" fill="url(#ttb)"/><rect x="3" y="37" width="89" height="2" rx="1" fill="#b8804e"/>
+<g class="tbo"><rect x="6" y="15.5" width="26" height="14" rx="4.6" fill="#fff"/><path d="M13 29.5l-2.4 4.6 7.4-4.6z" fill="#fff"/><rect x="10" y="19.6" width="13" height="1.8" rx=".9" fill="#c9b8ff"/><rect x="10" y="23" width="18" height="1.8" rx=".9" fill="#e2dbff"/></g>
+<g class="tbo" style="animation-delay:-1.3s"><rect x="24" y="23.5" width="24" height="12.5" rx="4.2" fill="#FFD27A"/><path d="M41 36l3.2 3.6-8.2-3.6z" fill="#FFD27A"/><rect x="28" y="27.2" width="15" height="1.8" rx=".9" fill="#b07a1e"/><rect x="28" y="30.6" width="10" height="1.8" rx=".9" fill="#c99537"/></g>
+<g><rect x="9" y="42" width="17" height="14.5" rx="1.5" fill="#2f6b57"/><rect x="11.2" y="42" width="14.8" height="14.5" rx="1.1" fill="#fbf6ea"/><g stroke="#c9b99a" stroke-width=".55"><path d="M13.5 46.2h10M13.5 49.2h10M13.5 52.2h6.5"/></g><g fill="#2f6b57"><circle cx="10.4" cy="44.6" r=".7"/><circle cx="10.4" cy="48" r=".7"/><circle cx="10.4" cy="51.4" r=".7"/><circle cx="10.4" cy="54.6" r=".7"/></g><rect x="27.2" y="43" width="1.4" height="13" rx=".7" fill="#e85d5d" transform="rotate(14 27.9 49.5)"/></g>
+<g><rect x="37" y="41" width="22" height="16" rx="2" fill="#1c1c2a"/><rect x="38.4" y="42.3" width="19.2" height="13.4" rx="1.1" fill="#3b4a8c"/><path d="M45.8 45.7v6.6l5.8-3.3z" fill="#fff"/></g>
+<g><rect x="66.5" y="42.5" width="9.5" height="15" rx="1" fill="#4a3b8c"/><rect x="67.7" y="42.5" width="1.2" height="15" fill="#352a66"/><rect x="70.6" y="47" width="3.6" height="1.2" fill="#f2b84b"/><rect x="77.5" y="41.3" width="9.5" height="16.2" rx="1" fill="#a13d3d"/><rect x="78.7" y="41.3" width="1.2" height="16.2" fill="#7a2c2c"/><rect x="81.6" y="46" width="3.6" height="1.2" fill="#f2b84b"/></g>
+</svg>
+      <span class="tl" style="left:51%;width:24%;top:47%">대화 찾기</span>
+      <span class="tl" style="left:6%;width:26%;top:92.5%">재방</span>
+      <span class="tl" style="left:36%;width:27%;top:92.5%">보여 주기</span>
+      <span class="tl" style="left:68%;width:13%;top:92.5%">한국어</span>
+      <span class="tl" style="left:81%;width:12%;top:92.5%">中文</span>
+      <div class="th" style="left:4%;top:22%;width:50%;height:42%" role="button" aria-label="대화 찾기" onclick="setTab('p')"></div>
+      <div class="th" style="left:5%;top:65%;width:28%;height:35%" role="button" aria-label="재방" onclick="openMet()"></div>
+      <div class="th" style="left:36%;top:64%;width:28%;height:36%" role="button" aria-label="보여 주기" onclick="openShow()"></div>
+      <div class="th" style="left:68%;top:65%;width:12.5%;height:35%" role="button" aria-label="성경 한국어" onclick="openBibleApp('ko')"></div>
+      <div class="th" style="left:80.5%;top:64%;width:13%;height:36%" role="button" aria-label="圣经 中文" onclick="openBibleApp('zh')"></div>
+    </div></div>
+    <div class="finder">
+      <div class="tabs" id="tabs"><div data-t="p" onclick="setTab('p')"></div><div data-t="t" onclick="setTab('t')"></div><div data-t="z" onclick="setTab('z')"></div></div>
+      <div id="finder">
+        <div class="people" id="people"></div>
+        <div class="topics" id="topics"></div>
+      </div>
     </div>
+    <div class="mini"><span onclick="openAsg()">임명</span></div>
   </div>
 </div>
 

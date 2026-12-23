@@ -202,7 +202,8 @@ function crm(no){if(APP){GT.crm(no?"?c="+no:"");return}window.open(CRM_URL+(no?"
 function crmCall(d){if(APP){GT.crm("?call="+d);return}window.open(CRM_URL+"?call="+d,"_blank")}
 function goPrice(){if(APP){L("card","3");location.href="cover.html"}else location.href="price.html"}
 function goOld(){if(APP)L("card","0");location.href="cover.html"}
-function goJw(w){if(HOST){HOST.klGo(w||"tools");return}location.href="index.html"+(w?"#"+w:"")}
+function host(){try{return parent!==window&&typeof parent.klGo==="function"?parent:null}catch(e){return null}}
+function goJw(w){var H=host();if(H){H.klGo(w||"tools");return}if(parent!==window)return;location.href="index.html"+(w?"#"+w:"")}
 function goUrl(u){if(APP)GT.url(u);else window.open(u,"_blank")}
 window.onBack=function(){if($("x").classList.contains("on")){closeCard();return "1"}return ""};
 window.onShow=function(){tick();loadVerse()};document.addEventListener("visibilitychange",function(){if(!document.hidden)loadVerse()});

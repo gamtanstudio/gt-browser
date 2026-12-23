@@ -3,7 +3,10 @@ package com.gtman.jwservice;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.location.Location;
+import android.location.LocationManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
@@ -25,6 +28,7 @@ public class MainActivity extends Activity {
     private boolean pendingField = false;
     private boolean fromKl = false;   // KL 서재에서 바로 들어온 화면 — 뒤로 한 번에 서재로
     private String pendingShare = null;
+    private boolean askedLoc = false;   // 위치 허락은 한 번 켤 때 한 번만 물어봄
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -186,6 +190,33 @@ public class MainActivity extends Activity {
     }
 
     public class Bridge {
+        /** 서재 창밖 날씨용: 지금 있는 곳 "위도,경도" (허락 전이거나 모르면 빈 글자) */
+        @JavascriptInterface
+        public String loc() {
+            try {
+                String perm = android.Manifest.permission.ACCESS_COARSE_LOCATION;
+                if (checkSelfPermission(perm) != PackageManager.PERMISSION_GRANTED) {
+                    if (!askedLoc) {
+                        askedLoc = true;
+                        runOnUiThread(() -> {
+                            try { requestPermissions(new String[]{perm}, 9); } catch (Throwable ignored) { }
+                        });
+                    }
+                    return "";
+                }
+                LocationManager lm = (LocationManager) getSystemService(LOCATION_SERVICE);
+                if (lm == null) return "";
+                Location best = null;
+                for (String p : lm.getProviders(true)) {
+                    Location l = lm.getLastKnownLocation(p);
+                    if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
+                }
+                return best == null ? "" : best.getLatitude() + "," + best.getLongitude();
+            } catch (Throwable e) {
+                return "";
+            }
+        }
+
         @JavascriptInterface
         public void open(String url) {
             runOnUiThread(() -> openUrl(url));

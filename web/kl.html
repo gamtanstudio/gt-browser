@@ -149,7 +149,23 @@ body.compact .bar{height:calc(var(--u)*16.5)}
 #wb{position:fixed;left:0;right:0;top:0;height:100%;z-index:26;background:rgba(8,8,20,.74);display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 12px 12px;box-sizing:border-box}
 #wb.on{display:flex}
 #wb .fr{flex:1;min-height:0;max-width:560px;width:100%;margin:0 auto;border:11px solid #6b4324;border-radius:14px;box-shadow:0 0 0 3px #4a2c15,0 20px 50px rgba(0,0,0,.6);background:linear-gradient(#27345f,#4b5d92 60%,#8d9cc4);display:flex;flex-direction:column;position:relative;overflow:hidden;font-family:"Noto Sans KR",sans-serif;box-sizing:border-box}
-#wb .fr:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:8px;margin-left:-4px;background:rgba(107,67,36,.28);pointer-events:none}
+#wbBg{position:absolute;inset:0;pointer-events:none}
+#wbBg{overflow:hidden}
+#wbBg .waur{position:absolute;left:0;top:2%;width:100%;height:66%;display:block}
+#wbBg .wland{position:absolute;left:0;bottom:0;width:100%;height:auto;aspect-ratio:40/16.5;display:block}
+#wbBg b{position:absolute;display:block;border-radius:50%}
+#wbBg .wstar{background:#fff;animation:tw2 2s ease-in-out infinite}
+#wbBg .wmoon{right:13%;top:8%;width:46px;height:46px;background:#fff6cf;box-shadow:0 0 26px 10px rgba(255,243,196,.45),inset -7px -5px 0 rgba(230,215,160,.55)}
+#wbBg .wsun{right:14%;width:50px;height:50px;box-shadow:0 0 40px 18px rgba(255,226,140,.5)}
+#wbBg .wsnow{top:-12px;background:#fff;opacity:.9;animation:wfall 8s linear infinite}
+#wbBg .wrain{top:-20px;width:2px;height:16px;border-radius:1px;background:#dbe8ff;opacity:.7;transform:rotate(10deg);animation:wfallr .8s linear infinite}
+@keyframes wfall{to{transform:translate(26px,105vh)}}
+@keyframes wfallr{to{transform:translate(-40px,105vh) rotate(10deg)}}
+#wbL .m i.stk{background:none;padding:0;border-radius:0;font-size:96px;line-height:1}
+#wbBg:after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(8,12,34,.18),rgba(8,12,34,.34))}
+#wb .fr .mv,#wb .fr .mh{position:absolute;background:linear-gradient(90deg,#5d3b20,#7a5535 45%,#5d3b20);opacity:.62;pointer-events:none;box-shadow:0 0 0 1px rgba(40,22,10,.35)}
+#wb .fr .mv{left:50%;top:0;bottom:0;width:10px;margin-left:-5px}
+#wb .fr .mh{left:0;right:0;top:42%;height:10px;background:linear-gradient(#5d3b20,#7a5535 45%,#5d3b20)}
 #wb .hd{position:relative;flex:none;height:42px;padding:0 6px 0 14px;color:#eef2ff;font-size:14px;display:flex;justify-content:space-between;align-items:center}
 #wb .hd button{width:44px;height:42px;font-size:20px;color:#eef2ff}
 #wbL{position:relative;flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:4px 12px 12px;-webkit-overflow-scrolling:touch}
@@ -167,7 +183,15 @@ body.compact .bar{height:calc(var(--u)*16.5)}
 #wbL .info button{display:block;margin:12px auto 0;padding:11px 18px;border-radius:14px;background:#FFD27A;color:#3a2414;font-weight:700;font-size:14.5px}
 #wbL .info code{display:block;margin:10px auto 0;padding:9px 12px;border-radius:10px;background:rgba(15,18,36,.6);color:#FFD27A;font-size:13px;word-break:break-all;user-select:all;-webkit-user-select:all}
 #wbL .info a{display:block;margin:12px auto 0;padding:11px 18px;border-radius:14px;background:rgba(255,255,255,.16);color:#fff;font-size:14.5px;text-decoration:none}
-#wbBar{position:relative;flex:none;display:flex;gap:8px;padding:9px;background:rgba(15,18,36,.62);align-items:flex-end}
+#wbBar{position:relative;flex:none;display:flex;gap:8px;padding:10px 9px 9px;background:linear-gradient(#9a6238,#7a4c2a 70%,#5d3b20);border-top:3px solid #b8804e;box-shadow:0 -6px 14px rgba(0,0,0,.35);align-items:flex-end}
+#wbMug{flex:none;width:40px;height:52px;margin:-22px 0 -2px 2px;pointer-events:none}
+#sg{position:relative;flex:none;display:none;gap:6px;padding:7px 9px;background:rgba(15,18,36,.55);overflow-x:auto;-webkit-overflow-scrolling:touch}
+#sg.on{display:flex}
+#sg button{flex:none;width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.14);font-size:32px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0}
+#sg button img{width:42px;height:42px;display:block}
+#sg button:active{background:rgba(255,255,255,.3)}
+#wbL .stk{width:132px;height:132px;display:flex;align-items:center;justify-content:center;font-size:96px;line-height:1;flex:none;font-style:normal;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+#wbL .stk img{width:132px;height:132px;display:block}
 #wbIn{flex:1;min-width:0;resize:none;height:44px;max-height:110px;padding:10px 14px;border-radius:20px;border:0;background:#fbf6ea;color:#33241a;font:inherit;font-size:16px;line-height:1.4;box-sizing:border-box}
 #wbSend{flex:none;height:44px;padding:0 16px;border-radius:20px;background:#FFD27A;color:#3a2414;font-weight:700;font-size:15px}
 </style>
@@ -227,7 +251,7 @@ body.compact .bar{height:calc(var(--u)*16.5)}
   <div class="jw"><button onclick="openDT('ko')">JW Library · 한국어</button><button onclick="openDT('zh')">JW Library · 中文</button></div>
 </div>
 
-<div id="wb"><div class="fr"><div class="hd"><span>창문</span><span><button onclick="wcBell()" aria-label="알림 설정">🔔</button><button onclick="closeWb()" aria-label="닫기">✕</button></span></div><div id="wbL"></div><div id="wbBar"><textarea id="wbIn" rows="1" placeholder="여기에 쓰기…"></textarea><button id="wbSend" onclick="wbSend()">보내기</button></div></div></div>
+<div id="wb"><div class="fr"><div id="wbBg"></div><div class="mv"></div><div class="mh"></div><div class="hd"><span>창문</span><span><button onclick="wcBell()" aria-label="알림 설정">🔔</button><button onclick="closeWb()" aria-label="닫기">✕</button></span></div><div id="wbL"></div><div id="sg"></div><div id="wbBar"><svg id="wbMug" viewBox="0 0 20 26"><path class="st" style="animation-delay:0s" d="M7,11 q-1.4,-2 0,-4 q1.4,-2 0,-4" fill="none" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".7"/><path class="st" style="animation-delay:-.7s" d="M11,11 q-1.4,-2 0,-4 q1.4,-2 0,-4" fill="none" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".6"/><path d="M14,15.5 h1.6 a2.6,2.6 0 0 1 0,5.4 h-1.6" fill="none" stroke="#f6f3ff" stroke-width="1.5"/><rect x="3" y="13" width="11.5" height="11" rx="2" fill="#f6f3ff"/><ellipse cx="8.75" cy="14" rx="4.6" ry="1.1" fill="#7a4a2a"/></svg><textarea id="wbIn" rows="1" placeholder="여기에 쓰기…"></textarea><button id="wbSend" onclick="wbSend()">보내기</button></div></div></div>
 <div id="kk">
   <div class="kh"><button onclick="closeKk()"><b>‹</b>서재</button><h3 id="kkTitle">카톡</h3><button class="o" id="kkOpenBtn" onclick="kkGo()">카톡에서 열기</button></div>
   <div id="kkBody"></div>
@@ -508,14 +532,14 @@ function wcBig(){
   if(wcBellOn)return;
   var L2=$("wbL"),me=WC?WC.me():"",last="",stick=L2.scrollHeight-L2.scrollTop-L2.clientHeight<80;
   L2.innerHTML="";
-  if(wcState==="login"){L2.innerHTML='<div class="info">로그인하면 창문에 글을 쓸 수 있어요.<button onclick="wcLogin()">로그인하러 가기</button></div>';$("wbBar").style.display="none";return}
+  if(wcState==="login"){L2.innerHTML='<div class="info">로그인하면 창문에 글을 쓸 수 있어요.<button onclick="wcLogin()">로그인하러 가기</button></div>';$("wbBar").style.display="none";$("sg").classList.remove("on");return}
   if(wcState==="off"){L2.innerHTML='<div class="info">인터넷 연결을 확인해 주세요.</div>'}
   $("wbBar").style.display="";
   if(!wcRows.length&&wcState!=="off"){L2.innerHTML='<div class="info">아직 쓴 글이 없어요.<br>아래 칸에 쓰면 두 사람 창문에 바로 떠요.</div>'}
   wcRows.forEach(function(m){
     var dy=wcDay(m.created_at);if(dy!==last){last=dy;var d=document.createElement("div");d.className="d";d.textContent=dy;L2.appendChild(d)}
     var mine=m.sender===me,r=document.createElement("div");r.className="m "+(mine?"b":"a");
-    var i=document.createElement("i");i.textContent=m.body;r.appendChild(i);
+    var i;if(emoOnly(m.body)){i=emoEl(m.body)}else{i=document.createElement("i");i.textContent=m.body}r.appendChild(i);
     var s=document.createElement("small");if(mine&&!m.read_at){var b=document.createElement("b");b.textContent="1";s.appendChild(b)}
     s.appendChild(document.createTextNode(wcTime(m.created_at)));r.appendChild(s);L2.appendChild(r);
   });
@@ -539,6 +563,38 @@ function wcLoad(force){
     });
   });
 }
+/* ---------- 창문 크게: 창밖 풍경 + 움직이는 이모지 ---------- */
+function wbScene(){
+  var t=tod(),w=wx(),S=SKY[t],night=t==="night",dull=w!=="clear",c=dull&&w!=="cloud"?S.dull:w==="cloud"?[S.dull[0],S.clear[1],S.clear[2]]:S.clear,h="",i;
+  var bg=$("wbBg");bg.style.bottom=(($("sg").offsetHeight||0)+($("wbBar").offsetHeight||0))+"px";
+  bg.style.background="linear-gradient("+c[0]+","+c[1]+" 60%,"+c[2]+")";
+  if(night&&w!=="fog"){
+    h+='<svg class="waur" viewBox="8 12 46 34" preserveAspectRatio="none" style="opacity:'+(w==="clear"?1:.7)+'"><defs><linearGradient id="bug1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#3dffb0" stop-opacity="0"/><stop offset=".35" stop-color="#3dffb0" stop-opacity=".9"/><stop offset="1" stop-color="#4de3ff" stop-opacity="0"/></linearGradient><linearGradient id="bug2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7dffd9" stop-opacity="0"/><stop offset=".4" stop-color="#58e6ff" stop-opacity=".8"/><stop offset="1" stop-color="#b07bff" stop-opacity="0"/></linearGradient><filter id="bub" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.1"/></filter></defs><g filter="url(#bub)"><path class="au" d="M8,36 Q16,20 24,27 T40,19 T54,24 V38 Q46,30 38,34 T22,38 T8,44 Z" fill="url(#bug1)"/><path class="au au2" d="M8,30 Q18,14 28,21 T46,14 T54,18 V30 Q44,24 36,28 T20,30 T8,36 Z" fill="url(#bug2)"/><path class="au au3" d="M14,40 Q24,28 32,33 T52,27 V40 Q40,35 30,40 T14,46 Z" fill="url(#bug1)" opacity=".7"/></g></svg>';
+    for(i=0;i<26;i++){var q=rnd(2,4).toFixed(1);h+='<b class="wstar" style="left:'+rnd(3,97).toFixed(1)+'%;top:'+rnd(3,62).toFixed(1)+'%;width:'+q+'px;height:'+q+'px;animation-delay:-'+rnd(0,3).toFixed(1)+'s;animation-duration:'+rnd(1.3,3).toFixed(1)+'s"></b>';}
+  }
+  if(w==="clear"||w==="cloud"){
+    if(night)h+='<b class="wmoon"></b>';
+    else h+='<b class="wsun" style="top:'+(t==="evening"?"52%":"10%")+';background:'+(t==="evening"?"#ffcf6b":"#ffe07a")+'"></b>';
+  }
+  h+='<svg class="wland" viewBox="10 39.5 40 16.5" preserveAspectRatio="xMidYMax meet">'+($("out")?$("out").innerHTML.replace(/id="[^"]*"/g,""):"")+'</svg>';
+  if(w==="snow")for(i=0;i<34;i++){var z=rnd(4,8).toFixed(1);h+='<b class="wsnow" style="left:'+rnd(-4,100).toFixed(1)+'%;width:'+z+'px;height:'+z+'px;animation-delay:-'+rnd(0,9).toFixed(1)+'s;animation-duration:'+rnd(6,10).toFixed(1)+'s"></b>';}
+  if(w==="rain")for(i=0;i<40;i++)h+='<b class="wrain" style="left:'+rnd(0,104).toFixed(1)+'%;animation-delay:-'+rnd(0,1).toFixed(2)+'s;animation-duration:'+rnd(.6,.9).toFixed(2)+'s"></b>';
+  bg.innerHTML=h;
+}
+var EMO="https://fonts.gstatic.com/s/e/notoemoji/latest/",EM1=null;
+try{EM1=new RegExp("^\\p{Extended_Pictographic}(\\uFE0F|\\u200D\\p{Extended_Pictographic})*$","u")}catch(e){}
+function emoOnly(t){t=(t||"").trim();return !!(EM1&&t.length<=14&&EM1.test(t))}
+function emoCp(t){var a=[],i,c;for(i=0;i<t.length;i++){c=t.codePointAt(i);if(c>0xffff)i++;a.push(c.toString(16))}return a.join("_")}
+function emoEl(t,cls){var e=document.createElement("i");e.className=cls||"stk";var im=new Image();im.alt=t;im.onerror=function(){e.textContent=t};im.src=EMO+emoCp(t.trim())+"/512.webp";e.appendChild(im);return e}
+var SGK=[["고마|감사|땡큐","🙏 🥰 😊"],["사랑|좋아","❤️ 🥰 😘 💕"],["미안|죄송","🙏 😢 🥺"],["보고\\s?싶","🥺 😢 ❤️"],["어디","🤔 👀"],["밥|먹|배고","😋 🍽️"],["잘\\s?자|굿나잇|졸려|피곤","😴 🥱"],["수고|고생","👏 💪 🥰"],["축하","🎉 🥳 👏"],["화이팅|파이팅|힘내","💪 🔥 🙌"],["ㅋ|ㅎㅎ|웃","😂 🤣 😆"],["ㅠ|ㅜ|슬퍼|속상","😭 😢 🥺"],["^응|^네|알았|알겠|오케|ㅇㅋ|ㅇㅇ","👍 👌 😊"],["아니|ㄴㄴ","😅"],["헐|대박|진짜","😲 🤯 😮"],["커피","☕"],["집","🏠"],["출발|가는\\s?중|갈게|도착","🚗"],["화나|짜증|열받","😤 😡"],["추워|춥","🥶 ❄️ ⛄"],["더워|덥","🥵"],["아파|아프|감기","🤒 😷"],["뽀뽀","😘 💋"],["안녕|하이","👋 😊"],["최고|짱|멋","👍 🤩 ✨"],["눈\\s?와|눈\\s?온","❄️ ⛄"],["\\?$","🤔"]];
+var SGD="😊 ❤️ 👍 😂 🥰 🙏 😭 🎉".split(" "),sgKey="";
+function sgDraw(){
+  var t=$("wbIn").value,list=[],i,j;
+  for(i=0;i<SGK.length;i++){try{if(new RegExp(SGK[i][0]).test(t)){var a=SGK[i][1].split(" ");for(j=0;j<a.length;j++)if(list.indexOf(a[j])<0)list.push(a[j])}}catch(e){}}
+  if(!list.length)list=SGD.slice();list=list.slice(0,8);
+  var key=list.join("");if(key===sgKey)return;sgKey=key;var g=$("sg");g.innerHTML="";
+  list.forEach(function(e){var b=document.createElement("button");b.type="button";var im=new Image();im.alt=e;im.onerror=function(){b.textContent=e};im.src=EMO+emoCp(e)+"/512.webp";b.appendChild(im);b.onclick=function(){wbSendText(e,true)};g.appendChild(b)});
+}
 var wcBellOn=false;
 function wcBell(){
   if(wcBellOn){wcBellOn=false;wcBig();$("wbL").scrollTop=$("wbL").scrollHeight;return}
@@ -546,29 +602,31 @@ function wcBell(){
   WC.room(function(room){
     var me=WC.me(),tp="";(room||[]).forEach(function(r){if(r.member===me)tp=r.topic||""});if(!tp)return;
     wcBellOn=true;var L2=$("wbL");
-    L2.innerHTML='<div class="info">상대가 글을 쓰면 알림을 받으려면<br>「ntfy」 앱에서 아래 이름을 구독해 주세요.<br>(이 폰에서 한 번만)<code id="wcTp"></code><button onclick="wcCopy()">이름 복사</button><a id="wcLk">ntfy 앱으로 바로 열기</a><a onclick="wcBell()">돌아가기</a></div>';
+    L2.innerHTML='<div class="info">상대가 글을 쓰면 알림을 받으려면<br>「ntfy」 앱에서 아래 이름을 구독해 주세요.<br>(이 폰에서 한 번만)<code id="wcTp"></code><button onclick="wcCopy()">이름 복사</button><a id="wcLk">ntfy 앱으로 바로 열기</a><a onclick="wcBell()">돌아가기</a><span style="display:block;margin-top:14px;font-size:11px;opacity:.7">움직이는 이모지: Google Noto Emoji (CC BY 4.0)</span></div>';
     $("wcTp").textContent=tp;$("wcLk").href="ntfy://ntfy.sh/"+tp;
   });
 }
 function wcCopy(){var t=$("wcTp").textContent,ok=false;try{navigator.clipboard.writeText(t);ok=true}catch(e){}
   if(!ok){try{var r=document.createRange();r.selectNodeContents($("wcTp"));var g=getSelection();g.removeAllRanges();g.addRange(r);ok=document.execCommand("copy")}catch(e){}}
   var b=event&&event.target;if(b)b.textContent=ok?"복사했어요":"길게 눌러 복사해 주세요"}
+setInterval(function(){if(wbOn()&&!document.hidden)wbScene()},5*60000+3000);
 function wcTick(){clearInterval(wcTimer);wcTimer=setInterval(function(){if(!document.hidden)wcLoad(false)},wbOn()?3000:6000)}
 function wbFit(){var v=window.visualViewport,w=$("wb");if(!v){return}w.style.height=v.height+"px";w.style.top=v.offsetTop+"px";var l=$("wbL");l.scrollTop=l.scrollHeight}
-function openWb(){wcBellOn=false;$("wb").classList.add("on");wbFit();wcBig();$("wbL").scrollTop=$("wbL").scrollHeight;wcKey="";wcLoad(true);wcTick()}
+function openWb(){wcBellOn=false;$("wb").classList.add("on");wbFit();$("sg").classList.add("on");sgKey="";sgDraw();wbScene();wcBig();$("wbL").scrollTop=$("wbL").scrollHeight;wcKey="";wcLoad(true);wcTick()}
 function closeWb(){wcBellOn=false;try{$("wbIn").blur()}catch(e){}$("wb").classList.remove("on");wcKey="";wcLoad(true);wcTick()}
 function wcLogin(){closeWb();var h=host();if(h)h.klGo("study")}
-function wbSend(){
-  var el=$("wbIn"),t=el.value.trim();if(!t||!WC||el.disabled)return;if(t.length>2000)t=t.slice(0,2000);
+function wbSend(){wbSendText($("wbIn").value.trim(),false)}
+function wbSendText(t,keep){
+  var el=$("wbIn");if(!t||!WC||el.disabled)return;if(t.length>2000)t=t.slice(0,2000);
   el.disabled=true;
   WC.send(t,function(ok){
     el.disabled=false;
-    if(ok){el.value="";el.style.height="";wcKey="";wcLoad(true);var l=$("wbL");setTimeout(function(){l.scrollTop=l.scrollHeight},400)}
+    if(ok){if(!keep){el.value="";el.style.height="";sgDraw()}wcKey="";wcLoad(true);var l=$("wbL");setTimeout(function(){l.scrollTop=l.scrollHeight},400)}
     else{var d=document.createElement("div");d.className="d";d.textContent="보내지 못했어요. 쓴 글은 그대로 있어요.";$("wbL").appendChild(d);$("wbL").scrollTop=$("wbL").scrollHeight}
-    try{el.focus()}catch(e){}
+    if(!keep){try{el.focus()}catch(e){}}
   });
 }
-$("wbIn").addEventListener("input",function(){this.style.height="";this.style.height=Math.min(110,this.scrollHeight)+"px"});
+$("wbIn").addEventListener("input",function(){this.style.height="";this.style.height=Math.min(110,this.scrollHeight)+"px";sgDraw()});
 if(window.visualViewport){visualViewport.addEventListener("resize",function(){if(wbOn())wbFit()});visualViewport.addEventListener("scroll",function(){if(wbOn())wbFit()})}
 wcLoad(true);wcTick();
 window.onBack=function(){if(wbOn()){closeWb();return "1"}if($("kk").classList.contains("on")){closeKk();return "1"}if($("vp").classList.contains("on")){closeVerse();return "1"}return ""};

@@ -158,6 +158,8 @@ body.compact .bar{height:calc(var(--u)*16.5)}
 #wbL .d{align-self:center;color:#d5dcf0;font-size:11.5px;margin:6px 0 2px;flex:none}
 #wbL .info{align-self:center;text-align:center;color:#eef2ff;font-size:14px;line-height:1.6;margin:auto 0;flex:none}
 #wbL .info button{display:block;margin:12px auto 0;padding:11px 18px;border-radius:14px;background:#FFD27A;color:#3a2414;font-weight:700;font-size:14.5px}
+#wbL .info code{display:block;margin:10px auto 0;padding:9px 12px;border-radius:10px;background:rgba(15,18,36,.6);color:#FFD27A;font-size:13px;word-break:break-all;user-select:all;-webkit-user-select:all}
+#wbL .info a{display:block;margin:12px auto 0;padding:11px 18px;border-radius:14px;background:rgba(255,255,255,.16);color:#fff;font-size:14.5px;text-decoration:none}
 #wbBar{position:relative;flex:none;display:flex;gap:8px;padding:9px;background:rgba(15,18,36,.62);align-items:flex-end}
 #wbIn{flex:1;min-width:0;resize:none;height:44px;max-height:110px;padding:10px 14px;border-radius:20px;border:0;background:#fbf6ea;color:#33241a;font:inherit;font-size:16px;line-height:1.4;box-sizing:border-box}
 #wbSend{flex:none;height:44px;padding:0 16px;border-radius:20px;background:#FFD27A;color:#3a2414;font-weight:700;font-size:15px}
@@ -215,7 +217,7 @@ body.compact .bar{height:calc(var(--u)*16.5)}
   <div class="jw"><button onclick="openDT('ko')">JW Library · 한국어</button><button onclick="openDT('zh')">JW Library · 中文</button></div>
 </div>
 
-<div id="wb"><div class="fr"><div class="hd"><span>창문</span><button onclick="closeWb()" aria-label="닫기">✕</button></div><div id="wbL"></div><div id="wbBar"><textarea id="wbIn" rows="1" placeholder="여기에 쓰기…"></textarea><button id="wbSend" onclick="wbSend()">보내기</button></div></div></div>
+<div id="wb"><div class="fr"><div class="hd"><span>창문</span><span><button onclick="wcBell()" aria-label="알림 설정">🔔</button><button onclick="closeWb()" aria-label="닫기">✕</button></span></div><div id="wbL"></div><div id="wbBar"><textarea id="wbIn" rows="1" placeholder="여기에 쓰기…"></textarea><button id="wbSend" onclick="wbSend()">보내기</button></div></div></div>
 <div id="kk">
   <div class="kh"><button onclick="closeKk()"><b>‹</b>서재</button><h3 id="kkTitle">카톡</h3><button class="o" id="kkOpenBtn" onclick="kkGo()">카톡에서 열기</button></div>
   <div id="kkBody"></div>
@@ -480,6 +482,7 @@ function wcSmall(){
   $("wnN").style.display=n?"flex":"none";$("wnN").textContent=n>9?"9+":n;
 }
 function wcBig(){
+  if(wcBellOn)return;
   var L2=$("wbL"),me=WC?WC.me():"",last="",stick=L2.scrollHeight-L2.scrollTop-L2.clientHeight<80;
   L2.innerHTML="";
   if(wcState==="login"){L2.innerHTML='<div class="info">로그인하면 창문에 글을 쓸 수 있어요.<button onclick="wcLogin()">로그인하러 가기</button></div>';$("wbBar").style.display="none";return}
@@ -513,10 +516,24 @@ function wcLoad(force){
     });
   });
 }
+var wcBellOn=false;
+function wcBell(){
+  if(wcBellOn){wcBellOn=false;wcBig();$("wbL").scrollTop=$("wbL").scrollHeight;return}
+  if(!WC||wcState==="login")return;
+  WC.room(function(room){
+    var me=WC.me(),tp="";(room||[]).forEach(function(r){if(r.member===me)tp=r.topic||""});if(!tp)return;
+    wcBellOn=true;var L2=$("wbL");
+    L2.innerHTML='<div class="info">상대가 글을 쓰면 알림을 받으려면<br>「ntfy」 앱에서 아래 이름을 구독해 주세요.<br>(이 폰에서 한 번만)<code id="wcTp"></code><button onclick="wcCopy()">이름 복사</button><a id="wcLk">ntfy 앱으로 바로 열기</a><a onclick="wcBell()">돌아가기</a></div>';
+    $("wcTp").textContent=tp;$("wcLk").href="ntfy://ntfy.sh/"+tp;
+  });
+}
+function wcCopy(){var t=$("wcTp").textContent,ok=false;try{navigator.clipboard.writeText(t);ok=true}catch(e){}
+  if(!ok){try{var r=document.createRange();r.selectNodeContents($("wcTp"));var g=getSelection();g.removeAllRanges();g.addRange(r);ok=document.execCommand("copy")}catch(e){}}
+  var b=event&&event.target;if(b)b.textContent=ok?"복사했어요":"길게 눌러 복사해 주세요"}
 function wcTick(){clearInterval(wcTimer);wcTimer=setInterval(function(){if(!document.hidden)wcLoad(false)},wbOn()?3000:6000)}
 function wbFit(){var v=window.visualViewport,w=$("wb");if(!v){return}w.style.height=v.height+"px";w.style.top=v.offsetTop+"px";var l=$("wbL");l.scrollTop=l.scrollHeight}
-function openWb(){$("wb").classList.add("on");wbFit();wcBig();$("wbL").scrollTop=$("wbL").scrollHeight;wcKey="";wcLoad(true);wcTick()}
-function closeWb(){try{$("wbIn").blur()}catch(e){}$("wb").classList.remove("on");wcKey="";wcLoad(true);wcTick()}
+function openWb(){wcBellOn=false;$("wb").classList.add("on");wbFit();wcBig();$("wbL").scrollTop=$("wbL").scrollHeight;wcKey="";wcLoad(true);wcTick()}
+function closeWb(){wcBellOn=false;try{$("wbIn").blur()}catch(e){}$("wb").classList.remove("on");wcKey="";wcLoad(true);wcTick()}
 function wcLogin(){closeWb();var h=host();if(h)h.klGo("study")}
 function wbSend(){
   var el=$("wbIn"),t=el.value.trim();if(!t||!WC||el.disabled)return;if(t.length>2000)t=t.slice(0,2000);

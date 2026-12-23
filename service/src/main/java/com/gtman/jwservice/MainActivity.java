@@ -19,6 +19,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private boolean loaded = false;
     private boolean pendingStudy = false;
+    private boolean pendingField = false;
     private String pendingShare = null;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -71,16 +72,25 @@ public class MainActivity extends Activity {
 
     /** KL 홈에서 성구를 누르면 → 오늘 개인 연구 원고 */
     private void takeStudy(Intent in) {
-        if (in == null || !"study".equals(in.getStringExtra("kl"))) return;
+        if (in == null) return;
+        String k = in.getStringExtra("kl");
+        if (!"study".equals(k) && !"field".equals(k)) return;
         in.removeExtra("kl");
-        pendingStudy = true;
+        if ("field".equals(k)) pendingField = true;
+        else pendingStudy = true;
         flushStudy();
     }
 
     private void flushStudy() {
-        if (!loaded || !pendingStudy || web == null) return;
-        pendingStudy = false;
-        web.evaluateJavascript("window.openTodayStudy&&openTodayStudy()", null);
+        if (!loaded || web == null) return;
+        if (pendingStudy) {
+            pendingStudy = false;
+            web.evaluateJavascript("window.openTodayStudy&&openTodayStudy()", null);
+        }
+        if (pendingField) {
+            pendingField = false;
+            web.evaluateJavascript("window.openFld&&openFld()", null);
+        }
     }
 
     /** 다른 앱(Claude 등)에서 「공유 → JW 봉사」로 보낸 글 → 원고함 */

@@ -639,6 +639,29 @@ window.klOpen=function(id){
   try{document.getElementById("room").classList.add("off")}catch(e){}
   window._kl=1;sheet.classList.add("on");openScript(id,closeStudy);
 };
+/* ---------- 창문 글 (KL 서재 · 두 사람 대화) ---------- */
+var KR=null,klNt=0;
+function klMe(){try{var p=S.tok.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");while(p.length%4)p+="=";return JSON.parse(atob(p)).sub||""}catch(e){return ""}}
+function klNotify(){
+  if(!KR||Date.now()-klNt<20000)return;var me=klMe();
+  KR.forEach(function(r){
+    if(r.member===me||!r.topic)return;klNt=Date.now();
+    try{var x=new XMLHttpRequest();x.open("POST","https://ntfy.sh/");x.send(JSON.stringify({topic:r.topic,title:"KL",message:"창문에 새 글이 있어요",click:r.click||undefined}))}catch(e){}
+  });
+}
+window.klChat={
+  on:function(){if(!S.ref)KR=null;return !!S.ref},
+  me:klMe,
+  room:function(cb){
+    if(KR){cb(KR);return}
+    api("GET","kl_room?select=member,name,topic,click",null,function(s,j){
+      if(s===200&&Array.isArray(j)){if(j.length)KR=j;cb(j)}else cb(null);
+    });
+  },
+  list:function(cb){api("GET","kl_chat?select=id,created_at,sender,body,read_at&order=id.desc&limit=60",null,function(s,j){cb(s,s===200&&Array.isArray(j)?j.reverse():null)})},
+  send:function(t,cb){api("POST","kl_chat",{body:t},function(s,j){var ok=s>=200&&s<300;cb(ok);if(ok)klNotify()})},
+  read:function(){var me=klMe();if(!me)return;api("PATCH","kl_chat?sender=neq."+me+"&read_at=is.null",{read_at:new Date().toISOString()},function(){})}
+};
 window.openMet=openMet;window.openAsg=openAsg;window.openFld=openFld;window.openStudy=openStudy;
 var DRAWERS={meet:["🗂 이야기 서랍","회중"],svc:["🚪 봉사 서랍","봉사"],shep:["💛 양치는 방문","양치"]};
 function cardCat(it){var t=it.tag||"";return t==="봉사"?"svc":t==="양치"?"shep":"meet"}

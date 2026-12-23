@@ -383,7 +383,7 @@ var KK=null,kkTimer=0,kkSeen="";
 function kkB(){var B=bridge();return B&&B.kkOn?B:null}
 function kkMsgs(){try{var a=JSON.parse(KK.kkList()||"[]");return Array.isArray(a)?a:[]}catch(e){return []}}
 function kkBadge(){
-  if(!KK)return;var n=0,on=false,name="";
+  if(!KK||!KK_LIVE)return;var n=0,on=false,name="";
   try{on=KK.kkOn();name=KK.kkName()||""}catch(e){}
   if(on&&name){var rd=+(L("kk_read")||0);kkMsgs().forEach(function(m){if(!m.me&&m.t>rd)n++})}
   $("kkBadge").style.display=n?"":"none";$("kkNum").textContent=n>9?"9+":n;
@@ -418,7 +418,8 @@ function kkDraw(force){
   body.scrollTop=body.scrollHeight;L("kk_read",String(Date.now()));kkBadge();
 }
 function kkPick(n){n=(n||"").trim();try{KK.kkSetName(n)}catch(e){}kkSeen="";kkDraw(true);kkBadge()}
-function openKk(){if(!KK)return;$("kk").classList.add("on");kkSeen="";kkDraw(true);clearInterval(kkTimer);kkTimer=setInterval(function(){kkDraw(false)},1500)}
+var KK_LIVE=false;   /* 알림 읽기는 플레이 프로텍트가 설치를 막아서 끔 — 봉투는 카카오톡을 바로 여는 버튼 */
+function openKk(){if(!KK)return;if(!KK_LIVE){try{KK.kkOpen()}catch(e){}return}$("kk").classList.add("on");kkSeen="";kkDraw(true);clearInterval(kkTimer);kkTimer=setInterval(function(){kkDraw(false)},1500)}
 function closeKk(){$("kk").classList.remove("on");clearInterval(kkTimer);L("kk_read",String(Date.now()));kkBadge()}
 function kkGo(){try{KK.kkOpen()}catch(e){}}
 function kkSendNow(){

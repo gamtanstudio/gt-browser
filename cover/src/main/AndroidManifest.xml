@@ -17,7 +17,7 @@
     </queries>
 
     <application
-        android:label="감탄커버"
+        android:label="GT"
         android:icon="@drawable/ic_cover"
         android:roundIcon="@drawable/ic_cover"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar"

@@ -229,7 +229,7 @@ function copyText(s){
 /* ---------- 화면들 ---------- */
 var list=[];
 function openStudy(){sheet.classList.add("on");showHome()}
-function closeStudy(){sheet.classList.remove("on")}
+function closeStudy(){sheet.classList.remove("on");try{if(window.klBack)window.klBack()}catch(e){}}
 window.closeStudy=closeStudy;
 window.openTodayStudy=function(){
   sheet.classList.add("on");

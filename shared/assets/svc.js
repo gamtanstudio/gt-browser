@@ -233,7 +233,7 @@ function tabDraw(){
   var lab={p:L?"按人":"사람별",t:L?"按主题":"주제별",z:L?"中文对话":"중국어 대화"};
   Array.prototype.forEach.call(t.children,function(e){var k=e.getAttribute("data-t");e.textContent=lab[k];e.classList.toggle("on",k===TAB)});
   var p=document.getElementById("people"),g=document.getElementById("topics");
-  if(p)p.style.display=TAB==="p"?"":"none";if(g)g.style.display=TAB==="t"?"":"none";
+  if(p)p.style.display=TAB==="p"?"":"none";var zb=document.getElementById("zhbig");if(zb)zb.style.display=TAB==="p"?"":"none";if(g)g.style.display=TAB==="t"?"":"none";
 }
 function setTab(k){
   if(k==="z"){var z=PEOPLE.filter(function(p){return p.zh})[0];if(!z)return;

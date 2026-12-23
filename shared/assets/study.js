@@ -106,6 +106,7 @@ $("stX").onclick=closeStudy;
 
 /* 첫 화면에 버튼 하나 */
 function addEntry(){
+  if(document.querySelector(".mini"))return;   /* KL 새 화면은 아래 줄에 「연구 · 집회」가 있음 */
   var h=document.querySelector(".svh");if(!h||$("stEntry"))return;
   var b=E("div","pill","📖 연구·집회");b.id="stEntry";b.style.cursor="pointer";
   b.onclick=openStudy;

@@ -11,7 +11,7 @@
     </queries>
 
     <application
-        android:label="JW 봉사"
+        android:label="KL"
         android:icon="@drawable/ic_service"
         android:roundIcon="@drawable/ic_service"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar"

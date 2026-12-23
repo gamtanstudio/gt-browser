@@ -72,6 +72,34 @@ body.wide #vp{padding-left:12%;padding-right:12%}
 /* 작은 화면(플립 커버): 그림과 버튼만 */
 body.compact #kl{overflow:hidden;justify-content:center}
 body.compact .detail{display:none}
+
+/* 서재 카톡 (고른 한 사람의 카카오톡 알림만) */
+#kk{position:fixed;inset:0;z-index:25;background:#2a1a0e;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 6px) 0 0}
+#kk.on{display:flex}
+#kk .kh{display:flex;align-items:center;height:48px;padding:0 12px;flex:none;color:#f3d9a6}
+#kk .kh button{display:flex;align-items:center;gap:6px;height:44px;padding-right:14px;font-size:15px;color:#f3d9a6}
+#kk .kh button b{font-size:24px;font-weight:400;line-height:1}
+#kk .kh h3{margin:0;font-family:"Jua","Noto Sans KR",sans-serif;font-weight:400;font-size:19px;color:#fff5e2}
+#kk .kh .o{margin-left:auto;font-size:13px;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.1);color:#fff5e2;height:auto}
+#kkBody{flex:1;min-height:0;overflow-y:auto;padding:10px 14px 14px;display:flex;flex-direction:column;gap:8px}
+.km{max-width:80%;padding:10px 13px;border-radius:16px;font-size:16px;line-height:1.5;white-space:pre-wrap;word-break:break-word;background:#fbf6ea;color:#33241a;align-self:flex-start;border-bottom-left-radius:5px}
+.km.me{align-self:flex-end;background:#FFD27A;color:#3a2414;border-bottom-left-radius:16px;border-bottom-right-radius:5px}
+.kt{font-size:11px;color:#a8947a;align-self:flex-start;margin:-3px 4px 2px}
+.kt.me{align-self:flex-end}
+.kd{align-self:center;font-size:12px;color:#a8947a;margin:6px 0 2px}
+.kinfo{margin:auto 6px;text-align:center;color:#e9dcc4;font-size:15px;line-height:1.7}
+.kinfo button{display:block;margin:16px auto 0;padding:13px 22px;border-radius:14px;background:#FFD27A;color:#3a2414;font-size:15.5px;font-weight:700}
+.kinfo input{display:block;width:100%;margin-top:14px;padding:13px 14px;border-radius:13px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:16px}
+.kchips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.kchips span{padding:9px 14px;border-radius:16px;background:rgba(255,255,255,.1);color:#fff5e2;font-size:15px}
+#kkBar{flex:none;display:none;gap:8px;padding:8px 12px calc(env(safe-area-inset-bottom) + 10px);background:#3a2414;border-top:1px solid rgba(255,255,255,.08)}
+#kkBar.on{display:flex}
+#kkIn{flex:1;min-width:0;resize:none;height:46px;max-height:120px;padding:11px 14px;border-radius:22px;border:0;background:#fbf6ea;color:#33241a;font:inherit;font-size:16px;line-height:1.4}
+#kkSend{flex:none;width:58px;border-radius:22px;background:#FFD27A;color:#3a2414;font-weight:700;font-size:15px}
+#kkNote{flex:none;display:none;padding:8px 16px;font-size:12.5px;color:#c9b594;text-align:center}
+.cd{transition:transform .35s ease,opacity .35s ease}
+.cd.off{transform:scale(.94) rotate(1.2deg);opacity:.55}
+body.wide .cd{min-height:52vh}
 @keyframes pulse{from{opacity:.7}to{opacity:1}}
 @keyframes snow{from{transform:translate(0,0)}to{transform:translate(3px,46px)}}
 @keyframes rain{from{transform:translate(0,0)}to{transform:translate(-9px,46px)}}
@@ -80,6 +108,8 @@ body.compact .detail{display:none}
 @keyframes drift{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
 @keyframes smk{from{transform:translate(0,0) scale(1);opacity:.6}to{transform:translate(3px,-7px) scale(1.8);opacity:0}}
 @keyframes sway{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
+@keyframes drop{0%{transform:translateY(0);opacity:0}15%{opacity:.6}100%{transform:translateY(22px);opacity:0}}
+.dr{animation:drop 7s ease-in infinite}
 .pulse{animation:pulse 2.4s ease-in-out infinite alternate}
 .sn{animation:snow 7s linear infinite}.rn{animation:rain .9s linear infinite}.tw{animation:tw 3s ease-in-out infinite}.st{animation:steam 2s ease-out infinite}
 .cl{animation:drift 40s ease-in-out infinite alternate}
@@ -87,6 +117,20 @@ body.compact .detail{display:none}
 .sw{animation:sway 4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
 #lampglow{transition:opacity 1s}
 @media (prefers-reduced-motion:reduce){.pulse,.sn,.rn,.tw,.st,.cl,.smk,.sw{animation:none}}
+/* 시안 K: 책상으로 이어지는 버튼, 종이 카드 */
+#kl{background:linear-gradient(#5d3b20,#3a2414 34%,#2a190d)}
+.bar{height:calc(var(--u)*21);background:linear-gradient(#9a6238,#7a4c2a 70%,#5d3b20);border-top:calc(var(--u)*.6) solid #b8804e;box-shadow:inset 0 calc(var(--u)*-1.2) calc(var(--u)*2) rgba(0,0,0,.28);align-items:flex-end;padding-bottom:calc(var(--u)*1.6)}
+.bar button{min-width:calc(var(--u)*20);font-size:calc(var(--u)*3.3);color:#fff5e2;text-shadow:0 1px 3px rgba(0,0,0,.55);gap:calc(var(--u)*.2)}
+.bar svg{width:calc(var(--u)*15);height:calc(var(--u)*12.5);filter:drop-shadow(0 calc(var(--u)*.9) calc(var(--u)*.7) rgba(0,0,0,.45))}
+.blk{position:relative}
+.detail{padding-top:18px}
+.dh{color:#f3d9a6;font-size:13.5px;margin:0 20px 10px}
+.cd{background:#fbf6ea;border:0;color:#33241a;box-shadow:0 10px 24px rgba(0,0,0,.4),inset 0 0 0 1px #e4d6b8;border-radius:6px;padding:20px 20px 16px;position:relative;min-height:calc(100vh - var(--u)*110 - 80px)}
+.cd:before{content:"";position:absolute;left:50%;top:-8px;width:74px;height:18px;margin-left:-37px;background:rgba(255,226,150,.85);transform:rotate(-2deg);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.cd .t{color:#33241a;font-size:21px}.cd .r{color:#a8742c;font-size:14.5px}.cd .b{color:#4a3828;font-size:17px;line-height:1.85;-webkit-line-clamp:9}.cd .q{color:#7a6248;border-top-color:#e4d6b8;font-size:14.5px}
+.cd .h{font-size:13px}.cd .st{color:#b9a17c}.cd .st.on{color:#d98a1e}
+.dots span{background:rgba(255,255,255,.25)}
+body.compact .bar{height:calc(var(--u)*16.5)}
 </style>
 </head>
 <body>
@@ -120,9 +164,10 @@ body.compact .detail{display:none}
       <input id="pick" type="file" accept="image/*" hidden>
     </div>
     <div class="bar">
-      <button onclick="goJw('study')"><svg viewBox="0 0 24 20"><path d="M2 3c3-1.5 7-1.5 10 .5v14c-3-2-7-2-10-.5z" fill="#EAF0FF" stroke="#6C8CFF" stroke-width="1.6"/><path d="M22 3c-3-1.5-7-1.5-10 .5v14c3-2 7-2 10-.5z" fill="#EAF0FF" stroke="#6C8CFF" stroke-width="1.6"/></svg>개인 연구</button>
-      <button onclick="goJw('tools')"><svg viewBox="0 0 24 20"><path d="M8 5V3.5A1.5 1.5 0 0 1 9.5 2h5A1.5 1.5 0 0 1 16 3.5V5" fill="none" stroke="#E9B872" stroke-width="1.6"/><rect x="2" y="5" width="20" height="13" rx="2.5" fill="#B9793F" stroke="#E9B872" stroke-width="1.4"/><rect x="10" y="9.5" width="4" height="3" rx=".8" fill="#FFD27A"/></svg>봉사 도구</button>
-      <button onclick="goJw('field')"><svg viewBox="0 0 24 20"><path d="M12 1.5c3.6 0 6.3 2.7 6.3 6.1 0 4.4-6.3 10.9-6.3 10.9S5.7 12 5.7 7.6c0-3.4 2.7-6.1 6.3-6.1z" fill="#FF5C7A"/><circle cx="12" cy="7.6" r="2.4" fill="#fff"/></svg>필드</button>
+      <button onclick="goJw('study')"><svg viewBox="0 0 30 25"><path d="M2 6c4-2.4 9-2.2 13 .4v15c-4-2.6-9-2.8-13-.4z" fill="#fbf6ea" stroke="#c9b99a" stroke-width=".6"/><path d="M28 6c-4-2.4-9-2.2-13 .4v15c4-2.6 9-2.8 13-.4z" fill="#f3ead6" stroke="#c9b99a" stroke-width=".6"/><path d="M1 21.6c4.2-2.4 9.6-2.3 14 .4 4.4-2.7 9.8-2.8 14-.4v1.6c-4.2-2-9.6-1.8-14 .8-4.4-2.6-9.8-2.8-14-.8z" fill="#6C8CFF"/><g stroke="#b9a98a" stroke-width=".6"><path d="M5 9.5c2.4-.8 4.8-.7 7 .3M5 12.5c2.4-.8 4.8-.7 7 .3M5 15.5c2.4-.8 4.8-.7 7 .3M18 9.8c2.2-1 4.6-1.1 7-.3M18 12.8c2.2-1 4.6-1.1 7-.3"/></g><rect x="20.5" y="4" width="2.2" height="9" fill="#c0392b"/></svg>개인 연구</button>
+      <button onclick="goJw('tools')"><svg viewBox="0 0 30 25"><path d="M11 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" fill="none" stroke="#5a3418" stroke-width="1.6"/><rect x="3" y="7" width="24" height="15" rx="3" fill="#b9793f"/><rect x="3" y="7" width="24" height="6.5" rx="3" fill="#cf8f4f"/><rect x="3" y="12.2" width="24" height="1.4" fill="#8a5527"/><rect x="12.6" y="11" width="4.8" height="4.2" rx="1" fill="#FFD27A" stroke="#8a5527" stroke-width=".5"/><g stroke="#e9b872" stroke-width=".5" stroke-dasharray="1 1"><path d="M5 9.5h7M18 9.5h7"/></g></svg>봉사 도구</button>
+      <button onclick="goJw('field')"><svg viewBox="0 0 30 25"><path d="M2 8l8-3 10 3 8-3v15l-8 3-10-3-8 3z" fill="#dfe9cf"/><path d="M10 5v15M20 8v15" stroke="#b4c59a" stroke-width=".7"/><path d="M4 14c3-2 5 1 8-1s5-4 8-2 4 0 6-1" fill="none" stroke="#8fb3d9" stroke-width="1"/><path d="M19 3.2c2.4 0 4.2 1.8 4.2 4.1 0 3-4.2 7.4-4.2 7.4s-4.2-4.4-4.2-7.4c0-2.3 1.8-4.1 4.2-4.1z" fill="#FF5C7A"/><circle cx="19" cy="7.3" r="1.6" fill="#fff"/></svg>필드</button>
+      <button id="kkBtn" style="display:none" onclick="openKk()"><svg viewBox="0 0 30 25"><rect x="3" y="6.5" width="24" height="15.5" rx="1.6" fill="#fff7e6" stroke="#d9c9a8" stroke-width=".6"/><path d="M3.5 7.2l11.5 8.6 11.5-8.6" fill="none" stroke="#d2b98a" stroke-width="1"/><path d="M15 11.2c1.5-2.2 4.4-.5 3.2 1.7-.7 1.3-3.2 2.9-3.2 2.9s-2.5-1.6-3.2-2.9c-1.2-2.2 1.7-3.9 3.2-1.7z" fill="#ff6b81"/><g id="kkBadge" style="display:none"><circle cx="25.5" cy="6.5" r="3.6" fill="#ff4d5e"/><text id="kkNum" x="25.5" y="8.2" font-size="4.6" text-anchor="middle" fill="#fff" font-family="Jua,sans-serif">1</text></g></svg><span id="kkLab">카톡</span></button>
     </div>
   </div>
   <div class="detail">
@@ -137,6 +182,13 @@ body.compact .detail{display:none}
   <div class="seam"></div>
   <div class="leaf b"><small lang="zh">每日经文</small><h3 id="pzh" lang="zh"></h3><em id="pzr" lang="zh"></em><p id="pzb" lang="zh"></p></div>
   <div class="jw"><button onclick="openDT('ko')">JW Library · 한국어</button><button onclick="openDT('zh')">JW Library · 中文</button></div>
+</div>
+
+<div id="kk">
+  <div class="kh"><button onclick="closeKk()"><b>‹</b>서재</button><h3 id="kkTitle">카톡</h3><button class="o" id="kkOpenBtn" onclick="kkGo()">카톡에서 열기</button></div>
+  <div id="kkBody"></div>
+  <div id="kkNote"></div>
+  <div id="kkBar"><textarea id="kkIn" rows="1"></textarea><button id="kkSend" onclick="kkSendNow()">보내기</button></div>
 </div>
 
 <script>
@@ -155,8 +207,8 @@ function bridge(){try{if(window.GT&&GT.openJW)return GT}catch(e){}try{if(parent!
 /* ---------- 화면 크기에 맞추기 ---------- */
 function layout(){
   var W=innerWidth,H=innerHeight,b=document.body,wide=W>=820&&W>H*1.15,w;
-  if(wide){w=Math.min(H*95/105,W*0.52)}else{w=Math.min(W,H*95/105)}
-  var compact=!wide&&(H-w*105/95)<170;
+  if(wide){w=Math.min(H*95/109.5,W*0.52)}else{w=Math.min(W,H*95/105)}
+  var compact=!wide&&(H-w*109.5/95)<170;
   document.documentElement.style.setProperty("--u",(w/95)+"px");
   b.classList.toggle("wide",wide);b.classList.toggle("compact",compact);
 }
@@ -215,6 +267,7 @@ function paint(){
   for(i=0;i<3;i++)h+='<circle cx="'+(38.7+i*.3)+'" cy="41.2" r="'+(.7+i*.2)+'" fill="#fff" opacity=".55" class="smk" style="animation-delay:-'+(i*1.1)+'s"/>';
   if(w==="snow")for(i=0;i<26;i++)h+='<circle cx="'+rnd(8,50).toFixed(1)+'" cy="13" r="'+rnd(.3,.6).toFixed(2)+'" fill="#fff" class="sn" style="animation-delay:-'+rnd(0,9).toFixed(1)+'s;animation-duration:'+rnd(6,9).toFixed(1)+'s"/>';
   if(w==="rain")for(i=0;i<30;i++){var x=rnd(11,58),y=rnd(8,13);h+='<line x1="'+x.toFixed(1)+'" y1="'+y.toFixed(1)+'" x2="'+(x-.8).toFixed(1)+'" y2="'+(y+3.6).toFixed(1)+'" stroke="#dbe8ff" stroke-width=".3" stroke-linecap="round" opacity=".8" class="rn" style="animation-delay:-'+rnd(0,1.2).toFixed(2)+'s;animation-duration:'+rnd(.7,1.1).toFixed(2)+'s"/>'}
+  if(w==="rain")for(i=0;i<7;i++)h+='<ellipse cx="'+rnd(12,48).toFixed(1)+'" cy="'+rnd(16,30).toFixed(1)+'" rx=".45" ry=".8" fill="#eaf3ff" opacity=".55" class="dr" style="animation-delay:-'+rnd(0,6).toFixed(1)+'s;animation-duration:'+rnd(5,9).toFixed(1)+'s"/>';
   if(w==="fog")h+='<rect x="10" y="14" width="40" height="42" fill="#e8edf2" opacity=".55"/>';
   $("out").innerHTML=h;
   var g=$("lampglow");if(g)g.style.opacity=night?1:t==="evening"?.85:dull?.55:.25;
@@ -297,7 +350,7 @@ function drawCards(list,msg){
   var s=Math.floor(Math.random()*CARDS.length);
   setTimeout(function(){var k=box.children[s];if(k)box.scrollLeft=k.offsetLeft-16;markDot()},60);
 }
-function markDot(){var box=$("cards"),n=box.children.length,w=box.clientWidth-22;if(!n||w<=0)return;var i=Math.max(0,Math.min(n-1,Math.round(box.scrollLeft/w)));[].forEach.call($("dots").children,function(d,k){d.className=k===i?"on":""})}
+function markDot(){var box=$("cards"),n=box.children.length,w=box.clientWidth-22;if(!n||w<=0)return;var i=Math.max(0,Math.min(n-1,Math.round(box.scrollLeft/w)));[].forEach.call($("dots").children,function(d,k){d.className=k===i?"on":""});[].forEach.call(box.children,function(c,k){c.classList.toggle("off",k!==i)})}
 $("cards").addEventListener("scroll",function(){clearTimeout(markDot.t);markDot.t=setTimeout(markDot,80)});
 function loadCards(){
   if(DEMO){drawCards([{k:"d1",tag:"오늘 개인 연구",col:"#6C8CFF",t:"[오늘 연구 제목]",r:"핵심 성구 · [장 : 절]",b:"실제 화면에서는 오늘 개인 연구의 요점이 짧게 나옵니다.",q:"생각해 볼 점 · [질문]"},{k:"d2",tag:"이야기 카드",col:"#FF8AE2",t:"[카드 제목]",b:"오늘 연구에 들어 있는 이야기 카드가 한 장씩 나옵니다."}]);return}
@@ -324,10 +377,61 @@ $("pick").onchange=function(){
 };
 showPhoto(L("kl_photo")||$("photo").getAttribute("src"));
 
+
+/* ---------- 서재 카톡: 플립(앱)에서만. 카카오톡 알림 중 고른 한 사람 것만 보여 주고, 알림의 "답장"으로 보냄 ---------- */
+var KK=null,kkTimer=0,kkSeen="";
+function kkB(){var B=bridge();return B&&B.kkOn?B:null}
+function kkMsgs(){try{var a=JSON.parse(KK.kkList()||"[]");return Array.isArray(a)?a:[]}catch(e){return []}}
+function kkBadge(){
+  if(!KK)return;var n=0,on=false,name="";
+  try{on=KK.kkOn();name=KK.kkName()||""}catch(e){}
+  if(on&&name){var rd=+(L("kk_read")||0);kkMsgs().forEach(function(m){if(!m.me&&m.t>rd)n++})}
+  $("kkBadge").style.display=n?"":"none";$("kkNum").textContent=n>9?"9+":n;
+  $("kkLab").textContent=name||"카톡";
+}
+function kkTime(t){var d=new Date(t),h=d.getHours();return (h<12?"오전 ":"오후 ")+((h%12)||12)+":"+pad(d.getMinutes())}
+function kkDraw(force){
+  if(!KK)return;var body=$("kkBody"),on=false,name="";
+  try{on=KK.kkOn();name=KK.kkName()||""}catch(e){}
+  $("kkTitle").textContent=name||"카톡";$("kkOpenBtn").style.display=on&&name?"":"none";
+  if(!on){
+    if(kkSeen==="off"&&!force)return;kkSeen="off";$("kkBar").classList.remove("on");$("kkNote").style.display="none";
+    body.innerHTML='<div class="kinfo">카카오톡 알림을 KL이 읽을 수 있게<br>한 번만 켜 주세요.<br>고른 한 분의 카톡만 이 폰 안에 보관해요.<button onclick="KK.kkAsk()">알림 접근 켜기</button></div>';return}
+  if(!name){
+    var names=[];try{names=JSON.parse(KK.kkNames()||"[]")}catch(e){}
+    var key="pick"+names.join("|");if(kkSeen===key&&!force)return;kkSeen=key;$("kkBar").classList.remove("on");$("kkNote").style.display="none";
+    body.innerHTML='<div class="kinfo">누구의 카톡을 서재에 띄울까요?<br>카카오톡에 보이는 이름 그대로 적어 주세요.<input id="kkNm" autocomplete="off"><div class="kchips" id="kkCh"></div><button onclick="kkPick($(\'kkNm\').value)">정하기</button></div>';
+    names.forEach(function(n){var s=document.createElement("span");s.textContent=n;s.onclick=function(){kkPick(n)};$("kkCh").appendChild(s)});return}
+  var ms=kkMsgs(),key2="m"+name+ms.length+(ms.length?ms[ms.length-1].t:0);
+  $("kkBar").classList.add("on");
+  var can=false;try{can=KK.kkCanReply()}catch(e){}
+  $("kkNote").style.display=can?"none":"block";$("kkNote").textContent=can?"":"새 카톡이 오면 여기서 바로 답장할 수 있어요";
+  if(kkSeen===key2&&!force)return;kkSeen=key2;
+  body.innerHTML="";var last="";
+  if(!ms.length){body.innerHTML='<div class="kinfo">'+esc(name)+'님의 카톡이 오면 여기에 보여요.<button onclick="kkPick(\'\')" style="background:rgba(255,255,255,.12);color:#fff5e2;font-weight:400">다른 분으로 바꾸기</button></div>';return}
+  ms.forEach(function(m){
+    var d=new Date(m.t),ds=(d.getMonth()+1)+"월 "+d.getDate()+"일 "+DOW[d.getDay()]+"요일";
+    if(ds!==last){last=ds;var x=document.createElement("div");x.className="kd";x.textContent=ds;body.appendChild(x)}
+    var e=document.createElement("div");e.className="km"+(m.me?" me":"");e.textContent=m.m;body.appendChild(e);
+    var t=document.createElement("div");t.className="kt"+(m.me?" me":"");t.textContent=kkTime(m.t);body.appendChild(t);
+  });
+  body.scrollTop=body.scrollHeight;L("kk_read",String(Date.now()));kkBadge();
+}
+function kkPick(n){n=(n||"").trim();try{KK.kkSetName(n)}catch(e){}kkSeen="";kkDraw(true);kkBadge()}
+function openKk(){if(!KK)return;$("kk").classList.add("on");kkSeen="";kkDraw(true);clearInterval(kkTimer);kkTimer=setInterval(function(){kkDraw(false)},1500)}
+function closeKk(){$("kk").classList.remove("on");clearInterval(kkTimer);L("kk_read",String(Date.now()));kkBadge()}
+function kkGo(){try{KK.kkOpen()}catch(e){}}
+function kkSendNow(){
+  var t=$("kkIn").value.trim();if(!t||!KK)return;var ok=false;try{ok=KK.kkSend(t)}catch(e){}
+  if(ok){$("kkIn").value="";kkSeen="";kkDraw(true)}
+  else{$("kkNote").style.display="block";$("kkNote").textContent="여기서는 지금 보낼 수 없어요. 「카톡에서 열기」로 보내 주세요 (쓴 글은 그대로 있어요)"}
+}
+(function(){KK=kkB();if(!KK)return;$("kkBtn").style.display="";kkBadge();setInterval(function(){if(!document.hidden&&!$("kk").classList.contains("on"))kkBadge()},4000)})();
+
 /* ---------- 뒤로 · 다시 보일 때 ---------- */
-window.onBack=function(){if($("vp").classList.contains("on")){closeVerse();return "1"}return ""};
+window.onBack=function(){if($("kk").classList.contains("on")){closeKk();return "1"}if($("vp").classList.contains("on")){closeVerse();return "1"}return ""};
 var shown=0;
-window.onShow=function(){if(Date.now()-shown<3000)return;shown=Date.now();paint();chip();wxLoad();loadVerse();loadCards()};
+window.onShow=function(){kkBadge();if(Date.now()-shown<3000)return;shown=Date.now();paint();chip();wxLoad();loadVerse();loadCards()};
 document.addEventListener("visibilitychange",function(){if(!document.hidden)window.onShow()});
 loadVerse();
 setTimeout(function(){shown=Date.now();loadCards()},400);

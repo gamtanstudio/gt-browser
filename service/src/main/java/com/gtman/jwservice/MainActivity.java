@@ -63,7 +63,9 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                openUrl(r.getUrl().toString());
+                String u = r.getUrl().toString();
+                if (u.startsWith("file:///android_asset/")) return false;   // 앱 안 화면(서재 등)은 그대로 열기
+                openUrl(u);
                 return true;
             }
 

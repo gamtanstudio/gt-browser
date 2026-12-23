@@ -7,6 +7,7 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -16,7 +17,9 @@ import android.webkit.WebViewClient;
 /** JW 봉사 — 봉사 도구 화면 (GT 홈과 같은 svc.js 사용) */
 public class MainActivity extends Activity {
 
+    private static final int PICK = 7;
     private WebView web;
+    private ValueCallback<Uri[]> fileCb;
     private boolean loaded = false;
     private boolean pendingStudy = false;
     private boolean pendingField = false;
@@ -42,7 +45,21 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         web.setVerticalScrollBarEnabled(false);
         web.addJavascriptInterface(new Bridge(), "GT");
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            /** 서재 액자 사진 고르기 */
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                try {
+                    startActivityForResult(p.createIntent(), PICK);
+                } catch (Exception e) {
+                    fileCb = null;
+                    return false;
+                }
+                return true;
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -61,6 +78,14 @@ public class MainActivity extends Activity {
         web.loadUrl("file:///android_asset/service.html");
         takeShare(getIntent());
         takeStudy(getIntent());
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != PICK || fileCb == null) return;
+        fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+        fileCb = null;
     }
 
     @Override
@@ -90,11 +115,11 @@ public class MainActivity extends Activity {
         if (!loaded || web == null) return;
         if (pendingStudy) {
             pendingStudy = false;
-            web.evaluateJavascript("window.openTodayStudy&&openTodayStudy()", null);
+            web.evaluateJavascript("window.klGo?klGo('study'):(window.openTodayStudy&&openTodayStudy())", null);
         }
         if (pendingField) {
             pendingField = false;
-            web.evaluateJavascript("window.openFld&&openFld()", null);
+            web.evaluateJavascript("window.klGo?klGo('field'):(window.openFld&&openFld())", null);
         }
     }
 

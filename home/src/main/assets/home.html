@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>GT 홈</title>
-<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#0E1116; --card:rgba(255,255,255,.06); --card2:rgba(255,255,255,.12);
@@ -133,103 +132,6 @@ body{background:radial-gradient(120% 80% at 20% 0%,#1d2a3a 0%,#0E1116 60%)}
   .topics{grid-template-columns:repeat(3,1fr)}
   .quick{grid-template-columns:repeat(2,1fr)}
 }
-
-/* ===== KL 민트 점토: 개인 연구(연구·집회) 안쪽 화면 ===== */
-#room{background:#a9d6c4}
-body .st-sheet{background:#a9d6c4 radial-gradient(120% 90% at 20% 0%,#c4e6d6 0%,#a9d6c4 55%,#98cbb7 100%);color:#3d4a45;padding-left:max(16px,calc(50vw - 470px));padding-right:max(16px,calc(50vw - 470px))}
-body .st-top{margin-bottom:14px}
-body .st-top h3{font-family:"Jua","Noto Sans KR",sans-serif;font-weight:400;font-size:26px;color:#3b7f7c;text-shadow:0 2px 0 rgba(255,255,255,.55)}
-body .st-x{width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#fbf6ea;color:#3f6f6b;font-size:22px;box-shadow:0 4px 0 #dccfb2,0 8px 12px rgba(60,100,80,.22),inset 0 2px 0 #fff}
-body .st-x:active{transform:translateY(3px);box-shadow:0 1px 0 #dccfb2,inset 0 2px 0 #fff}
-body .st-body{background:#fbf4e4;border-radius:26px;padding:18px 18px 26px;box-shadow:0 6px 0 #e3d5b8,0 14px 22px rgba(60,100,80,.25),inset 0 3px 2px rgba(255,255,255,.9),inset 0 -4px 6px rgba(190,160,110,.16);margin-bottom:10px;scrollbar-width:thin;scrollbar-color:#cfe6da transparent}
-body .st-sec{font-family:"Jua","Noto Sans KR",sans-serif;font-size:15px;letter-spacing:0;color:#5b9a8d;margin:20px 2px 10px}
-body .st-lb,body .st-msg,body .st-item .d,body .st-met .w,body .st-fld .k,body .st-fld .s,body .st-asg .h .m,body .st-asg .j2{color:#7b8a84}
-body .st-msg.err{color:#d9534f}
-body .st-prog,body .st-met .n,body .st-fld .h b{color:#c0791f}
-body .st-btn{background:#fffdf6;border:0;color:#3d4a45;border-radius:16px;font-weight:600;box-shadow:0 4px 0 #dccfb2,0 7px 10px rgba(60,100,80,.14),inset 0 2px 0 #fff;transition:transform .1s,box-shadow .1s}
-body .st-btn:active{background:#fff3cf;transform:translateY(3px);box-shadow:0 1px 0 #dccfb2,inset 0 2px 0 #fff}
-body .st-btn.y{background:#ffe9a8;box-shadow:0 4px 0 #e2c268,0 7px 10px rgba(60,100,80,.14),inset 0 2px 0 rgba(255,255,255,.7)}
-body .st-btn.b{background:#c9ecd9;box-shadow:0 4px 0 #9bcfb6,0 7px 10px rgba(60,100,80,.14),inset 0 2px 0 rgba(255,255,255,.7)}
-body .st-btn.r{background:#fbd3cf;box-shadow:0 4px 0 #e3a8a2,0 7px 10px rgba(60,100,80,.14),inset 0 2px 0 rgba(255,255,255,.7)}
-body .st-row{gap:10px;row-gap:12px}
-body .st-item,body .st-met,body .st-fld,body .st-asg{background:#fffdf6;border:0;border-radius:18px;box-shadow:0 4px 0 #e6dcc2,0 8px 12px rgba(60,100,80,.12),inset 0 2px 0 #fff;margin-bottom:12px}
-body .st-met:active{background:#fff3cf}
-body .st-item .k,body .st-met .due,body .st-asg .w{background:#fbe1e0;color:#d9667a}
-body .st-asg .w.j{background:#d6efe3;color:#3f8f7f}
-body .st-fld .h .wk,body .st-asg .h .wk{background:#d6efe3;color:#3f8f7f}
-body .st-fld .h .ed{border:0;background:#fbf6ea;color:#3f6f6b;box-shadow:0 3px 0 #dccfb2,inset 0 2px 0 #fff}
-body .st-met .n,body .st-fld .r,body .st-asg .r{border-top:2px dotted #e7c9a6}
-body .st-item .ok{color:#4fae84}
-body .st-in{background:#fff;border:0;color:#3d4a45;border-radius:14px;box-shadow:inset 0 0 0 1.5px #e0cfae,inset 0 2px 3px rgba(120,100,60,.12)}
-body .st-in::placeholder{color:#b3a78f}
-body .st-big{border-radius:20px}
-body .st-big.z{background:#7cc7a9;color:#fff;box-shadow:0 5px 0 #5fae8f,inset 0 2px 0 rgba(255,255,255,.45)}
-body .st-big.f{background:#ffe9a8;border:0;color:#8a5a10;box-shadow:0 5px 0 #e2c268,inset 0 2px 0 rgba(255,255,255,.7)}
-body .st-sheet .ref,body .st-sheet a{color:#2f8f86}
-body .st-sheet [style*="F2B84B"],body .st-sheet [style*="242,184,75"]{color:#8a5a10!important;background:#ffe9a8!important;border-color:#e2c268!important}
-body .st-toast{background:#3b7f7c;color:#fff;border-radius:99px;box-shadow:0 6px 16px rgba(40,80,75,.35)}
-body .st-sheet .pr-txt rt{color:#c0791f}
-
-/* ===== KL 민트 점토: 봉사 도구 화면 ===== */
-:root{--bg:#a9d6c4;--card:#fffdf6;--card2:#fff3cf;--line:#eadfc6;--tx:#3d4a45;--sub:#7b8a84;--acc:#c0791f;--blu:#2f8f86}
-html,body{background:#a9d6c4}
-body{background:#a9d6c4 radial-gradient(120% 90% at 20% 0%,#c4e6d6 0%,#a9d6c4 55%,#98cbb7 100%)}
-.wrap{background:transparent !important}
-.tscw{background:linear-gradient(#bfe6f2 0%,#dff3ee 35%,#fdf0d2 61%,#a9d6c4 61%)}
-.tscw .svh h2{color:#3b7f7c;text-shadow:0 2px 0 rgba(255,255,255,.6);font-size:20px !important}
-.rmbtn,.tscw .rmbtn{background:#fbf6ea;border:0;color:#3f6f6b;border-radius:50%;box-shadow:0 3px 0 #dccfb2,0 6px 9px rgba(60,100,80,.2),inset 0 2px 0 #fff}
-.seg,.tscw .seg{background:rgba(255,255,255,.62);border:0;box-shadow:inset 0 1px 2px rgba(60,100,80,.18)}
-.seg div,.tscw .seg div{color:#5d6f68}
-.seg div.on,.tscw .seg div.on{background:#7cc7a9;color:#fff;font-weight:700;box-shadow:0 2px 0 #5fae8f}
-.tl{background:#fbf6ea;color:#2f6a68;font-family:"Jua","Noto Sans KR",sans-serif;border-radius:calc(var(--tu)*2.4);box-shadow:0 calc(var(--tu)*.5) 0 #dccfb2,0 calc(var(--tu)*.9) calc(var(--tu)*1) rgba(60,100,80,.22)}
-.th:active{background:rgba(255,255,255,.35)}
-.tabs{background:rgba(255,255,255,.5)}
-.tabs div{color:#5d6f68}
-.tabs div.on{background:#7cc7a9;color:#fff;box-shadow:0 3px 0 #5fae8f}
-.tabs div[data-t="z"]{background:#fbd3cf;color:#b24a43}
-.card,.tp,.it,.truth,.vcard,.pp,#finder .pp,#finder .tp{background:#fffdf6;border:0;box-shadow:0 4px 0 #e6dcc2,0 8px 12px rgba(60,100,80,.12),inset 0 2px 0 #fff}
-.tp,.pp,#finder .pp,#finder .tp{border-radius:18px}
-.pill{background:#fffdf6;border:0;box-shadow:0 3px 0 #dccfb2,inset 0 2px 0 #fff}
-.pill:active,.tp:active,.qk:active,.it:active,.vc:active,.pp:active,.vcard:active{background:#fff3cf}
-.pp .q{color:#d9667a}
-.pp.zhp,.tp.more{background:#e3f4ea}
-.qk,.ask{background:#ffe9a8;border:0;box-shadow:0 4px 0 #e2c268,inset 0 2px 0 rgba(255,255,255,.7)}
-.qk .k,.ask .k{color:#8a5a10}
-.zhbig{background:linear-gradient(135deg,#f39a86,#e8745f);box-shadow:0 5px 0 #c85c49,0 10px 14px rgba(120,60,50,.22);border-radius:20px}
-.mini{border-top:0}
-.mini span{background:#fbf6ea;border:0;color:#3f6f6b;font-weight:600;box-shadow:0 4px 0 #dccfb2,inset 0 2px 0 #fff}
-.sheet,.vfull{background:#a9d6c4 radial-gradient(120% 90% at 20% 0%,#c4e6d6 0%,#a9d6c4 55%,#98cbb7 100%)}
-.sheet h3{font-family:"Jua","Noto Sans KR",sans-serif;font-weight:400;color:#3b7f7c}
-.close,.vfull .x{color:#3f6f6b}
-.sec,.sh{font-family:"Jua","Noto Sans KR",sans-serif;font-size:14.5px;letter-spacing:0;color:#4f8f82}
-.vc{background:#d6efe3;border:0;color:#2f6a68;box-shadow:0 3px 0 #a9d6c0,inset 0 2px 0 rgba(255,255,255,.7)}
-.vfull .vc{background:#fbf4e4;color:#3d4a45;box-shadow:0 5px 0 #e3d5b8,inset 0 2px 0 #fff}
-.verse .b,.vfull .b,.vc .b{color:#566560}
-.it .tg{background:#eef3ee;color:#7b8a84}
-.it .tg.v{background:#fbe1e0;color:#d9667a}
-.it .tg.t{background:#ffe9a8;color:#8a5a10}
-.it .jl{background:#7cc7a9;color:#fff;box-shadow:0 3px 0 #5fae8f}
-.it .jl:active{background:#5fae8f}
-.app span{color:#3d4a45}
-.menu{background:rgba(60,110,95,.5)}
-.menu .box{background:#fbf4e4;color:#3d4a45;box-shadow:0 6px 0 #e3d5b8}
-.covbtn{background:#d6efe3;border:0;color:#2f6a68}
-.vdur{color:#fff}
-
-/* ===== GT 홈(태블릿): 민트 점토 ===== */
-.time{font-family:"Jua","Noto Sans KR",sans-serif;font-weight:400;color:#3b7f7c;letter-spacing:0;text-shadow:0 2px 0 #2f6a68,0 5px 8px rgba(40,80,75,.3)}
-.ampm{color:#4f8f82;font-family:"Jua","Noto Sans KR",sans-serif}
-.date,.wx .d{color:#5d6f68}
-.verse{background:#fbf4e4;border:0;border-radius:20px;box-shadow:0 5px 0 #e3d5b8,0 10px 14px rgba(60,100,80,.2),inset 0 2px 0 #fff}
-.verse .lb{font-family:"Jua","Noto Sans KR",sans-serif;font-size:12.5px;letter-spacing:0;color:#5b9a8d}
-.verse .s{color:#43392b;font-weight:700}
-.verse .r{color:#9a8a70}
-.svh h2{font-family:"Jua","Noto Sans KR",sans-serif;font-weight:400;font-size:21px;color:#3b7f7c;text-shadow:0 2px 0 rgba(255,255,255,.6)}
-.pill{color:#3f6f6b;font-weight:600}
-.vfull .lnk{color:#2f8f86}
-.sheet .hint{color:#5d6f68}
-.star{color:#e58a5a}
-[style*="F2B84B"],[style*="242,184,75"]{color:#8a5a10 !important;background:#ffe9a8 !important;border-color:#e2c268 !important}
 </style>
 </head>
 <body>

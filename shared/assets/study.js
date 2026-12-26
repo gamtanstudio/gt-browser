@@ -638,6 +638,21 @@ window.klToday=function(cb){
     });
   });
 };
+/* KL 서재 액자 아래 쪽지: 앞으로 잡힌 임명 (시영·주연) */
+window.klAsg=function(cb){
+  if(!S.ref){cb([]);return}
+  api("GET","jw_scripts?select=*&kind=eq.note&tag=eq."+ASG+"&meet_date=gte."+ymd(new Date())+"&order=meet_date.asc&limit=40",null,function(s,j){
+    if(s!==200||!j){cb(null);return}
+    var today=ymd(new Date());
+    cb(j.filter(function(it){return it.kind==="note"&&it.tag===ASG&&it.meet_date&&it.meet_date>=today})
+      .sort(function(a,c){return a.meet_date.localeCompare(c.meet_date)||(a.created_at||"").localeCompare(c.created_at||"")})
+      .map(function(it){var a=asgData(it);return {d:it.meet_date,w:a.w||"",m:a.m||"",t:it.title||"",s:a.s||""}}));
+  });
+};
+window.klAsgOpen=function(){
+  try{document.getElementById("room").classList.add("off")}catch(e){}
+  window._kl=1;openAsg();
+};
 window.klOpen=function(id){
   try{document.getElementById("room").classList.add("off")}catch(e){}
   window._kl=1;sheet.classList.add("on");openScript(id,closeStudy);

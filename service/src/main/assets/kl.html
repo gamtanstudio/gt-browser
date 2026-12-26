@@ -299,6 +299,26 @@ body.tall .bar button.tb{top:0;bottom:calc(env(safe-area-inset-bottom,0px) + cal
 body.compact #in{padding-bottom:calc(var(--u)*3)}
 body.compact .bar{padding:0}
 body.compact .bar button.tb{top:-6%;bottom:14%}
+
+/* 액자 아래 임명 쪽지 */
+#asg{position:absolute;left:61%;top:37.5%;width:36.5%;max-height:45%;display:none;flex-direction:column;border-radius:calc(var(--r)*1.6);
+  background:rgba(255,250,236,.95);box-shadow:0 calc(var(--r)*.5) 0 #e0cfa8,0 calc(var(--r)*1.1) calc(var(--r)*1.6) rgba(60,50,30,.35),inset 0 calc(var(--r)*.25) 0 #fff;
+  transform:rotate(-1.2deg);text-align:left;cursor:pointer;overflow:hidden;font-family:Pretendard,"Noto Sans KR","Noto Sans SC",sans-serif}
+#asg.on{display:flex}
+#asg:before{content:"";position:absolute;left:50%;top:calc(var(--r)*-.9);width:calc(var(--r)*7);height:calc(var(--r)*2.2);margin-left:calc(var(--r)*-3.5);background:rgba(245,222,120,.9);transform:rotate(2deg);z-index:1}
+#asgH{flex:none;font-family:"Jua",sans-serif;font-size:calc(var(--r)*2);color:#3b7f7c;padding:calc(var(--r)*1.5) calc(var(--r)*1.6) calc(var(--r)*.5)}
+#asgL{flex:1;min-height:0;overflow-y:auto;padding:0 calc(var(--r)*1.4) calc(var(--r)*1.2);scrollbar-width:none}
+#asgL::-webkit-scrollbar{display:none}
+#asgL .ar{display:flex;align-items:baseline;gap:calc(var(--r)*.7);padding:calc(var(--r)*.65) 0;border-top:calc(var(--r)*.14) dotted #e2cfa6;font-size:calc(var(--r)*1.95);line-height:1.3;color:#3d3528}
+#asgL .ar b{flex:none;font-weight:800;color:#2f6a68;white-space:nowrap}
+#asgL .ar i{flex:none;font-style:normal;font-weight:800;font-size:calc(var(--r)*1.7);padding:calc(var(--r)*.2) calc(var(--r)*.8);border-radius:calc(var(--r)*1.2);background:#7cc7a9;color:#fff;white-space:nowrap}
+#asgL .ar i.j{background:#f08f9f}
+#asgL .ar span{min-width:0;font-weight:700;word-break:keep-all;overflow-wrap:anywhere}
+#asgL .ar.td{background:#fff3c4;margin:0 calc(var(--r)*-.6);padding-left:calc(var(--r)*.6);padding-right:calc(var(--r)*.6);border-radius:calc(var(--r)*.8)}
+body.tall #asg{left:46%;top:38%;width:52%;max-height:59%}
+body.tall #asgH{font-size:calc(var(--r)*3)}
+body.tall #asgL .ar{font-size:calc(var(--r)*3)}
+body.tall #asgL .ar i{font-size:calc(var(--r)*2.6)}
 </style>
 </head>
 <body>
@@ -331,6 +351,7 @@ body.compact .bar button.tb{top:-6%;bottom:14%}
       <div id="glass"></div>
       <button id="fhit" aria-label="액자 사진 바꾸기" onclick="document.getElementById('pick').click()"></button>
       <input id="pick" type="file" accept="image/*" hidden>
+      <div id="asg" role="button" aria-label="임명" onclick="openAsgKl()"><div id="asgH">임명</div><div id="asgL"></div></div>
       <div id="wn" onclick="openWb()"><span id="wnN"></span></div>
       <div class="stm"></div><div class="stm s2"></div>
     </div>
@@ -758,11 +779,29 @@ $("wbIn").addEventListener("input",function(){this.style.height="";this.style.he
 if(window.visualViewport){visualViewport.addEventListener("resize",function(){if(wbOn())wbFit()});visualViewport.addEventListener("scroll",function(){if(wbOn())wbFit()})}
 wcLoad(true);wcTick();
 window.onBack=function(){if(wbOn()){closeWb();return "1"}if($("kk").classList.contains("on")){closeKk();return "1"}if($("vp").classList.contains("on")){closeVerse();return "1"}return ""};
+
+/* ---------- 액자 아래 임명 쪽지 (시영·주연, 앞으로 잡힌 것 전부) ---------- */
+function openAsgKl(){var H=host();if(H&&H.klAsgOpen)H.klAsgOpen()}
+function loadAsg(){
+  var H=host(),box=$("asg");if(DEMO||!H||!H.klAsg){box.classList.remove("on");return}
+  H.klAsg(function(list){
+    if(list===null)return;                      /* 못 읽었으면 보이던 것 그대로 */
+    var L2=$("asgL"),today=ymd(new Date());L2.innerHTML="";
+    if(!list.length){box.classList.remove("on");return}
+    list.forEach(function(a){
+      var p=a.d.split("-"),dt=new Date(+p[0],+p[1]-1,+p[2]),r=document.createElement("div");r.className="ar"+(a.d===today?" td":"");
+      var b=document.createElement("b");b.textContent=(+p[1])+"/"+(+p[2])+" "+DOW[dt.getDay()];r.appendChild(b);
+      var i=document.createElement("i");i.className=a.w==="주연"?"j":"";i.textContent=a.w||"?";r.appendChild(i);
+      var s=document.createElement("span");s.textContent=a.t;r.appendChild(s);L2.appendChild(r);
+    });
+    box.classList.add("on");
+  });
+}
 var shown=0;
-window.onShow=function(){kkBadge();wcLoad(true);if(Date.now()-shown<3000)return;shown=Date.now();paint();chip();wxLoad();loadVerse();loadCards()};
+window.onShow=function(){kkBadge();wcLoad(true);loadAsg();if(Date.now()-shown<3000)return;shown=Date.now();paint();chip();wxLoad();loadVerse();loadCards()};
 document.addEventListener("visibilitychange",function(){if(!document.hidden)window.onShow()});
 loadVerse();
-setTimeout(function(){shown=Date.now();loadCards()},400);
+setTimeout(function(){shown=Date.now();loadCards();loadAsg()},400);
 </script>
 </body>
 </html>

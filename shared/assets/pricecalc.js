@@ -12,23 +12,26 @@ var F=[
 {id:'cv',n:'100×70 캔버스',s:'캔버스',in:'—',cm:'100×70',p:1200000,d:600000},
 {id:'al',n:'8×11 앨범',s:'앨범',in:'8×11',cm:'20×28',p:3000000,d:3000000}];
 var P=[
-{id:'simple',n:'감탄 심플패밀리',s:'심플',who:'akp',base:'100,000 (성인2)',add:'성인 +50,000 · 자녀 +30,000 · 반려 +30,000',inc:'5×7 액자, 원본 30컷+'},
-{id:'story',n:'감탄스토리',s:'스토리',who:'akp',base:'250,000 (성인2)',add:'성인 +100,000 · 자녀 +50,000 · 반려 +50,000',inc:'8×10 액자, 원본 100컷+ (촬영+원본 80만 상한)'},
-{id:'big',n:'대가족 STORY',s:'대가족',who:'akp',base:'450,000 (4인)',add:'1인 +50,000 · 반려 +50,000',inc:'전체 원본 + 금액별 액자 (60만↓ 8×10 / 60만 11×14 / 80만 16×20 / 100만 20×24 / 120만 캔버스)'},
-{id:'grow',n:'가족성장 (1년분)',s:'가족성장',who:'k',base:'150,000 (자녀1)',add:'자녀 1명 +20,000 · 백일·돌 +100,000',inc:'8×10 액자, 전체 원본'},
-{id:'kids',n:'베이비&키즈 프로필',s:'키즈 프로필',who:'',base:'150,000 (1인)',add:'—',inc:'5×7 액자, 원본 50컷+'},
-{id:'prof',n:'감탄 프로필',s:'프로필',who:'',base:'200,000 (1인)',add:'—',inc:'보정 2컷, 액자 없음'},
-{id:'jang',n:'부모님 장수 프로필',s:'장수',who:'',base:'200,000 (1인)',add:'—',inc:'11×14 액자 (파일 없음)'},
-{id:'fr',n:'우정 촬영',s:'우정',who:'ak',base:'100,000 + 1인 60,000',add:'—',inc:'1인당 5×7 액자, 전체 원본'}];
-function calc(id,a,k,pet,bd,fs){
+{id:'simple',n:'감탄 심플패밀리',s:'심플',who:'akp',bp:'100,000원',inf:['성인 2인 기준 · 60분','5×7 액자 1개 + 액자컷 보정본','원본 30컷 이상'],ad:'성인 5만 · 자녀 3만 · 반려동물 3만'},
+{id:'story',n:'감탄스토리',s:'스토리',who:'akp',bp:'250,000원',inf:['성인 2인 기준 · 60분','8×10 액자 1개 + 액자컷 보정본','원본 100컷 이상','촬영+원본은 80만원까지만 (액자 추가는 별도)'],ad:'성인 10만 · 자녀 5만 · 반려동물 5만'},
+{id:'big',n:'대가족 STORY',s:'대가족',who:'akp',bp:'450,000원',inf:['4인 기준 · 90분','전체 원본 + 액자컷 보정본','액자 1개 8×10 · 60만~ 11×14 · 80만~ 16×20','100만~ 20×24 · 120만~ 대형 캔버스'],ad:'1인 5만 (성인·자녀 같음) · 반려동물 5만'},
+{id:'grow',n:'가족성장 프로젝트',s:'가성',who:'k',bp:'매년 150,000원',inf:['성인 2인 + 자녀 1명 · 60분','3년 동안 매년 1번 · 직계 가족만','매년 8×10 액자 1개 + 액자컷 보정본','전체 원본'],ad:'자녀 1명 2만 · 백일·돌 회차 10만'},
+{id:'kids',n:'베이비&키즈 프로필',s:'키즈',who:'k',one:1,bp:'150,000원',inf:['아이 1인 기준 · 60분','5×7 액자 1개 + 보정 2장','원본 50컷 이상'],ad:'아이 1인 15만'},
+{id:'prof',n:'감탄 프로필',s:'프로필',who:'a',one:1,bp:'200,000원',inf:['1인 기준 · 30분 이내','보정 파일 2장','액자 없음 · 원본 판매 안 함'],ad:'1인 20만'},
+{id:'perform',n:'연주 프로필',s:'연주',who:'a',one:1,rt:1,bp:'250,000원',inf:['1인 기준','보정 파일 2장','액자 없음 · 원본 판매 안 함'],ad:'1인 25만 · 추가 보정 1장 3만'},
+{id:'audition',n:'오디션 프로필',s:'오디션',who:'a',one:1,rt:1,bp:'200,000원',inf:['1인 기준','보정 파일 2장','액자 없음'],ad:'1인 20만 · 추가 보정 1장 3만'},
+{id:'jang',n:'부모님 장수 프로필',s:'장수',who:'a',one:1,bp:'200,000원',inf:['1인 기준 · 30분 이내','11×14 액자 1개','원본·보정본 파일 제공 안 함'],ad:'1인 20만'},
+{id:'fr',n:'우정 촬영',s:'우정',who:'a',bp:'100,000원 + 1인 60,000원',inf:['1인당 5×7 액자 1개','전체 원본'],ad:''},
+{id:'id',n:'증명사진',s:'증명',who:'',bp:'30,000원부터',inf:['여권·주민증·반명함 3만 · 비자 3만5천','취업·프로필 증명 5만','예약금 없음'],ad:'종류 추가 1만 · 웹파일 5천'}];
+function calc(id,a,k,pet,bd,fs,q,rt){
  var L=[],note='',s,t,c,i;
  if(id==='simple'){L.push(['심플패밀리 기본 (성인2)',100000]);if(a>2)L.push(['성인 '+(a-2)+'인 추가',(a-2)*50000]);if(k)L.push(['자녀 '+k+'인 추가',k*30000]);if(pet)L.push(['반려동물 '+pet,pet*30000]);}
  if(id==='story'){s=250000;L.push(['감탄스토리 기본 (성인2)',250000]);if(a>2){L.push(['성인 '+(a-2)+'인 추가',(a-2)*100000]);s+=(a-2)*100000}if(k){L.push(['자녀 '+k+'인 추가',k*50000]);s+=k*50000}if(pet){L.push(['반려동물 '+pet,pet*50000]);s+=pet*50000}if(s>800000)L.push(['80만원 상한 적용',800000-s]);}
  if(id==='big'){t=a+k;L.push(['대가족 STORY 4인 기본',450000]);if(t>4)L.push([(t-4)+'인 추가',(t-4)*50000]);if(pet)L.push(['반려동물 '+pet,pet*50000]);s=0;for(i=0;i<L.length;i++)s+=L[i][1];note='포함 액자: '+(s>=1200000?'대형 캔버스':s>=1000000?'20×24':s>=800000?'16×20':s>=600000?'11×14':'8×10');}
  if(id==='grow'){c=Math.max(1,k);L.push(['가족성장 '+(2+c)+'인 (자녀 '+c+'명) · 1년분',150000+(c-1)*20000]);if(bd)L.push(['백일·돌 회차',100000]);note='성인 2인 + 자녀 수로 계산';}
- if(id==='kids')L.push(['베이비&키즈 프로필 (1인)',150000]);
- if(id==='prof')L.push(['감탄 프로필 (1인)',200000]);
- if(id==='jang')L.push(['부모님 장수 프로필',200000]);
+ var U={kids:['베이비&키즈 프로필',150000],prof:['감탄 프로필',200000],perform:['연주 프로필',250000],audition:['오디션 프로필',200000],jang:['부모님 장수 프로필',200000]}[id];
+ if(U){c=Math.max(1,id==='kids'?k:a);L.push([U[0]+' '+c+'인',U[1]*c]);if(rt&&(id==='perform'||id==='audition'))L.push(['추가 보정 '+rt+'장',rt*30000]);}
+ if(id==='id'){q=q||[1];for(i=0;i<ID.length;i++)if(q[i])L.push([ID[i][0]+' '+q[i],q[i]*(+ID[i][1].replace(/[^0-9]/g,''))]);}
  if(id==='fr'){t=a+k;L.push(['우정 기본',100000]);if(t)L.push([t+'인 × 60,000',t*60000]);}
  var any=false;
  for(i=0;i<fs.length;i++){var x=null;for(var j=0;j<F.length;j++)if(F[j].id===fs[i])x=F[j];if(x&&x.p){L.push([x.n+' 추가',x.d]);any=true}}
@@ -45,57 +48,68 @@ var NOTE="예약금 10만원(증명 제외) · 택배 로젠 7,000원 · 정기�
 
 /* ---------- 카드 안 계산기 ---------- */
 var CSS='.pc{--pa:var(--ac,#FF8A7A);--pt:var(--tx,#F1F3F5);--pm:var(--mu,rgba(241,243,245,.6));--pb:rgba(255,255,255,.1);--pg:rgba(255,255,255,.055);color:var(--pt);user-select:none;-webkit-user-select:none}'+
-'.pc .ptot{display:flex;align-items:baseline;gap:8px;padding:2px 2px 10px}'+
-'.pc .ptot b{font-size:34px;font-weight:800;letter-spacing:-1px;color:var(--pa);font-variant-numeric:tabular-nums;line-height:1.1}'+
+'.pc .ptot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px;margin-top:10px;border-radius:14px;background:var(--pk,#20232b);border:1px solid var(--pb)}'+
+'.pc .bx{margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--pg);border:1px solid var(--pa)}'+
+'.pc .bt{display:flex;justify-content:space-between;align-items:baseline;gap:4px 10px;flex-wrap:wrap;font-size:16px;font-weight:800;margin-bottom:6px}.pc .bt b{color:var(--pa);font-size:19px;font-variant-numeric:tabular-nums}'+
+'.pc .bi{font-size:15px;line-height:1.6;padding-left:12px;position:relative}.pc .bi:before{content:"";position:absolute;left:1px;top:.7em;width:4px;height:4px;border-radius:50%;background:var(--pa)}'+
+'.pc .ba{font-size:14px;line-height:1.5;margin-top:7px;padding-top:7px;border-top:1px solid var(--pb)}.pc .ba i{font-style:normal;color:var(--pm);margin-right:6px}'+
+'.pc .ptot b{font-size:26px;font-weight:800;letter-spacing:-1px;color:var(--pa);font-variant-numeric:tabular-nums;line-height:1.1}'+
 '.pc .ptot span{font-size:13px;color:var(--pm)}'+
 '.pc .pl{font-size:11px;color:var(--pm);letter-spacing:1px;margin:12px 2px 6px;font-weight:600}'+
 '.pc .pchips{display:flex;flex-wrap:wrap;gap:6px}'+
-'.pc .pch{padding:8px 12px;min-height:36px;border-radius:12px;background:var(--pg);border:1px solid var(--pb);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:5px;cursor:pointer}'+
+'.pc .pch{padding:7px 11px;min-height:36px;border-radius:12px;background:var(--pg);border:1px solid var(--pb);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:5px;cursor:pointer}'+
 '.pc .pch i{font-style:normal;font-size:12px;color:var(--pm);font-weight:500}'+
 '.pc .pch.on{background:var(--pa);border-color:transparent;color:#141414}.pc .pch.on i{color:rgba(20,20,20,.7)}'+
 '.pc .pch:active{transform:scale(.96)}'+
 '.pc .st{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 12px;border-radius:14px;background:var(--pg);border:1px solid var(--pb);margin-bottom:6px}'+
 '.pc .st span{flex:1;font-size:15px;font-weight:600}'+
 '.pc .st b{width:34px;text-align:center;font-size:19px;font-variant-numeric:tabular-nums}'+
-'.pc .sb{width:42px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.08);font-size:22px;font-weight:500;cursor:pointer}'+
+'.pc .pcg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.pc .pcg .pch{padding:0 2px;justify-content:center;min-height:38px;white-space:nowrap}'+
+'.pc .sb{flex:none;width:42px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.08);font-size:22px;font-weight:500;cursor:pointer}'+
 '.pc .sb:active{background:rgba(255,255,255,.2)}.pc .sb.x{opacity:.3}'+
 '.pc .ln{border-radius:14px;background:var(--pg);border:1px solid var(--pb);padding:2px 12px;margin-top:12px}'+
 '.pc .lr{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--pb);font-size:14px}.pc .lr:last-child{border:0}'+
 '.pc .lr em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}'+
 '.pc .nt{font-size:12.5px;color:var(--pm);margin:8px 2px 0}'+
 '.pc .rs{font-size:13px;color:var(--pm);padding:6px 8px;cursor:pointer}';
-function mount(el){
+function mount(el,opt){
+ opt=opt||{};
  if(!document.getElementById('pc-css')){var st=document.createElement('style');st.id='pc-css';st.textContent=CSS;document.head.appendChild(st)}
  el.classList.add('pc');
- var S={p:'simple',a:2,k:0,pet:0,bd:false,f:[]};
- try{var o=JSON.parse(localStorage.getItem('pc_state')||'null');if(o&&o.p)S=o}catch(e){}
- function save(){try{localStorage.setItem('pc_state',JSON.stringify(S))}catch(e){}}
+ function D(){return {p:'simple',a:2,k:0,pet:0,bd:false,f:[],q:[1,0,0,0,0],rt:0}}
+ var S=D();
+ try{var o=JSON.parse(localStorage.getItem('pc_state2')||'null');if(o&&o.p&&o.q)S=o}catch(e){}
+ function save(){try{localStorage.setItem('pc_state2',JSON.stringify(S))}catch(e){}}
  function pr(id){for(var i=0;i<P.length;i++)if(P[i].id===id)return P[i];return P[0]}
  function stp(key,label,min){var v=S[key];return '<div class="st"><span>'+label+'</span><div class="sb'+(v<=min?' x':'')+'" data-d="'+key+'|-1|'+min+'">−</div><b>'+v+'</b><div class="sb" data-d="'+key+'|1|'+min+'">+</div></div>'}
  function draw(){
-  var p=pr(S.p),w=p.who,r=calc(S.p,w.indexOf('a')>=0?S.a:0,w.indexOf('k')>=0?S.k:0,w.indexOf('p')>=0?S.pet:0,S.p==='grow'&&S.bd,S.f),h='',i;
-  h+='<div class="ptot"><b>'+W(r.t)+'원</b><span>'+p.s+'</span></div>';
-  h+='<div class="pchips">';for(i=0;i<P.length;i++)h+='<span class="pch'+(P[i].id===S.p?' on':'')+'" data-p="'+P[i].id+'">'+P[i].s+'</span>';h+='</div>';
-  if(w){h+='<div class="pl">인원</div>';
-   if(w.indexOf('a')>=0)h+=stp('a','성인',S.p==='simple'||S.p==='story'?2:0);
-   if(w.indexOf('k')>=0)h+=stp('k',S.p==='grow'?'자녀 (성인 2인 포함)':'자녀',S.p==='grow'?1:0);
-   if(w.indexOf('p')>=0)h+=stp('pet','반려동물',0);
-   if(S.p==='grow')h+='<div class="pchips"><span class="pch'+(S.bd?' on':'')+'" data-b="1">백일·돌 회차 <i>+10만</i></span></div>';}
-  h+='<div class="pl">액자 추가 (큰 액자 50% 할인가)</div><div class="pchips">';
-  for(i=1;i<F.length;i++){if(F[i].id==='20s'||F[i].id==='al')continue;h+='<span class="pch'+(S.f.indexOf(F[i].id)>=0?' on':'')+'" data-f="'+F[i].id+'">'+F[i].s+' <i>'+(F[i].d>=10000?(F[i].d/10000)+'만':W(F[i].d))+'</i></span>'}
-  h+='</div>';
+  var p=pr(S.p),w=p.who,r=calc(S.p,w.indexOf('a')>=0?S.a:0,w.indexOf('k')>=0?S.k:0,w.indexOf('p')>=0?S.pet:0,S.p==='grow'&&S.bd,S.p==='id'?[]:S.f,S.q,S.rt),h='',i;
+  h+='<div class="pcg">';for(i=0;i<P.length;i++)h+='<span class="pch'+(P[i].id===S.p?' on':'')+'" data-p="'+P[i].id+'">'+P[i].s+'</span>';h+='</div>';
+  h+='<div class="bx"><div class="bt"><span>'+p.n+'</span><b>'+p.bp+'</b></div>';for(i=0;i<p.inf.length;i++)h+='<div class="bi">'+p.inf[i]+'</div>';if(p.ad)h+='<div class="ba"><i>추가</i>'+p.ad+'</div>';h+='</div>';
+  h+='<div class="pl">'+(S.p==='id'?'종류':'인원')+'</div>';
+  if(S.p==='id')for(i=0;i<ID.length;i++)h+='<div class="st"><span>'+ID[i][0]+'</span><div class="sb'+(S.q[i]<=0?' x':'')+'" data-q="'+i+'|-1">−</div><b>'+S.q[i]+'</b><div class="sb" data-q="'+i+'|1">+</div></div>';
+  if(w.indexOf('a')>=0)h+=stp('a',w==='a'?'인원':'성인',S.p==='simple'||S.p==='story'?2:p.one||S.p==='fr'?1:0);
+  if(w.indexOf('k')>=0)h+=stp('k',S.p==='grow'?'자녀 (성인 2인 포함)':S.p==='kids'?'아이':'자녀',S.p==='grow'||p.one?1:0);
+  if(w.indexOf('p')>=0)h+=stp('pet','반려동물',0);
+  if(p.rt)h+=stp('rt','추가 보정 (장)',0);
+  if(S.p==='grow')h+='<div class="pchips"><span class="pch'+(S.bd?' on':'')+'" data-b="1">백일·돌 회차 <i>+10만</i></span></div>';
+  if(S.p!=='id'){h+='<div class="pl">액자 추가 (큰 액자 50% 할인가)</div><div class="pchips">';
+   for(i=1;i<F.length;i++){if(!opt.all&&(F[i].id==='20s'||F[i].id==='al'))continue;h+='<span class="pch'+(S.f.indexOf(F[i].id)>=0?' on':'')+'" data-f="'+F[i].id+'">'+F[i].s+' <i>'+(F[i].d/10000)+'만</i></span>'}
+   h+='</div>';}
   h+='<div class="ln">';for(i=0;i<r.L.length;i++)h+='<div class="lr"><span>'+r.L[i][0]+'</span><em>'+(r.L[i][1]<0?'−'+W(-r.L[i][1]):W(r.L[i][1]))+'</em></div>';h+='</div>';
   if(r.note)h+='<div class="nt">'+r.note+'</div>';
-  h+='<div class="nt" style="text-align:right"><span class="rs" data-r="1">처음으로</span></div>';
+  h+='<div class="ptot"><span>합계</span><b>'+W(r.t)+'원</b><span class="rs" data-r="1">처음으로</span></div>';
+  if(opt.on)opt.on(r);
   el.innerHTML=h;
  }
  el.addEventListener('click',function(e){
-  var t=e.target.closest?e.target.closest('[data-p],[data-d],[data-f],[data-b],[data-r]'):null;if(!t)return;
-  if(t.getAttribute('data-p')){S.p=t.getAttribute('data-p');if(S.p==='simple'||S.p==='story')S.a=Math.max(2,S.a);if(S.p==='grow')S.k=Math.max(1,S.k)}
+  var t=e.target.closest?e.target.closest('[data-p],[data-d],[data-f],[data-b],[data-r],[data-q]'):null;if(!t)return;
+  if(t.getAttribute('data-p')){var ch=S.p!==t.getAttribute('data-p');S.p=t.getAttribute('data-p');if(ch){S.f=[];S.rt=0;if(pr(S.p).one){if(S.p==='kids')S.k=1;else S.a=1}if(S.p==='id')S.q=[1,0,0,0,0];if(S.p==='fr')S.a=Math.max(2,S.a)}if(S.p==='simple'||S.p==='story')S.a=Math.max(2,S.a);if(S.p==='grow')S.k=Math.max(1,S.k)}
   else if(t.getAttribute('data-d')){var q=t.getAttribute('data-d').split('|');S[q[0]]=Math.min(30,Math.max(+q[2],S[q[0]]+(+q[1])))}
   else if(t.getAttribute('data-f')){var f=t.getAttribute('data-f'),ix=S.f.indexOf(f);if(ix>=0)S.f.splice(ix,1);else S.f.push(f)}
   else if(t.getAttribute('data-b'))S.bd=!S.bd;
-  else if(t.getAttribute('data-r'))S={p:'simple',a:2,k:0,pet:0,bd:false,f:[]};
+  else if(t.getAttribute('data-r'))S=D();
+  else if(t.getAttribute('data-q')){var u=t.getAttribute('data-q').split('|');S.q[+u[0]]=Math.min(30,Math.max(0,S.q[+u[0]]+(+u[1])))}
   save();draw();
  });
  draw();
@@ -126,9 +140,6 @@ function extras(el){
  h+='</div>';
  h+='<div class="xh">액자 크기 · 가격</div><div class="xs">큰 액자(11R 이상)는 전 상품 50% 할인 · 손님이 센티로 말하면 센티로 찾기</div><div class="xb">';
  for(i=1;i<F.length;i++){x=F[i];h+='<div class="xr"><div><div>'+x.n+'</div><div class="xm">'+(x.in!=='—'?x.in+'인치 · ':'')+x.cm+'cm</div></div><b>'+(x.p!==x.d?'<s>'+W(x.p)+'</s>':'')+W(x.d)+'</b></div>'}
- h+='</div>';
- h+='<div class="xh">상품 기본 가격</div><div class="xb">';
- for(i=0;i<P.length;i++){x=P[i];h+='<div class="xp"><div class="xt"><span>'+x.n+'</span><b>'+x.base+'</b></div>'+(x.add!=='—'?'<div class="xm">추가: '+x.add+'</div>':'')+'<div class="xm">포함: '+x.inc+'</div></div>'}
  h+='</div>';
  h+='<div class="xh">자주 묻는 조합</div><div class="xb">';
  for(i=0;i<C.length;i++){x=C[i];h+='<div class="xr"><span>'+x[0]+'</span><b>'+W(calc(x[1],x[2],x[3],x[4],false,x[5]).t)+'원</b></div>'}

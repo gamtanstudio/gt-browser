@@ -34,11 +34,13 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        getWindow().setStatusBarColor(Color.parseColor("#0E1116"));
-        getWindow().setNavigationBarColor(Color.parseColor("#0E1116"));
+        /* 위아래 바를 화면과 같은 민트색으로 (글씨·아이콘은 어둡게) */
+        getWindow().setStatusBarColor(Color.parseColor("#BFE3D3"));
+        getWindow().setNavigationBarColor(Color.parseColor("#A2D0BD"));
+        getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
 
         web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor("#0E1116"));
+        web.setBackgroundColor(Color.parseColor("#A9D6C4"));
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);

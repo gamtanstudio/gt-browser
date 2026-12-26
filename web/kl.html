@@ -288,6 +288,17 @@ body.wide #vp{padding-left:12%;padding-right:12%}
 #wbL .a i{background:#fbf6ea;color:#33423c}
 #wbL .m small b{color:#ffe9a8}
 #wn .in.lg{white-space:normal}
+
+/* 아이콘 이름 글씨 없이: 아이콘이 곧 버튼 */
+.bar{padding-bottom:0}
+.bar button.tb{top:-6%;bottom:14%;border-radius:calc(var(--u)*1.6)}
+.bar button.tb:active{transform:translateY(calc(var(--u)*.3)) scale(.96);background:rgba(255,255,255,.3)}
+body.tall #in{padding-bottom:calc(var(--u)*27)}
+body.tall .bar{padding:calc(var(--u)*1.4) calc(var(--u)*3) calc(env(safe-area-inset-bottom,0px) + calc(var(--u)*2.4))}
+body.tall .bar button.tb{top:0;bottom:calc(env(safe-area-inset-bottom,0px) + calc(var(--u)*5))}
+body.compact #in{padding-bottom:calc(var(--u)*3)}
+body.compact .bar{padding:0}
+body.compact .bar button.tb{top:-6%;bottom:14%}
 </style>
 </head>
 <body>
@@ -337,11 +348,11 @@ body.wide #vp{padding-left:12%;padding-right:12%}
   </div>
   <div class="bar">
     <img src="kl_tray.webp" alt="">
-    <button class="tb" style="left:15.5%" onclick="goJw('study')"><span>개인 연구</span></button>
-    <button class="tb" style="left:34.8%" onclick="goLib('ko')"><span>한국어</span></button>
-    <button class="tb" style="left:50.8%" onclick="goLib('zh')"><span>中文</span></button>
-    <button class="tb" style="left:67.2%" onclick="goJw('tools')"><span>봉사 도구</span></button>
-    <button class="tb" style="left:85%" onclick="goJw('field')"><span>필드</span></button>
+    <button class="tb" style="left:15.5%" onclick="goJw('study')" aria-label="개인 연구"></button>
+    <button class="tb" style="left:34.8%" onclick="goLib('ko')" aria-label="성경 한국어"></button>
+    <button class="tb" style="left:50.8%" onclick="goLib('zh')" aria-label="圣经 中文"></button>
+    <button class="tb" style="left:67.2%" onclick="goJw('tools')" aria-label="봉사 도구"></button>
+    <button class="tb" style="left:85%" onclick="goJw('field')" aria-label="필드"></button>
   </div>
 </div></div></div>
 
@@ -379,7 +390,7 @@ function layout(){
   var W=innerWidth,H=innerHeight-st,b=document.body,R=document.documentElement,wide=W>=820&&W>H*1.15,compact=!wide&&H<W*1.5;
   R.style.setProperty("--st",st+"px");
   b.classList.toggle("wide",wide);b.classList.toggle("tall",!wide);b.classList.toggle("compact",compact);
-  var sw=wide?Math.min(W,H*1.24,1400):compact?Math.min(W,H/1.28):Math.min(W,640),stage=$("stage"),k;
+  var sw=wide?Math.min(W,H*1.34,1400):compact?Math.min(W,H/1.2):Math.min(W,640),stage=$("stage"),k;
   function set(){stage.style.width=sw+"px";R.style.setProperty("--u",(sw/100)+"px");R.style.setProperty("--r",(($("scene").clientWidth||sw)/100)+"px")}
   set();
   if(wide||compact)for(k=0;k<2;k++){var h=$("in").offsetHeight;if(h>H+1){sw=sw*H/h;set()}}   /* 한 화면에 다 들어오게 */

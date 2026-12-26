@@ -16,8 +16,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:7px 8px;b
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><main>
 <style>
-.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;background:var(--pan);padding:16px;border-radius:10px}
-@media(max-width:720px){.calc{grid-template-columns:minmax(0,1fr)}}
+.calc{max-width:680px}
+#pcalc.pc{--pa:var(--red);--pt:var(--ink);--pm:var(--mut);--pb:var(--line);--pg:var(--pan);--pk:var(--bg)}#pcalc .pch.on{color:#fff}#pcalc .pch.on i{color:#fff}#pcalc .sb{background:var(--bg)}
 label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
 select,input{width:100%;font:16px "Noto Sans KR",sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);min-height:44px}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -30,25 +30,8 @@ button{font:15px "Noto Sans KR",sans-serif;padding:8px 12px;min-height:40px;bord
 <h1>감탄 가격 빠른 계산</h1>
 <p class="sub">2026-11-15 이후 예약 기준 · 감탄 콘솔 가격</p>
 <section class="calc">
-<div>
-<label for="p">상품</label>
-<select id="p"></select>
-<div class="row">
-<div><label for="a">성인</label><input id="a" type="number" min="0" value="2" inputmode="numeric"></div>
-<div><label for="k">자녀(미성년)</label><input id="k" type="number" min="0" value="0" inputmode="numeric"></div>
-<div><label for="pet">반려동물</label><input id="pet" type="number" min="0" value="0" inputmode="numeric"></div>
-</div>
-<label class="chk" id="bdl"><input id="bd" type="checkbox"> 백일·돌 회차 (+100,000)</label>
-<label for="f1">추가 액자 1</label><select id="f1"></select>
-<label for="f2">추가 액자 2</label><select id="f2"></select>
-</div>
-<div class="out">
-<div class="sub" style="margin:0">합계</div>
-<div class="tot" id="tot">0원</div>
-<table id="lines"><tbody></tbody></table>
-<div class="note" id="note"></div>
+<div id="pcalc"></div>
 <div style="margin-top:10px"><button id="cp" type="button">내역 복사</button> <span id="cpm" class="note"></span></div>
-</div>
 </section>
 
 <style>
@@ -61,9 +44,6 @@ details[open] summary{color:var(--red)}.sc{padding:0 4px 14px;font-size:16px;lin
 <h2>액자 크기 · 가격</h2>
 <p class="sub">큰 액자(11R 이상)는 전 상품 50% 할인 · 손님이 센티로 말하면 아래 센티 칸으로 찾기</p>
 <table><thead><tr><th>이름</th><th>인치</th><th>센티(약)</th><th>정가</th><th>판매가</th></tr></thead><tbody id="ft"></tbody></table>
-
-<h2>상품 기본 가격</h2>
-<table><thead><tr><th>상품</th><th>기본</th><th>추가</th><th>기본 포함</th></tr></thead><tbody id="pt"></tbody></table>
 
 <h2>자주 묻는 조합</h2>
 <table><tbody id="ct"></tbody></table>
@@ -78,30 +58,16 @@ details[open] summary{color:var(--red)}.sc{padding:0 4px 14px;font-size:16px;lin
 const W=n=>n.toLocaleString('ko-KR');
 const F=PriceCalc.F,P=PriceCalc.P;
 const $=i=>document.getElementById(i);
-$('p').innerHTML=P.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');
-const fo=F.map(x=>`<option value="${x.id}">${x.n}${x.p?' — '+W(x.d)+'원':''}</option>`).join('');
-$('f1').innerHTML=fo;$('f2').innerHTML=fo;
 $('ft').innerHTML=F.slice(1).map(x=>`<tr><td>${x.n}</td><td>${x.in}</td><td>${x.cm}</td><td class="n">${x.p!==x.d?'<s>'+W(x.p)+'</s>':W(x.p)}</td><td class="n ${x.p!==x.d?'red':''}">${W(x.d)}</td></tr>`).join('');
-$('pt').innerHTML=P.map(x=>`<tr><td>${x.n}</td><td>${x.base}</td><td>${x.add}</td><td>${x.inc}</td></tr>`).join('');
-const N=i=>Math.max(0,parseInt($(i).value)||0);
 const calc=PriceCalc.calc;
 let last='';
-function draw(){
- const id=$('p').value;$('bdl').style.display=id==='grow'?'flex':'none';
- const r=calc(id,N('a'),N('k'),N('pet'),$('bd').checked,[$('f1').value,$('f2').value]);
- $('tot').textContent=W(r.t)+'원';
- $('lines').tBodies[0].innerHTML=r.L.map(x=>`<tr><td>${x[0]}</td><td class="n">${x[1]<0?'−'+W(-x[1]):W(x[1])}</td></tr>`).join('');
- $('note').textContent=r.note;
- last=r.L.map(x=>`${x[0]}: ${W(x[1])}원`).join('\n')+`\n합계: ${W(r.t)}원`;
-}
-document.addEventListener('input',draw);document.addEventListener('change',draw);
+PriceCalc.mount($('pcalc'),{all:1,on:r=>{last=r.L.map(x=>`${x[0]}: ${W(x[1])}원`).join('\n')+`\n합계: ${W(r.t)}원`}});
 $('cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(last);$('cpm').textContent='복사됨'}catch(e){$('cpm').textContent='복사 안 됨 — 직접 선택해 주세요'}});
 const C=PriceCalc.C;
 $('scx').innerHTML=PriceCalc.SC.map((x,i)=>`<details${i?'':' open'}><summary>${x.t}</summary><div class="sc">${x.p.map(p=>`<p>${p}</p>`).join('')}${x.tip?`<p class="tip">${x.tip}</p>`:''}</div></details>`).join('');
 $('idt').innerHTML=PriceCalc.ID.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td></tr>`).join('');
 $('nt2').textContent=PriceCalc.NOTE;
 $('ct').innerHTML=C.map(c=>`<tr><td>${c[0]}</td><td class="n red">${W(calc(c[1],c[2],c[3],c[4],false,c[5]).t)}원</td></tr>`).join('');
-draw();
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>

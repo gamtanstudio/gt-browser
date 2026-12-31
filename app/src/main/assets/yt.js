@@ -463,7 +463,8 @@
     var id = new URLSearchParams(location.search).get('v');
     if (!id || id === chosen) return;
     if (window.__gtmOwns && window.__gtmOwns(id)) return;
-    if (ad || !v || !isFinite(v.duration) || v.duration <= MAX_SEC) return;
+    if (ad || !v || !isFinite(v.duration) || v.duration < 1) return;
+    if (v.duration <= MAX_SEC && v.duration >= 120) return;   // 2분 미만 짧은 영상·15분 넘는 모음은 건너뜀
     if (window.__gtSkipped === id) return;
     window.__gtSkipped = id;
     window.__gtCmd('next');

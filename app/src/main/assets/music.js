@@ -15,7 +15,7 @@
 
   // ---------- state ----------
   var favs = LS.get('gtm_fav', []);          // [{v,t,a}]
-  var rep = LS.get('gtm_rep', 0);            // 0 off(유튜브 추천 이어서) 1 한 곡 2 전체(보관함)
+  var rep = LS.get('gtm_rep', 0);            // 0 연관곡(유튜브 뮤직 라디오) 1 한 곡 2 보관함만
   var showVideo = false;
   var queue = SS.get('gtm_q', null);         // {list:[vid], i:n}
   var code = LS.get('gtm_code', '');
@@ -222,12 +222,75 @@
     var v = vidNow();
     return !!(queue && queue.list && queue.list[queue.i] === v);
   }
+  // ---------- 연관곡: 유튜브 뮤직 "라디오" 목록 (2분 미만·15분 넘는 건 뺌) ----------
+  var MIN_S = 120, MAX_S = 15 * 60, radioBusy = '';
+  function rtxt(o) { return o ? (o.simpleText || (o.runs || []).map(function (x) { return x.text; }).join('')) : ''; }
+  function rsec(t) {
+    if (!t) return 0;
+    var p = t.split(':'), s = 0;
+    for (var i = 0; i < p.length; i++) s = s * 60 + (parseInt(p[i], 10) || 0);
+    return s;
+  }
+  function fetchRadio(seed, cb) {
+    try {
+      var cfg = window.ytcfg && window.ytcfg.get ? window.ytcfg : null;
+      var ctx = cfg && cfg.get('INNERTUBE_CONTEXT');
+      var key = cfg && cfg.get('INNERTUBE_API_KEY');
+      if (!ctx) { cb(null); return; }
+      fetch('/youtubei/v1/next?prettyPrint=false' + (key ? '&key=' + encodeURIComponent(key) : ''), {
+        method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ context: ctx, videoId: seed, playlistId: 'RDAMVM' + seed })
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        var out = [], seen = {};
+        (function walk(o) {
+          if (!o || typeof o !== 'object') return;
+          var p = o.playlistPanelVideoRenderer;
+          if (p && p.videoId) {
+            var sec = rsec(rtxt(p.lengthText));
+            if (!seen[p.videoId] && sec >= MIN_S && sec <= MAX_S) { seen[p.videoId] = 1; out.push(p.videoId); }
+            return;
+          }
+          for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) walk(o[k]);
+        })(j);
+        cb(out);
+      }).catch(function () { cb(null); });
+    } catch (e) { cb(null); }
+  }
+  // 연관곡 모드에서 직접 고른 노래가 나오면, 그 노래 기준 라디오 목록을 받아 다음 곡으로 씀
+  function ensureRadio(v) {
+    if (rep !== 0 || !v || inQueue() || radioBusy === v) return;
+    radioBusy = v;
+    fetchRadio(v, function (ids) {
+      if (!ids || !ids.length || rep !== 0 || vidNow() !== v || inQueue()) return;
+      ids = ids.filter(function (x) { return x !== v; });
+      if (!ids.length) return;
+      queue = { list: [v].concat(ids), i: 0, radio: v };
+      SS.set('gtm_q', queue);
+      paint(true);
+    });
+  }
   function next(auto) {
     var v = video();
     if (auto && rep === 1 && v) { v.currentTime = 0; v.play(); return; }
+    // ♥ 보관함만: 보관함 밖의 노래가 끝나면 보관함으로
+    if (rep === 2 && (!inQueue() || queue.radio)) {
+      if (favs.length) { playList(favs, -1, false); return; }
+    }
     if (inQueue()) {
       var n = queue.i + 1;
       if (n >= queue.list.length) {
+        if (rep === 0) {
+          // 목록 끝: 마지막 곡 기준으로 라디오를 새로 받아 계속
+          var last = queue.list[queue.i], had = queue.list.slice();
+          fetchRadio(last, function (ids) {
+            ids = (ids || []).filter(function (x) { return had.indexOf(x) < 0; });
+            if (ids.length) {
+              queue = { list: ids, i: 0, radio: last }; SS.set('gtm_q', queue);
+              go(ids[0], 0, true);
+            } else if (window.__gtCmdOrig) window.__gtCmdOrig('next');
+          });
+          return;
+        }
         if (rep === 2 || !auto) n = 0;
         else { queue = null; SS.set('gtm_q', null); if (v) v.pause(); return; }
       }
@@ -385,7 +448,7 @@
     var ctl = el('div', 'ctl');
     var bRep = btn('sm rp', '↻', function () {
       rep = (rep + 1) % 3; LS.set('gtm_rep', rep);
-      toast(['반복 끔 · 비슷한 노래 이어서', '↻ 한 곡 반복', '↻ 보관함 전체 반복'][rep]);
+      toast(['🎵 연관곡 · 유튜브 뮤직처럼 비슷한 노래', '↻ 한 곡 반복', '♥ 보관함만 듣기'][rep]);
       paint(true);
     });
     var repTag = el('small'); bRep.appendChild(repTag);
@@ -471,6 +534,14 @@
     var act = el('div', 'act');
     act.appendChild(btn('main', '▶ 전체 재생', function () { L.remove(); playList(favs, -1, false); }));
     act.appendChild(btn('', '🔀 섞어 재생', function () { L.remove(); playList(favs, -1, true); }));
+    var logged = false;
+    try { logged = !!(window.ytcfg && window.ytcfg.get && window.ytcfg.get('LOGGED_IN')); } catch (e) {}
+    act.appendChild(btn('', logged ? '👤 로그인됨' : '👤 구글 로그인', function () {
+      if (logged) { toast('이미 로그인되어 있어요 · 추천이 내 취향대로 나와요'); return; }
+      L.remove();
+      location.href = 'https://accounts.google.com/ServiceLogin?service=youtube&passive=true&continue=' +
+        encodeURIComponent('https://m.youtube.com/');
+    }));
     var ls = el('div', 'ls');
     var cur = vidNow();
     if (!favs.length) {
@@ -602,12 +673,12 @@
     var fv = isFav(v);
     P.fav.textContent = fv ? '♥' : '♡';
     P.fav.className = 'sm' + (fv ? ' on' : '');
-    P.rep.className = 'rp ' + (rep ? 'on' : 'sm');
-    P.repTag.textContent = rep === 1 ? '1' : rep === 2 ? '전체' : '';
+    P.rep.className = 'rp on';
+    P.repTag.textContent = rep === 1 ? '1' : rep === 2 ? '♥' : '연관';
     var L = listNow();
     P.alb.style.display = L ? '' : 'none';
     if (L) { var ha = !!hasAlbum(L); P.alb.textContent = ha ? '💿 앨범 담김 ♥' : '💿 앨범 통째로 담기'; P.alb.className = 'alb' + (ha ? ' on' : ''); }
-    P.qi.textContent = inQueue() ? '보관함 ' + (queue.i + 1) + ' / ' + queue.list.length : '';
+    P.qi.textContent = inQueue() ? (queue.radio ? '연관곡 ' : '보관함 ') + (queue.i + 1) + ' / ' + queue.list.length : '';
   }
 
   function tick() {
@@ -641,8 +712,9 @@
       // a song that wasn't in our queue drops the queue
       if (queue && queue.list && queue.list.indexOf(v) < 0) { queue = null; SS.set('gtm_q', null); }
       else if (queue && queue.list && queue.list[queue.i] !== v) { queue.i = queue.list.indexOf(v); SS.set('gtm_q', queue); }
+      ensureRadio(v);
       // end of song: our repeat / queue win over YouTube's autoplay
-      if (isFinite(vEl.duration) && vEl.duration > 1 && (rep === 1 || inQueue())) {
+      if (isFinite(vEl.duration) && vEl.duration > 1 && (rep === 1 || (rep === 2 && favs.length) || inQueue())) {
         if (vEl.duration - vEl.currentTime < 0.6 || vEl.ended) {
           if (endGuard !== v + ':' + Math.floor(vEl.duration)) {
             endGuard = v + ':' + Math.floor(vEl.duration);

@@ -578,7 +578,7 @@
 
     function hist() { var h = LS.get('gtm_hist', []); return Array.isArray(h) ? h : []; }
     function drawHist() {
-      hs.innerHTML = '';
+      hs.textContent = '';
       hist().forEach(function (q) {
         var c = el('span', 'hc');
         var t = el('b', '', q);
@@ -592,7 +592,7 @@
         c.appendChild(t); c.appendChild(x); hs.appendChild(c);
       });
     }
-    function msg(t) { rs.innerHTML = ''; rs.appendChild(el('div', 'em', t)); }
+    function msg(t) { rs.textContent = ''; rs.appendChild(el('div', 'em', t)); }
     function head(t) { rs.appendChild(el('div', 'sh', t)); }
     function back() {
       var b = el('div', 'bk', '← 뒤로');
@@ -645,7 +645,7 @@
           if (v) tr.push({ k: 'song', id: v, t: rtxt(x.flexColumns[0].musicResponsiveListItemFlexColumnRenderer.text), s: '', img: it.img });
           return true;
         });
-        rs.innerHTML = '';
+        rs.textContent = '';
         back();
         var hd = el('div', 'ah');
         var cv = el('i'); if (it.img) cv.style.backgroundImage = 'url("' + it.img + '")';
@@ -683,7 +683,7 @@
           if (items.length) shelves.push({ t: rtxt(h && h.title), items: items });
           return true;
         });
-        rs.innerHTML = '';
+        rs.textContent = '';
         back();
         var hd = el('div', 'ah ar');
         var cv = el('i'); if (it.img) cv.style.backgroundImage = 'url("' + it.img + '")';
@@ -715,7 +715,7 @@
       var music = null, songs = null, done = 0;
       function draw() {
         if (++done < 2) return;
-        rs.innerHTML = '';
+        rs.textContent = '';
         var m = music || { artist: [], album: [], list: [] };
         var any = false;
         if (m.artist.length) { any = true; head('가수'); m.artist.slice(0, 3).forEach(row); }

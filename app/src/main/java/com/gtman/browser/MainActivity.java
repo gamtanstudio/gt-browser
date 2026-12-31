@@ -114,6 +114,18 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> setBig(on));
         }
 
+        /** GT 뮤직 로그아웃: 이 앱(뮤직) 안의 구글·유튜브 로그인만 지움 (보관함·폰 유튜브 앱은 그대로) */
+        @JavascriptInterface
+        public void logout() {
+            runOnUiThread(() -> {
+                CookieManager cm = CookieManager.getInstance();
+                cm.removeAllCookies(ok -> {
+                    cm.flush();
+                    if (web != null) web.loadUrl("https://m.youtube.com/");
+                });
+            });
+        }
+
         @JavascriptInterface
         public void home() {
             runOnUiThread(MainActivity.this::goHome);

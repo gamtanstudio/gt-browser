@@ -268,6 +268,11 @@ public class MainActivity extends Activity {
         s.setDisplayZoomControls(false);
         s.setSupportMultipleWindows(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+        if ("music".equals(mode())) {
+            // GT 뮤직: 구글 로그인이 막히지 않게 일반 크롬처럼 보이게 함 (앱 안 브라우저 표시 "wv" 빼기)
+            String ua = s.getUserAgentString();
+            if (ua != null) s.setUserAgentString(ua.replace("; wv", "").replaceAll("Version/[0-9.]+ ", ""));
+        }
 
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);

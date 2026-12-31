@@ -778,12 +778,17 @@
     act.appendChild(btn('', '🔀 섞어 재생', function () { L.remove(); playList(favs, -1, true); }));
     var logged = false;
     try { logged = !!(window.ytcfg && window.ytcfg.get && window.ytcfg.get('LOGGED_IN')); } catch (e) {}
-    act.appendChild(btn('', logged ? '👤 로그인됨' : '👤 구글 로그인', function () {
-      if (logged) { toast('이미 로그인되어 있어요 · 추천이 내 취향대로 나와요'); return; }
-      L.remove();
-      location.href = 'https://accounts.google.com/ServiceLogin?service=youtube&passive=true&continue=' +
-        encodeURIComponent('https://m.youtube.com/');
-    }));
+    if (logged) {
+      var sure = false;
+      var bOut = btn('', '👤 로그아웃', function () {
+        if (!sure) { sure = true; bOut.textContent = '한 번 더 누르면 로그아웃'; setTimeout(function () { sure = false; bOut.textContent = '👤 로그아웃'; }, 4000); return; }
+        L.remove();
+        toast('로그아웃했어요 · 보관함은 그대로예요');
+        try { if (window.GTBridge && window.GTBridge.logout) { window.GTBridge.logout(); return; } } catch (e) {}
+        location.href = 'https://www.youtube.com/logout';
+      });
+      act.appendChild(bOut);
+    }
     var ls = el('div', 'ls');
     var cur = vidNow();
     if (!favs.length) {
